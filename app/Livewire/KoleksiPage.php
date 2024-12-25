@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Helpers\CartManagement;
+use App\Livewire\Partials\Navbar;
+use App\Models\DataKoleksi;
+use App\Models\JenisKoleksi;
+use Illuminate\Container\Attributes\Log as AttributesLog;
+use Illuminate\Support\Facades\Log;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+use phpDocumentor\Reflection\Types\Null_;
+
+class KoleksiPage extends Component
+{
+    use LivewireAlert;
+    use WithPagination;
+
+    #[Url]
+    public $selected_jenis_koleksi = [];
+
+    public function addToCart($koleksi_id)
+    {
+        $total_count = CartManagement::addItemToCart($koleksi_id);
+        $this->dispatch('update-cart-count', total_count: $total_count)->to(Navbar::class);
+
+        $this->alert('success', 'Koleksi telah ditambahkan ke keranjang', [
+            'position' => 'bottom-end',
+            'timer' => 3000,
+            'toast' => true,
+        ]);
+    }
+
+    public function render()
+    {
+        $koleksiQuery = DataKoleksi::query();
+        //dd($koleksi);
+
+        if (!empty($this->selected_jenis_koleksi)) {
+            $koleksiQuery->whereIn('jenis_koleksi_id', $this->selected_jenis_koleksi);
+        }
+
+        return view('livewire.koleksi-page', [
+            'data_koleksi' => $koleksiQuery->paginate(9),
+            'jenis_koleksis' => JenisKoleksi::all(['id', 'nama']),
+        ]);
+    }
+}

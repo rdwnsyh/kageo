@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class LoanItem extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'loan_id',
+        'koleksi_id',
+        'nama_koleksi',
+        'jumlah',
+        'gambar'
+    ];
+
+    public function loan()
+    {
+        return $this->belongsTo(Loan::class);
+    }
+
+    public function koleksi(): BelongsTo
+    {
+        return $this->belongsTo(DataKoleksi::class, 'koleksi_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}

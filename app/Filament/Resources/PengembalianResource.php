@@ -1,0 +1,224 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\PengembalianResource\Pages;
+//use App\Filament\Resources\PengembalianResource\RelationManagers;
+use App\Models\Pengembalian;
+use App\Models\DataKoleksi;
+use App\Models\Loan;
+use App\Models\LoanItem;
+use Filament\Forms;
+use Filament\Forms\Get;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+//use Illuminate\Database\Eloquent\Builder;
+//use Illuminate\Database\Eloquent\SoftDeletingScope;
+use App\Enums\KondisiPengembalianEnum;
+
+class PengembalianResource extends Resource
+{
+    protected static ?string $model = Pengembalian::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationLabel = 'Pengembalian';
+    protected static ?string $navigationGroup = 'Transaksi';
+    protected static ?string $pluralModelLabel = 'Data Pengembalian';
+    protected static ?int $navigationSort = 3;
+    protected static ?string $slug = 'data-pengembalian';
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                Forms\Components\Wizard::make([
+                    Forms\Components\Wizard\Step::make('Detail Pengembalian')
+                        ->schema([
+                            Forms\Components\TextInput::make('number')
+                                ->label('Nomor Pengembalian')
+                                ->default('RE-' . random_int(100000, 9999999))
+                                ->disabled()
+                                ->dehydrated()
+                                ->unique(ignoreRecord: true)
+                                ->required(),
+                            Forms\Components\Select::make('loan_id')
+                                ->label('No. Peminjaman')
+                                ->options(Loan::where('status', 'Disetujui')->pluck('number', 'id'))
+                                ->reactive()
+                                ->searchable()
+                                ->getOptionLabelUsing(function ($value) {
+                                    // Mengambil nomor dari Loan berdasarkan ID yang disimpan
+                                    return Loan::find($value)?->number ?? 'Data Tidak Ditemukan';
+                                })
+                                ->afterStateUpdated(function ($state, callable $set) {
+                                    if ($state) {
+                                        $set('user_id', Loan::find($state)?->user_id);
+                                        $set('loan_date', Loan::find($state)?->loan_date);
+
+                                        // Ambil item dari LoanItem berdasarkan loan_id yang dipilih
+                                        $items = LoanItem::where('loan_id', $state)->get();
+                                        $set('items', $items->map(function ($item) {
+                                            return [
+                                                'loan_item_id' => $item->id,
+                                                'koleksi_id' => $item->koleksi_id,
+                                                'jumlah' => $item->jumlah,
+                                                'kondisi' => 'Baik', // Mengatur kondisi default bisa disesuaikan
+                                            ];
+                                        })->toArray());
+                                    } else {
+                                        // Reset items jika tidak ada loan yang dipilih
+                                        $set('items', []);
+                                    }
+                                })
+                                ->required(),
+                            Forms\Components\Select::make('user_id')
+                                ->label('Nama Peminjam')
+                                ->relationship('user', 'name')
+                                //->readOnly()
+                                ->disabled()
+                                ->dehydrated()
+                                ->required(),
+                            Forms\Components\DatePicker::make('loan_date')
+                                ->label('Tanggal Peminjaman')
+                                ->disabled()
+                                ->dehydrated()
+                                ->required(),
+                            Forms\Components\DatePicker::make('return_date')
+                                ->label('Tanggal Pengembalian')
+                                ->required()
+                                ->default(now()),
+                            Forms\Components\FileUpload::make('surat')
+                                ->acceptedFileTypes(['application/pdf'])
+                                ->previewable(true)
+                                ->openable()
+                                ->downloadable()
+                                ->directory('surat')
+                                ->disk('public')
+                                ->required(),
+                            Forms\Components\Textarea::make('notes')
+                                ->columnSpanFull(),
+                        ])->columns(2),
+                    Forms\Components\Wizard\Step::make('Item Peminjaman')
+                        ->schema([
+                            Forms\Components\Repeater::make('items')
+                                ->relationship('items')
+                                ->schema(fn(Get $get): array => [
+                                    Forms\Components\Select::make('loan_item_id')
+                                        ->label('Nama Koleksi')
+                                        ->options(function () use ($get) {
+                                            $data = LoanItem::whereIn('id', function ($query) use ($get) {
+                                                $query->select('id')
+                                                    ->from('loan_items')
+                                                    ->where('loan_id', $get('loan_id'));
+                                            })
+                                                ->pluck('nama_koleksi', 'id');
+                                            return $data;
+                                        })
+                                        ->reactive()
+                                        ->disabled()
+                                        ->dehydrated()
+                                        ->live(),
+
+                                    Forms\Components\TextInput::make('jumlah')
+                                        ->label('Jumlah Barang')
+                                        ->numeric()
+                                        ->live()
+                                        ->readOnly()
+                                        ->dehydrated()
+                                        ->default(1)
+                                        ->required(),
+                                    Forms\Components\Select::make('koleksi_id')
+                                        ->label('No Inventaris')
+                                        ->options(DataKoleksi::query()->pluck('no_inventaris', 'id'))
+                                        //->numeric()
+                                        ->live()
+                                        ->disabled()
+                                        ->dehydrated()
+                                        ->required(),
+                                    Forms\Components\Select::make('kondisi')
+                                        ->options([
+                                            'Baik' => KondisiPengembalianEnum::Baik->value,
+                                            'Rusak_Ringan' => KondisiPengembalianEnum::Rusak_Ringan->value,
+                                            'Rusak_Berat' => KondisiPengembalianEnum::Rusak_Berat->value,
+                                        ])
+                                        ->default('Baik')
+                                        ->required(),
+                                ])
+                                ->columns(4)
+                                ->addable(false)
+                                ->deletable(false)
+                        ])
+                ])->columnSpanFull()
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('number')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('loan.number')
+                    ->label('No. Peminjaman')
+                    ->numeric()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('user.name')
+                    ->numeric()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('loan_date')
+                    ->label('Tanggal Peminjaman')
+                    ->date()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('return_date')
+                    ->label('Tanggal Pengembalian')
+                    ->date()
+                    ->sortable(),
+                //Tables\Columns\TextColumn::make('surat'),
+                Tables\Columns\TextColumn::make('deleted_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                //
+            ])
+            ->actions([
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\ViewAction::make(),
+                    Tables\Actions\EditAction::make(),
+                ]),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListPengembalians::route('/'),
+            'create' => Pages\CreatePengembalian::route('/create'),
+            'view' => Pages\ViewPengembalian::route('/{record}'),
+            'edit' => Pages\EditPengembalian::route('/{record}/edit'),
+        ];
+    }
+}

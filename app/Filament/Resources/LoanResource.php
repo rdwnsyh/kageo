@@ -1,0 +1,240 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\LoanResource\Pages;
+//use App\Filament\Resources\LoanResource\RelationManagers;
+use App\Models\Loan;
+use App\Models\DataKoleksi;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+//use Illuminate\Database\Eloquent\Builder;
+//use Illuminate\Database\Eloquent\SoftDeletingScope;
+use App\Enums\LoanStatusEnum;
+use App\Models\LoanItem;
+//use App\Models\LoanItem;
+use Filament\Forms\Components\Placeholder;
+use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\HtmlString;
+
+class LoanResource extends Resource
+{
+    protected static ?string $model = Loan::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-clipboard-document-list';
+    protected static ?string $navigationLabel = 'Peminjaman';
+    protected static ?string $navigationGroup = 'Transaksi';
+    protected static ?string $pluralModelLabel = 'Data Peminjaman';
+    protected static ?int $navigationSort = 2;
+    protected static ?string $slug = 'data-peminjaman';
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                Forms\Components\Wizard::make([
+                    Forms\Components\Wizard\Step::make('Detail Peminjaman')
+                        ->schema([
+                            Forms\Components\TextInput::make('number')
+                                ->label('Nomor Peminjaman')
+                                ->default('LO-' . random_int(100000, 9999999))
+                                ->disabled()
+                                ->dehydrated()
+                                ->unique(ignoreRecord: true)
+                                ->required(),
+                            Forms\Components\Select::make('user_id')
+                                ->label('Peminjam')
+                                ->relationship('user', 'name')
+                                ->searchable()
+                                ->required(),
+                            Forms\Components\DatePicker::make('loan_date')
+                                ->label('Tanggal Peminjaman')
+                                ->required()
+                                ->columnSpan(2)
+                                ->disabled()
+                                ->dehydrated()
+                                ->default(now()),
+                            Forms\Components\DatePicker::make('start_date')
+                                ->label('Tanggal Mulai')
+                                ->required()
+                                ->default(now()->addDays(7)),
+                            Forms\Components\DatePicker::make('end_date')
+                                ->label('Tanggal Selesai')
+                                ->required()
+                                ->default(now()->addDays(14)),
+                            Forms\Components\Textarea::make('deskripsi')
+                                ->columnSpanFull(),
+                            Forms\Components\FileUpload::make('ktp')
+                                ->image()
+                                ->openable()
+                                ->downloadable()
+                                ->directory('ktp')
+                                ->disk('public'),
+                            Forms\Components\FileUpload::make('surat')
+                                ->acceptedFileTypes(['application/pdf'])
+                                ->previewable(true)
+                                ->openable()
+                                ->downloadable()
+                                ->directory('surat')
+                                ->disk('public')
+                                ->required(),
+                            Forms\Components\Select::make('status')
+                                ->options([
+                                    'Baru' => LoanStatusEnum::Baru->value,
+                                    'Diproses' => LoanStatusEnum::Diproses->value,
+                                    'Disetujui' => LoanStatusEnum::Disetujui->value,
+                                    'Ditolak' => LoanStatusEnum::Ditolak->value,
+                                    'Dikembalikan' => LoanStatusEnum::Dikembalikan->value,
+                                ])
+                                ->default('Baru')
+                                ->required(),
+                            Forms\Components\Textarea::make('notes')
+                                ->columnSpanFull(),
+                        ])->columns(2),
+                    Forms\Components\Wizard\Step::make('Item Peminjaman')
+                        ->schema([
+                            Forms\Components\Repeater::make('items')
+                                ->relationship()
+                                ->schema([
+                                    Forms\Components\Placeholder::make('preview_gambar')
+                                        ->content(function ($get): HtmlString {
+                                            $imagePath = $get('gambar') ? 'storage/' . $get('gambar') : 'storage/default.jpg';
+                                            return new HtmlString("<img src='" . url($imagePath) . "' class='h-16 w-16 rounded-md' alt='Gambar Koleksi'>");
+                                        })
+                                        ->columnSpan(3)
+                                        ->label('Preview Gambar'),
+                                    Forms\Components\Hidden::make('gambar')
+                                        ->label('Gambar')
+                                        //->hidden() // Tidak tampil di formulir, tetapi masih terhydrasi
+                                        ->dehydrated() // Pastikan nilai disimpan ke database
+                                        ->default('default.jpg'), // Nilai default jika tidak ada gambar
+                                    Forms\Components\Select::make('koleksi_id')
+                                        ->label('No. Inventaris')
+                                        //->options(DataKoleksi::query()->pluck('no_inventaris', 'id'))
+                                        ->relationship('koleksi', 'no_inventaris')
+                                        //->relationship('user', 'name')
+                                        ->searchable()
+                                        ->required()
+                                        ->reactive()
+                                        //->preload()
+                                        //->live()
+                                        ->afterStateUpdated(function ($state, Forms\Set $set) {
+                                            // Ambil data koleksi berdasarkan state yang dipilih
+                                            $koleksi = DataKoleksi::find($state);
+
+                                            // Set nilai gambar dan nama_koleksi berdasarkan data koleksi
+                                            $set('gambar', $koleksi?->gambar[0] ?? 'default.jpg');
+                                            $set('nama_koleksi', $koleksi?->nama_koleksi ?? 'Tidak Diketahui');
+                                        }),
+                                    Forms\Components\TextInput::make('jumlah')
+                                        ->label('Jumlah Barang')
+                                        ->numeric()
+                                        ->live()
+                                        ->dehydrated()
+                                        ->default(1)
+                                        ->required(),
+                                    Forms\Components\TextInput::make('nama_koleksi')
+                                        ->label('Nama Koleksi')
+                                        ->readOnly()
+                                        ->dehydrated(),
+                                ])->columns(3)
+                        ])
+                ])->columnSpanFull()
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('user.name')
+                    ->label('Peminjam')
+                    ->numeric()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('number')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('loan_date')
+                    ->label('Tanggal Peminjaman')
+                    ->date()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('start_date')
+                    ->label('Tanggal Mulai')
+                    ->date()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('end_date')
+                    ->label('Tanggal Selesai')
+                    ->date()
+                    ->sortable(),
+                Tables\Columns\ImageColumn::make('ktp')
+                    ->circular(),
+                //Tables\Columns\IconColumn::make('surat'),
+                Tables\Columns\SelectColumn::make('status')
+                    ->options(LoanStatusEnum::options()),
+                Tables\Columns\TextColumn::make('deleted_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                //
+            ])
+            ->actions([
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\ViewAction::make(),
+                    Tables\Actions\EditAction::make(),
+                ]),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return static::getModel()::where('status', 'Baru')->count();
+    }
+
+    /*protected static function afterValidate()
+    {
+        static::created(function ($loan) {
+            $loan->refresh();
+
+            foreach ($loan->items as $items) {
+                $dataKoleksi = $items->koleksi;
+                if ($dataKoleksi) {
+                    $dataKoleksi->update(['status_koleksi' => 'Dipinjam']);
+                }
+            }
+        });
+    }*/
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListLoans::route('/'),
+            'create' => Pages\CreateLoan::route('/create'),
+            'view' => Pages\ViewLoan::route('/{record}'),
+            'edit' => Pages\EditLoan::route('/{record}/edit'),
+        ];
+    }
+}
