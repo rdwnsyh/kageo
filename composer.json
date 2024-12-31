@@ -10,6 +10,7 @@
         "filament/filament": "^3.2",
         "filament/forms": "^3.2",
         "filament/spatie-laravel-media-library-plugin": "^3.2",
+        "filament/widgets": "^3.2",
         "jantinnerezo/livewire-alert": "^3.0",
         "laravel/framework": "^11.9",
         "laravel/tinker": "^2.9",

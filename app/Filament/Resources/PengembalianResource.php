@@ -44,19 +44,22 @@ class PengembalianResource extends Resource
                                 ->unique(ignoreRecord: true)
                                 ->required(),
                             Forms\Components\Select::make('loan_id')
-                                ->label('No. Peminjaman')
-                                ->options(Loan::where('status', 'Disetujui')->pluck('number', 'id'))
-                                ->reactive()
-                                ->searchable()
-                                ->getOptionLabelUsing(function ($value) {
-                                    // Mengambil nomor dari Loan berdasarkan ID yang disimpan
-                                    return Loan::find($value)?->number ?? 'Data Tidak Ditemukan';
-                                })
-                                ->afterStateUpdated(function ($state, callable $set) {
-                                    if ($state) {
-                                        $set('user_id', Loan::find($state)?->user_id);
-                                        $set('loan_date', Loan::find($state)?->loan_date);
-
+                            ->label('No. Peminjaman')
+                            ->options(Loan::where('status', 'Disetujui')->pluck('number', 'id'))
+                            ->reactive()
+                            ->searchable()
+                            ->getOptionLabelUsing(function ($value) {
+                                return Loan::find($value)?->number ?? 'Data Tidak Ditemukan';
+                            })
+                            ->afterStateUpdated(function ($state, callable $set) {
+                                if ($state) {
+                                    $loan = Loan::find($state);
+                                    if ($loan) {
+                                        // Pastikan nilai end_date di-set dengan benar
+                                        $set('user_id', $loan->user_id);
+                                        $set('loan_date', $loan->loan_date);
+                                        $set('end_date', $loan->end_date); // Mengatur tanggal selesai peminjaman dengan nama field end_date
+                                        
                                         // Ambil item dari LoanItem berdasarkan loan_id yang dipilih
                                         $items = LoanItem::where('loan_id', $state)->get();
                                         $set('items', $items->map(function ($item) {
@@ -67,11 +70,18 @@ class PengembalianResource extends Resource
                                                 'kondisi' => 'Baik', // Mengatur kondisi default bisa disesuaikan
                                             ];
                                         })->toArray());
-                                    } else {
-                                        // Reset items jika tidak ada loan yang dipilih
-                                        $set('items', []);
                                     }
-                                })
+                                } else {
+                                    // Reset items jika tidak ada loan yang dipilih
+                                    $set('items', []);
+                                }
+                            })
+                            ->required(),
+                        
+                            Forms\Components\DatePicker::make('end_date')
+                                ->label('Tanggal Selesai')
+                                ->disabled()
+                                ->dehydrated()
                                 ->required(),
                             Forms\Components\Select::make('user_id')
                                 ->label('Nama Peminjam')

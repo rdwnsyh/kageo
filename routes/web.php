@@ -1,22 +1,23 @@
 <?php
 
-use App\Livewire\Auth\ForgotPasswordPage;
-use App\Livewire\Auth\LoginPage;
-use App\Livewire\Auth\RegisterPage;
-use App\Livewire\Auth\ResetPasswordPage;
-use App\Livewire\CancelPage;
 use App\Livewire\CartPage;
-use App\Livewire\CategoriesPage;
-use App\Livewire\CheckoutPage;
 use App\Livewire\HomePage;
-use App\Livewire\KoleksiDetailPage;
-use App\Livewire\KoleksiPage;
-use App\Livewire\LoanDetailPage;
+use App\Livewire\CancelPage;
 use App\Livewire\MyLoanPage;
 use App\Livewire\SearchPage;
+use App\Livewire\KoleksiPage;
 use App\Livewire\SuccessPage;
+use App\Livewire\CheckoutPage;
+use App\Livewire\Auth\LoginPage;
+use App\Livewire\CategoriesPage;
+use App\Livewire\LoanDetailPage;
+use App\Livewire\Auth\RegisterPage;
+use App\Livewire\KoleksiDetailPage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\Auth\ResetPasswordPage;
+use App\Livewire\Auth\ForgotPasswordPage;
+use App\Http\Controllers\KoleksiController;
 
 //Route::get('/', function () {
 //    return view('welcome');
@@ -47,4 +48,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/success', SuccessPage::class)->name('success');
     Route::get('/cancel', CancelPage::class)->name('cancel');
+
+    Route::get('/get-storage-data', [KoleksiController::class, 'getStorageData'])->name('getStorageData');
+    Route::get('/get-laci-data', [KoleksiController::class, 'getLaciData'])->name('getLaciData');
+    Route::get('/get-slot-data', [KoleksiController::class, 'getSlotData'])->name('getSlotData');
+
 });

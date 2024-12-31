@@ -186,6 +186,7 @@ class LoanResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort('created_at', 'desc') // Tambahkan ini untuk sorting default descanding
             ->filters([
                 //
             ])

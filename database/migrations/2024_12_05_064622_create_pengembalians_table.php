@@ -21,6 +21,7 @@ return new class extends Migration
                 ->constrained('users')
                 ->cascadeOnDelete();
             $table->date('loan_date');
+            $table->date('end_date');
             $table->date('return_date');
             $table->binary('surat');
             $table->longText('notes');
