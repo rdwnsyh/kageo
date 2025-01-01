@@ -4,10 +4,10 @@ namespace App\Filament\Pages;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Section;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Pages\Dashboard as BaseDashboard;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Get;
+use Filament\Forms\Form;
 
 class Dashboard extends BaseDashboard
 {
@@ -27,5 +27,13 @@ class Dashboard extends BaseDashboard
                     ])
                     ->columns(2),
             ]);
+    }
+
+    public function getFilters(): array
+    {
+        return [
+            'startDate' => $this->getFilter('startDate'),
+            'endDate' => $this->getFilter('endDate'),
+        ];
     }
 }
