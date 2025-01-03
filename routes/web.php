@@ -49,8 +49,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/success', SuccessPage::class)->name('success');
     Route::get('/cancel', CancelPage::class)->name('cancel');
 
-    Route::get('/get-storage-data', [KoleksiController::class, 'getStorageData'])->name('getStorageData');
-    Route::get('/get-laci-data', [KoleksiController::class, 'getLaciData'])->name('getLaciData');
-    Route::get('/get-slot-data', [KoleksiController::class, 'getSlotData'])->name('getSlotData');
+    // Route::get('/get-storage-data', [KoleksiController::class, 'getStorageData'])->name('getStorageData');
+    // Route::get('/get-laci-data', [KoleksiController::class, 'getLaciData'])->name('getLaciData');
+    // Route::get('/get-slot-data', [KoleksiController::class, 'getSlotData'])->name('getSlotData');
 
 });

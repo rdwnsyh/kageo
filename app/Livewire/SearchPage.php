@@ -20,7 +20,14 @@ class SearchPage extends Component
 
         if (!empty($this->q)) {
             $koleksiQuery->where('nama_koleksi', 'like', '%' . $this->q . '%')
-                ->orWhere('deskripsi_koleksi', 'like', '%' . $this->q . '%');
+                ->orWhere('deskripsi_koleksi', 'like', '%' . $this->q . '%')
+                ->orWhere('pulau', 'like', '%' . $this->q . '%')
+                ->orWhere('no_inventaris', 'like', '%' . $this->q . '%')
+                ->orWhere('kota', 'like', '%' . $this->q . '%')
+                ->orWhere('alamat', 'like', '%' . $this->q . '%')
+                ->orWhere('peta', 'like', '%' . $this->q . '%')
+                ->orWhere('kolektor', 'like', '%' . $this->q . '%')
+                ->orWhere('propinsi', 'like', '%' . $this->q . '%');
         }
 
         return view('livewire.search-page', [

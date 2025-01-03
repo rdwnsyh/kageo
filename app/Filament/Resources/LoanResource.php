@@ -135,6 +135,7 @@ class LoanResource extends Resource
                                         ->live()
                                         ->dehydrated()
                                         ->default(1)
+                                        ->disabled()
                                         ->required(),
                                     Forms\Components\TextInput::make('nama_koleksi')
                                         ->label('Nama Koleksi')
