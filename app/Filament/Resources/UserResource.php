@@ -8,6 +8,8 @@ use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Pages\Page;
+use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Filament\Tables\Actions\ExportAction;
 use Filament\Tables\Actions\ExportBulkAction;
 use Filament\Tables\Actions\ImportAction;
+use Illuminate\Support\Facades\Hash;
 
 class UserResource extends Resource
 {
@@ -42,8 +45,11 @@ class UserResource extends Resource
                 Forms\Components\DateTimePicker::make('email_verified_at'),
                 Forms\Components\TextInput::make('password')
                     ->password()
-                    ->required()
+                    ->dehydrateStateUsing(fn (string $state): string => Hash::make($state))
+                    ->dehydrated(fn (? string $state): bool => filled($state))
+                    ->required(fn (mixed $livewire): bool => $livewire instanceof CreateRecord)
                     ->maxLength(255),
+                Forms\Components\Select::make('roles')->multiple()->relationship('roles', 'name')
             ]);
     }
 
@@ -57,6 +63,12 @@ class UserResource extends Resource
                     ->icon('heroicon-m-envelope')
                     ->iconColor('primary')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('roles.name')
+                    ->label('Roles')
+                    ->sortable()
+                    ->wrap()
+                    ->formatStateUsing(fn ($state) => is_array($state) ? implode(', ', $state) : $state),
+                    // ->tooltip(fn ($state) => $state),
                 Tables\Columns\TextColumn::make('email_verified_at')
                     ->dateTime()
                     ->sortable(),
