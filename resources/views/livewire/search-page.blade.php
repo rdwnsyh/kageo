@@ -30,7 +30,7 @@
                             </h3>
                         </div>
                         <p class="text-lg ">
-                            <span class="text-green-600 dark:text-green-600">{{ $koleksi->deskripsi_koleksi }}</span>
+                            <span class="text-green-600 dark:text-green-600">Lokasi ditemukan: {{ $koleksi->ditemukan }}, {{ $koleksi->pulau }}</span>
                         </p>
                     </div>
                 </div>
