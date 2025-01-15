@@ -19,7 +19,24 @@ class SearchPage extends Component
         $koleksiQuery = DataKoleksi::query();
 
         if (!empty($this->q)) {
-            $koleksiQuery->where('nama_koleksi', 'like', '%' . $this->q . '%')
+            // Pecah query menjadi array kata
+            $keywords = explode(' ', $this->q);
+
+            // Tambahkan kondisi pencarian untuk setiap kata
+            $koleksiQuery->where(function ($query) use ($keywords) {
+                foreach ($keywords as $keyword) {
+                    $query->orWhere('nama_koleksi', 'like', '%' . $keyword . '%')
+                        ->orWhere('deskripsi_koleksi', 'like', '%' . $keyword . '%')
+                        ->orWhere('pulau', 'like', '%' . $keyword . '%')
+                        ->orWhere('alamat', 'like', '%' . $keyword . '%')
+                        ->orWhere('peta', 'like', '%' . $keyword . '%')
+                        ->orWhere('kolektor', 'like', '%' . $keyword . '%')
+                        ->orWhere('propinsi', 'like', '%' . $keyword . '%')
+                        ->orWhere('kota', 'like', '%' . $keyword . '%');
+                }
+            });
+
+            /*$koleksiQuery->where('nama_koleksi', 'like', '%' . $this->q . '%')
                 ->orWhere('deskripsi_koleksi', 'like', '%' . $this->q . '%')
                 ->orWhere('pulau', 'like', '%' . $this->q . '%')
                 ->orWhere('no_inventaris', 'like', '%' . $this->q . '%')
@@ -27,7 +44,7 @@ class SearchPage extends Component
                 ->orWhere('alamat', 'like', '%' . $this->q . '%')
                 ->orWhere('peta', 'like', '%' . $this->q . '%')
                 ->orWhere('kolektor', 'like', '%' . $this->q . '%')
-                ->orWhere('propinsi', 'like', '%' . $this->q . '%');
+                ->orWhere('propinsi', 'like', '%' . $this->q . '%');*/
         }
 
         return view('livewire.search-page', [
