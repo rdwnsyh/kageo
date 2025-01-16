@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\ViewStorageResource\Pages;
 
-//use App\Filament\Resources\ViewStorageResource;
-use App\Filament\Resources\DataKoleksiResource;
+use App\Filament\Resources\ViewStorageResource;
+//use App\Filament\Resources\DataKoleksiResource;
 //use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Resources\Components\Tab;
@@ -13,7 +13,7 @@ use Filament\Tables\Table;
 
 class ListViewStorages extends ListRecords
 {
-    protected static string $resource = DataKoleksiResource::class;
+    protected static string $resource = ViewStorageResource::class;
 
     protected function getHeaderActions(): array
     {
