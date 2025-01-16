@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\LoanReturnChartWidget;
+use App\Filament\Widgets\PeminjamanChartWidget;
+use App\Filament\Widgets\PengembalianChartWidget;
 use Filament\Pages;
 use Filament\Panel;
 use Filament\Widgets;
@@ -45,14 +48,14 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
-            ->pages([
-                
-            ])
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
+            ->pages([])
+            //->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
-                Widgets\AccountWidget::class,
-                // StatsOverview::class,          // Widget pertama
-                // Widgets\FilamentInfoWidget::class,
+                //Widgets\AccountWidget::class,
+                StatsOverview::class,          // Widget pertama                
+                PeminjamanChartWidget::class,
+                PengembalianChartWidget::class,
+                LoanReturnChartWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

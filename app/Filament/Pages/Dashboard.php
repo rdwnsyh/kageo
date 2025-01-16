@@ -18,14 +18,14 @@ class Dashboard extends BaseDashboard
         return $form
             ->schema([
                 Section::make()
-                    ->schema([
+                /*->schema([
                         DatePicker::make('startDate')
                             ->maxDate(fn (Get $get) => $get('endDate') ?: now()),
                         DatePicker::make('endDate')
                             ->minDate(fn (Get $get) => $get('startDate') ?: now())
                             ->maxDate(now()),
                     ])
-                    ->columns(2),
+                    ->columns(2),*/
             ]);
     }
 
