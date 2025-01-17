@@ -29,7 +29,14 @@ class CheckoutPage extends Component
             return redirect('/koleksi');
         } else {
             // Buat nomor peminjaman default
-            $this->nomorPeminjaman = 'LO-' . random_int(100000, 9999999);
+            //$this->nomorPeminjaman = 'LO-' . random_int(100000, 9999999);
+
+            $userId = Auth::id();
+            $lastNomor = Loan::where('user_id', $userId)->count('id'); // Ambil nomor urut terakhir
+            $nextNomor = $lastNomor ? $lastNomor + 1 : 1; // Jika tidak ada data, mulai dari 1
+            // Format nomor peminjaman
+            $this->nomorPeminjaman = 'LO-' . $userId . '-' . str_pad($nextNomor, 6, '0', STR_PAD_LEFT); // Gabungkan user_id dan nomor urut
+
             $this->tanggalPeminjaman = Carbon::now()->toDateString(); // Format YYYY-MM-DD
             $this->tanggalMulai = Carbon::now()->addDays(7)->toDateString();  // default tanggal mulai hari ini
             $this->tanggalSelesai = Carbon::now()->addDays(14)->toDateString(); // default tanggal selesai hari ini

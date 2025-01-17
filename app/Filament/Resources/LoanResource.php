@@ -18,6 +18,7 @@ use App\Models\LoanItem;
 //use App\Models\LoanItem;
 use Filament\Forms\Components\Placeholder;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 
 class LoanResource extends Resource
@@ -33,6 +34,9 @@ class LoanResource extends Resource
 
     public static function form(Form $form): Form
     {
+        $userId = Auth::id();
+        $lastNomor = Loan::where('user_id', $userId)->count('id'); // Ambil nomor urut terakhir
+        $nextNomor = $lastNomor ? $lastNomor + 1 : 1; // Jika tidak ada data, mulai dari 1
         return $form
             ->schema([
                 Forms\Components\Wizard::make([
@@ -40,7 +44,7 @@ class LoanResource extends Resource
                         ->schema([
                             Forms\Components\TextInput::make('number')
                                 ->label('Nomor Peminjaman')
-                                ->default('LO-' . random_int(100000, 9999999))
+                                ->default('LO-' . $userId . '-' . str_pad($nextNomor, 6, '0', STR_PAD_LEFT))
                                 ->disabled()
                                 ->dehydrated()
                                 ->unique(ignoreRecord: true)
