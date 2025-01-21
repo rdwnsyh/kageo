@@ -105,44 +105,78 @@
                         <tr>
                             <th class="text-left font-semibold">Koleksi</th>
                             <th class="text-left font-semibold">Jumlah</th>
+                            <th class="text-left font-semibold">Status</th>
                         </tr>
                     </thead>
                     <tbody>
                         @php
-                        $totalJumlah = 0; // Inisialisasi totalJumlah
+                        $totalJumlah = 0;
+                        $totalDisetujui = 0;
+                        $totalDitolak = 0;
                         @endphp
                         @foreach ($loan_items as $item)
                         <tr wire:key="{{ $item->id }}">
                             <td class="py-4">
-                                <div class="flex items-center">
-                                    @if (!empty($item->gambar))
+                                <div class="flex items-center gap-4">
+                                @if (!empty($item->gambar))
                                     <img class="h-16 w-16 mb-2" src="{{ url('storage', $item->gambar) }}" alt="{{ $item->koleksi->nama_koleksi }}">
                                     @else
                                     <img class="h-16 w-16 mb-2" src="{{ url('storage/default.jpg') }}" alt="Default Image">
                                     @endif
-                                    <span class="font-semibold">{{ $item->nama_koleksi }}</span>
+                                    <div class="flex flex-col">
+                                        <span class="font-semibold">{{ $item->nama_koleksi }}</span>
+                                        <!-- <span class="text-sm text-gray-500">{{ $item->koleksi->no_inventaris }}</span> -->
+                                    </div>
                                 </div>
                             </td>
                             <td class="py-4">
                                 <span class="text-center w-8">{{ $item->jumlah }}</span>
                             </td>
+                            <td class="py-4">
+                                @if($item->disetujui)
+                                    <span class="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                        Disetujui
+                                    </span>
+                                    @php $totalDisetujui += $item->jumlah; @endphp
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                        Ditolak
+                                    </span>
+                                    @php $totalDitolak += $item->jumlah; @endphp
+                                @endif
+                            </td>
                         </tr>
                         @php
-                        $totalJumlah += $item->jumlah; // Tambahkan jumlah ke totalJumlah
+                        $totalJumlah += $item->jumlah;
                         @endphp
                         @endforeach
                     </tbody>
                 </table>
             </div>
-
         </div>
         <div class="md:w-1/4">
             <div class="bg-white rounded-lg shadow-md p-6">
-                <h2 class="text-lg font-semibold mb-4">Jumlah Barang</h2>
+                <h2 class="text-lg font-semibold mb-4">Ringkasan Persetujuan</h2>
                 <hr class="my-2">
-                <div class="flex justify-between mb-2">
-                    <span class="font-semibold">Jumlah Total</span>
-                    <span class="font-semibold">{{ $totalJumlah }}</span>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-gray-600">Total Item</span>
+                        <span class="font-semibold">{{ $totalJumlah }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-green-600">Disetujui</span>
+                        <span class="font-semibold text-green-600">{{ $totalDisetujui }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-red-600">Ditolak</span>
+                        <span class="font-semibold text-red-600">{{ $totalDitolak }}</span>
+                    </div>
                 </div>
             </div>
         </div>

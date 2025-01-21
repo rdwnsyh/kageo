@@ -111,37 +111,44 @@ class LoanResource extends Resource
                                         //->hidden() // Tidak tampil di formulir, tetapi masih terhydrasi
                                         ->dehydrated() // Pastikan nilai disimpan ke database
                                         ->default('default.jpg'), // Nilai default jika tidak ada gambar
-                                    Forms\Components\Select::make('koleksi_id')
-                                        ->label('No. Inventaris')
-                                        //->options(DataKoleksi::query()->pluck('no_inventaris', 'id'))
-                                        ->relationship('koleksi', 'no_inventaris')
-                                        //->relationship('user', 'name')
-                                        ->searchable()
-                                        ->required()
-                                        ->reactive()
-                                        //->preload()
-                                        //->live()
-                                        ->afterStateUpdated(function ($state, Forms\Set $set) {
-                                            // Ambil data koleksi berdasarkan state yang dipilih
-                                            $koleksi = DataKoleksi::find($state);
-
-                                            // Set nilai gambar dan nama_koleksi berdasarkan data koleksi
-                                            $set('gambar', $koleksi?->gambar[0] ?? 'default.jpg');
-                                            $set('nama_koleksi', $koleksi?->nama_koleksi ?? 'Tidak Diketahui');
-                                        }),
-                                    Forms\Components\TextInput::make('jumlah')
-                                        ->label('Jumlah Barang')
-                                        ->numeric()
-                                        ->live()
-                                        ->dehydrated()
-                                        ->default(1)
-                                        ->disabled()
-                                        ->required(),
-                                    Forms\Components\TextInput::make('nama_koleksi')
-                                        ->label('Nama Koleksi')
-                                        ->readOnly()
-                                        ->dehydrated(),
-                                ])->columns(3)
+                                        Forms\Components\Grid::make(4) // Membagi menjadi 4 kolom
+                                        ->schema([
+                                            Forms\Components\Select::make('koleksi_id')
+                                                ->label('No. Inventaris')
+                                                ->relationship('koleksi', 'no_inventaris')
+                                                ->searchable()
+                                                ->required()
+                                                ->reactive()
+                                                ->afterStateUpdated(function ($state, Forms\Set $set) {
+                                                    $koleksi = DataKoleksi::find($state);
+                                                    $set('gambar', $koleksi?->gambar[0] ?? 'default.jpg');
+                                                    $set('nama_koleksi', $koleksi?->nama_koleksi ?? 'Tidak Diketahui');
+                                                })
+                                                ->columnSpan(1), // Memenuhi 2 kolom dari grid
+                    
+                                            Forms\Components\TextInput::make('jumlah')
+                                                ->label('Jumlah Barang')
+                                                ->numeric()
+                                                ->live()
+                                                ->dehydrated()
+                                                ->default(1)
+                                                ->disabled()
+                                                ->required()
+                                                ->columnSpan(1), // Memenuhi 1 kolom dari grid
+                    
+                                            Forms\Components\TextInput::make('nama_koleksi')
+                                                ->label('Nama Koleksi')
+                                                ->readOnly()
+                                                ->dehydrated()
+                                                ->columnSpan(1), // Memenuhi 2 kolom dari grid
+                    
+                                            Forms\Components\Toggle::make('disetujui')
+                                                ->label('Disetujui')
+                                                ->default(true)
+                                                ->required()
+                                                ->columnSpan(1), // Memenuhi 1 kolom dari grid
+                                        ]),
+                                ])->columns(4)
                         ])
                 ])->columnSpanFull()
             ]);
