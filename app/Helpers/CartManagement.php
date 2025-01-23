@@ -24,8 +24,8 @@ class CartManagement
         }
         //dd($item);
         if ($existing_item !== null) {
-            $cart_items[$existing_item]['jumlah'] = 1;
-            //$cart_items[$existing_item]['quantity']++;
+            //$cart_items[$existing_item]['jumlah'] = 1;
+            $cart_items[$existing_item]['quantity']++;
             //$cart_items[$existing_item]['total_amount'] = $cart_items[$existing_item]['quantity'] * $cart_items[$existing_item]['unit_amount'];
         } else {
             $koleksi = DataKoleksi::where('id', $koleksi_id)->first(['id', 'nama_koleksi', 'gambar']);
