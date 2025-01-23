@@ -148,7 +148,7 @@ class LoanResource extends Resource
                     
                                             Forms\Components\Toggle::make('disetujui')
                                                 ->label('Disetujui')
-                                                ->default(true)
+                                                ->default(false)
                                                 ->required()
                                                 ->columnSpan(1), // Memenuhi 1 kolom dari grid
                                         ]),

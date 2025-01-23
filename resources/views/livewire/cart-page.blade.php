@@ -1,6 +1,6 @@
 <div class="w-full max-w-[85rem] py-10 px-4 sm:px-6 lg:px-8 mx-auto">
     <div class="container mx-auto px-4">
-        <h1 class="text-2xl font-semibold mb-6 text-center">Keranjang Peminjaman</h1>
+        <h1 class="text-xl font-semibold mb-4 border-b pb-4">Keranjang Peminjaman</h1>
         <div class="flex flex-col md:flex-row gap-6">
             <!-- Tabel Keranjang -->
             <div class="md:w-3/4">

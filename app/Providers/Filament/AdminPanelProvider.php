@@ -110,8 +110,8 @@ class AdminPanelProvider extends PanelProvider
                         ->items([
                             ...LoanResource::getNavigationItems(),
                             ...PengembalianResource::getNavigationItems(),
-                            ...InboundResource::getNavigationItems(),
-                            ...OutboundResource::getNavigationItems(),
+                            // ...InboundResource::getNavigationItems(),
+                            // ...OutboundResource::getNavigationItems(),
                         ]),
                     NavigationGroup::make('User Management')
                         ->items([

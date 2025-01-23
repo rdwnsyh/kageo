@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
+use Spatie\Permission\Models\Role;
 
 class RegisterPage extends Component
 {
@@ -15,22 +16,31 @@ class RegisterPage extends Component
 
     public function save()
     {
-        //dd($this->name, $this->email, $this->password);
         $this->validate([
             'name' => 'required|max:255',
             'email' => 'required|email|unique:users|max:255',
             'password' => 'required|min:6|max:255',
         ]);
 
-        //simpan ke database
+        // Simpan ke database
         $user = User::create([
             'name' => $this->name,
             'email' => $this->email,
             'password' => Hash::make($this->password),
         ]);
 
-        //login user
-        //auth()->login($user);
+        // Assign role peneliti
+        $penelitiRole = Role::where('name', 'peneliti')->first();
+        
+        if ($penelitiRole) {
+            $user->assignRole($penelitiRole);
+        } else {
+            // Jika role belum ada, buat role baru
+            $penelitiRole = Role::create(['name' => 'peneliti', 'guard_name' => 'web']);
+            $user->assignRole($penelitiRole);
+        }
+
+        // Login user
         Auth::login($user);
 
         return redirect()->intended();
