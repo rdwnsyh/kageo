@@ -26,6 +26,8 @@ class InboundResource extends Resource
     protected static ?string $pluralModelLabel = 'Data Inbound';
     protected static ?int $navigationSort = 4;
     protected static ?string $slug = 'data-inbounds';
+    protected static bool $shouldRegisterNavigation = false;
+    
 
     public static function form(Form $form): Form
     {

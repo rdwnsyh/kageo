@@ -26,6 +26,7 @@ class OutboundResource extends Resource
     protected static ?string $pluralModelLabel = 'Data Outbound';
     protected static ?int $navigationSort = 5;
     protected static ?string $slug = 'data-outbounds';
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Form $form): Form
     {
