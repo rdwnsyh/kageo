@@ -41,6 +41,8 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Rmsramos\Activitylog\ActivitylogPlugin;
+use Rmsramos\Activitylog\Resources\ActivitylogResource;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -89,10 +91,13 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                
+
             ])
             ->plugins([
                 \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
+            ])
+            ->plugins([
+                ActivitylogPlugin::make(),
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->navigation(function (NavigationBuilder $builder): NavigationBuilder {
@@ -117,6 +122,7 @@ class AdminPanelProvider extends PanelProvider
                         ->items([
                             ...UserResource::getNavigationItems(),
                             ...RoleResource::getNavigationItems(),
+                            ...ActivitylogResource::getNavigationItems(),
                         ]),
                     NavigationGroup::make('Jenis Koleksi Geologi')
                         ->items([

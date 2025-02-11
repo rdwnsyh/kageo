@@ -16,7 +16,9 @@
         "laravel/framework": "^11.9",
         "laravel/tinker": "^2.9",
         "mansoor/blade-lets-icons": "^1.0",
-        "ryangjchandler/blade-tabler-icons": "^2.3"
+        "rmsramos/activitylog": "^1.0",
+        "ryangjchandler/blade-tabler-icons": "^2.3",
+        "spatie/laravel-activitylog": "^4.9"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
