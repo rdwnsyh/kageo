@@ -43,7 +43,7 @@ class ViewStorageResource extends Resource
         return $form
             ->schema([
                 Forms\Components\Wizard::make([
-                    Forms\Components\Wizard\Step::make('Informasi BMN & Koleksi')
+                    Forms\Components\Wizard\Step::make('Informasi Koleksi')
                         ->schema([
                             Forms\Components\Select::make('jenis_koleksi_id')
                                 ->label('Kelompok Koleksi')
@@ -113,7 +113,7 @@ class ViewStorageResource extends Resource
                             Forms\Components\Textarea::make('deskripsi_koleksi')
                                 ->columnSpanFull(),
                         ])->columns(3),
-                    Forms\Components\Wizard\Step::make('Tempat Penyimpanan')
+                    Forms\Components\Wizard\Step::make('Storage')
                         ->schema([
                             Forms\Components\Select::make('ruang_penyimpanan')
                                 ->required()
