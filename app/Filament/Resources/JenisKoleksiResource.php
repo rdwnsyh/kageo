@@ -21,7 +21,7 @@ class JenisKoleksiResource extends Resource
     protected static ?string $navigationLabel = 'Jenis Koleksi';
     protected static ?string $navigationGroup = 'Jenis Koleksi Geologi';
     protected static ?string $pluralModelLabel = 'Data Jenis Koleksi';
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $slug = 'data-jenis-koleksi';
 

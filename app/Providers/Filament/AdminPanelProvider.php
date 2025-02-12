@@ -27,6 +27,7 @@ use App\Filament\Widgets\LoanReturnChartWidget;
 use App\Filament\Widgets\PeminjamanChartWidget;
 use Illuminate\Session\Middleware\StartSession;
 use App\Filament\Resources\JenisKoleksiResource;
+use App\Filament\Resources\KelompokKoleksiResource;
 use App\Filament\Resources\PengembalianResource;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use App\Filament\Widgets\PengembalianChartWidget;
@@ -126,6 +127,7 @@ class AdminPanelProvider extends PanelProvider
                         ]),
                     NavigationGroup::make('Jenis Koleksi Geologi')
                         ->items([
+                            ...KelompokKoleksiResource::getNavigationItems(),
                             ...JenisKoleksiResource::getNavigationItems(),
                             ...SubJenisKoleksiResource::getNavigationItems(),
                         ]),
