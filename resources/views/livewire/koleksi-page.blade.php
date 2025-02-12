@@ -4,14 +4,14 @@
             <div class="flex flex-wrap mb-24 -mx-3">
                 <div class="w-full pr-2 lg:w-1/4 lg:block">
                     <div class="p-4 mb-5 bg-white border border-gray-200 dark:border-gray-900 dark:bg-gray-900">
-                        <h2 class="text-2xl font-bold dark:text-gray-400"> Jenis Koleksi</h2>
+                        <h2 class="text-2xl font-bold dark:text-gray-400"> Kelompok Koleksi</h2>
                         <div class="w-16 pb-2 mb-6 border-b border-rose-600 dark:border-gray-400"></div>
                         <ul>
-                            @foreach ($jenis_koleksis as $jenis_koleksi)
+                            @foreach ($kelompok_koleksis as $kelompok_koleksi)
                             <li class="mb-4">
-                                <label for="{{ $jenis_koleksi->id }}" class="flex items-center dark:text-gray-400 ">
-                                    <input type="checkbox" wire:model.live="selected_jenis_koleksi" id="{{ $jenis_koleksi->id }}" value="{{ $jenis_koleksi->id }}" class="w-4 h-4 mr-2">
-                                    <span class="text-lg">{{ $jenis_koleksi->nama }}</span>
+                                <label for="{{ $kelompok_koleksi->id }}" class="flex items-center dark:text-gray-400 ">
+                                    <input type="checkbox" wire:model.live="selected_kelompok_koleksi" id="{{ $kelompok_koleksi->id }}" value="{{ $kelompok_koleksi->id }}" class="w-4 h-4 mr-2">
+                                    <span class="text-lg">{{ $kelompok_koleksi->name }}</span>
                                 </label>
                             </li>
                             @endforeach
@@ -43,7 +43,7 @@
                                         </h3>
                                     </div>
                                     <p class="text-lg ">
-                                        <span class="text-green-600 dark:text-green-600">{{ $koleksi->deskripsi_koleksi }}</span>
+                                        <span class="text-green-600 dark:text-green-600">Lokasi ditemukan: {{ $koleksi->ditemukan }}, {{ $koleksi->pulau }}</span>
                                     </p>
                                 </div>
                                 <div class="flex justify-center p-4 border-t border-gray-300 dark:border-gray-700">

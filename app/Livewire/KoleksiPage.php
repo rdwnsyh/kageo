@@ -6,6 +6,7 @@ use App\Helpers\CartManagement;
 use App\Livewire\Partials\Navbar;
 use App\Models\DataKoleksi;
 use App\Models\JenisKoleksi;
+use App\Models\KelompokKoleksi;
 use Illuminate\Container\Attributes\Log as AttributesLog;
 use Illuminate\Support\Facades\Log;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -20,7 +21,7 @@ class KoleksiPage extends Component
     use WithPagination;
 
     #[Url]
-    public $selected_jenis_koleksi = [];
+    public $selected_kelompok_koleksi = [];
 
     public function addToCart($koleksi_id)
     {
@@ -39,13 +40,13 @@ class KoleksiPage extends Component
         $koleksiQuery = DataKoleksi::query();
         //dd($koleksi);
 
-        if (!empty($this->selected_jenis_koleksi)) {
-            $koleksiQuery->whereIn('jenis_koleksi_id', $this->selected_jenis_koleksi);
+        if (!empty($this->selected_kelompok_koleksi)) {
+            $koleksiQuery->whereIn('kelompok_koleksi_id', $this->selected_kelompok_koleksi);
         }
 
         return view('livewire.koleksi-page', [
             'data_koleksi' => $koleksiQuery->paginate(9),
-            'jenis_koleksis' => JenisKoleksi::all(['id', 'nama']),
+            'kelompok_koleksis' => KelompokKoleksi::all(['id', 'name']),
         ]);
     }
 }
