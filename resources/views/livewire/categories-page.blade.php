@@ -2,15 +2,15 @@
     <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
         <div class="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-6">
 
-            @foreach ($jenis_koleksi as $jenis_koleksi)
-            <a class="group flex flex-col bg-white border shadow-sm rounded-xl hover:shadow-md transition dark:bg-slate-900 dark:border-gray-800 dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600" href="/koleksi?selected_jenis_koleksi[0]={{ $jenis_koleksi->id }}" wire:key="{{ $jenis_koleksi->id }}">
+            @foreach ($kelompok_koleksi as $kelompok_koleksi)
+            <a class="group flex flex-col bg-white border shadow-sm rounded-xl hover:shadow-md transition dark:bg-slate-900 dark:border-gray-800 dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600" href="/koleksi?selected_kelompok_koleksi[0]={{ $kelompok_koleksi->id }}" wire:key="{{ $kelompok_koleksi->id }}">
                 <div class="p-4 md:p-5">
                     <div class="flex justify-between items-center">
                         <div class="flex items-center">
-                            <img class="h-[5rem] w-[5rem]" src="{{ url('storage', $jenis_koleksi->gambar) }}" alt="{{ $jenis_koleksi->nama }}">
+                            <img class="h-[5rem] w-[5rem]" src="{{ url('storage', $kelompok_koleksi->gambar) }}" alt="{{ $kelompok_koleksi->name }}">
                             <div class="ms-3">
                                 <h3 class="group-hover:text-blue-600 text-2xl font-semibold text-gray-800 dark:group-hover:text-gray-400 dark:text-gray-200">
-                                    {{ $jenis_koleksi->nama }}
+                                    {{ $kelompok_koleksi->name }}
                                 </h3>
                             </div>
                         </div>
