@@ -29,18 +29,12 @@ class JenisKoleksiResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\TextInput::make('nama')
+                Forms\Components\Select::make('kelompok_koleksi_id')
+                    ->relationship('kelompok_koleksi', 'name')
+                    ->required(),
+                Forms\Components\TextInput::make('nama_jenis_koleksi')
                     ->required()
                     ->maxLength(25),
-                Forms\Components\TextInput::make('kategori_bmn')
-                    ->required()
-                    ->maxLength(14),
-                Forms\Components\FileUpload::make('gambar')
-                    ->image()
-                    ->openable()
-                    ->downloadable()
-                    ->directory('jenis')
-                    ->disk('public'),
             ]);
     }
 
@@ -48,17 +42,10 @@ class JenisKoleksiResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('nama')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('kategori_bmn')
-                    ->label('Kategori BMN')
+                Tables\Columns\TextColumn::make('kelompok_koleksi.name')
                     ->sortable(),
-                Tables\Columns\ImageColumn::make('gambar')
-                    ->circular(),
-                Tables\Columns\TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('nama_jenis_koleksi')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
