@@ -4,15 +4,21 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\SubJenisKoleksiResource\Pages;
 use App\Filament\Resources\SubJenisKoleksiResource\RelationManagers;
+use App\Models\JenisKoleksi;
+use App\Models\KelompokKoleksi;
 use App\Models\SubJenisKoleksi;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Collection;
+use NunoMaduro\Collision\Adapters\Phpunit\State;
 
 class SubJenisKoleksiResource extends Resource
 {
@@ -29,12 +35,25 @@ class SubJenisKoleksiResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\Select::make('jenis_koleksi_id')
-                    ->relationship(name: 'jenis_koleksi', titleAttribute: 'nama')
+                Forms\Components\Select::make('kelompok_koleksi_id')
+                    ->relationship('kelompok_koleksi', 'name')
+                    ->preload()
+                    ->live()
+                    ->afterStateUpdated(fn(Set $set) => $set('jenis_koleksi_id', null))
                     ->required(),
-                Forms\Components\TextInput::make('nama_sub_koleksi')
+                Forms\Components\Select::make('jenis_koleksi_id')
+                    ->options(fn(Get $get): Collection => JenisKoleksi::query()
+                        ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
+                        ->pluck('nama_jenis_koleksi', 'id'))
+                    ->preload()
+                    ->live()
+                    ->required(),
+                Forms\Components\TextInput::make('nama_subjenis_koleksi')
                     ->required()
-                    ->maxLength(35),
+                    ->maxLength(25),
+                Forms\Components\TextInput::make('kode')
+                    ->required()
+                    ->maxLength(3),
             ]);
     }
 
@@ -42,9 +61,13 @@ class SubJenisKoleksiResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('jenis_koleksi.nama')
+                Tables\Columns\TextColumn::make('kelompok_koleksi.name')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('nama_jenis_koleksi')
+                Tables\Columns\TextColumn::make('jenis_koleksi.nama_jenis_koleksi')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('nama_subjenis_koleksi')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('kode')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()

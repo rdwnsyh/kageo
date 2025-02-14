@@ -12,11 +12,18 @@ class SubJenisKoleksi extends Model
 
     protected $fillable = [
         'jenis_koleksi_id',
-        'nama_jenis_koleksi',
+        'kelompok_koleksi_id',
+        'nama_subjenis_koleksi',
+        'kode',
     ];
 
     public function jenis_koleksi(): BelongsTo
     {
         return $this->belongsTo(JenisKoleksi::class);
+    }
+
+    public function kelompok_koleksi(): BelongsTo
+    {
+        return $this->belongsTo(KelompokKoleksi::class);
     }
 }
