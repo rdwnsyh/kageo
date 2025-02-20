@@ -10,6 +10,7 @@ use App\Filament\Resources\StorageResource\Pages\ViewStorage;
 use App\Models\DataKoleksi;
 use App\Models\JenisKoleksi;
 use App\Models\KategoriBmn;
+use App\Models\KelompokKoleksi;
 use App\Models\Lantai;
 use App\Models\Storage;
 use App\Models\SubJenisKoleksi;
@@ -45,21 +46,21 @@ class ViewStorageResource extends Resource
                 Forms\Components\Wizard::make([
                     Forms\Components\Wizard\Step::make('Informasi Koleksi')
                         ->schema([
-                            Forms\Components\Select::make('jenis_koleksi_id')
+                            Forms\Components\Select::make('kelompok_koleksi_id')
                                 ->label('Kelompok Koleksi')
                                 //->relationship(name: 'jenis_koleksi', titleAttribute: 'nama')
                                 ->required()
                                 ->preload()
-                                ->options(JenisKoleksi::query()->pluck(column: 'nama', key: 'id'))
+                                ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
                                 ->live()
                                 ->afterStateUpdated(function ($state, callable $set) {
-                                    $koleksi = JenisKoleksi::find($state);
+                                    $koleksi = KelompokKoleksi::find($state);
                                     if ($koleksi) {
                                         $set('kategori_bmn', $koleksi->kategori_bmn);
                                     }
                                 })
                                 ->reactive()
-                                ->afterStateUpdated(fn(Set $set) => $set('sub_jenis_koleksi_id', null))
+                                ->afterStateUpdated(fn(Set $set) => $set('jenis_koleksi_id', null))
                                 ->columnSpanFull(),
                             Forms\Components\TextInput::make('kategori_bmn')
                                 ->readOnly()
@@ -78,8 +79,7 @@ class ViewStorageResource extends Resource
                             Forms\Components\TextInput::make('no_awal')
                                 ->required()
                                 ->unique(ignoreRecord: true)
-                                ->maxLength(10)
-                                ->columnSpan(2),
+                                ->maxLength(10),
                             Forms\Components\Select::make('satuan')
                                 ->required()
                                 ->options([
@@ -87,16 +87,33 @@ class ViewStorageResource extends Resource
                                     'Unit' => 'Unit',
                                     'Set' => 'Set',
                                 ]),
+                            Forms\Components\Select::make('jenis_koleksi_id')
+                                ->label('Jenis Koleksi')
+                                ->options(fn(Get $get): Collection => JenisKoleksi::query()
+                                    ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
+                                    ->pluck('nama_jenis_koleksi', 'id'))
+                                ->preload()
+                                ->reactive()
+                                ->afterStateUpdated(fn(Set $set) => $set('sub_jenis_koleksi_id', null))
+                                ->afterStateUpdated(fn(Set $set) => $set('kode_koleksi', null))
+                                ->required(),
                             Forms\Components\Select::make('sub_jenis_koleksi_id')
                                 ->label('Sub Jenis Koleksi')
                                 ->options(fn(Get $get): Collection => SubJenisKoleksi::query()
                                     ->where('jenis_koleksi_id', $get('jenis_koleksi_id'))
-                                    ->pluck('nama_jenis_koleksi', 'id'))
+                                    ->pluck('nama_subjenis_koleksi', 'id'))
                                 ->preload()
+                                ->live()
+                                ->afterStateUpdated(function ($state, callable $set) {
+                                    $kode_koleksi = SubJenisKoleksi::find($state);
+                                    if ($kode_koleksi) {
+                                        $set('kode_koleksi', $kode_koleksi->kode);
+                                    }
+                                })
+                                ->reactive()
                                 ->required(),
                             Forms\Components\TextInput::make('kode_koleksi')
-                                ->required()
-                                ->maxLength(3),
+                                ->readOnly(),
                             Forms\Components\Select::make('kondisi')
                                 ->options([
                                     'Baik' => 'Baik',
@@ -510,9 +527,11 @@ class ViewStorageResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('satuan')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('jenis_koleksi.nama')
+                Tables\Columns\TextColumn::make('kelompok_koleksi.name')
                     ->numeric(),
-                Tables\Columns\TextColumn::make('sub_jenis_koleksi.nama_jenis_koleksi')
+                Tables\Columns\TextColumn::make('jenis_koleksi.nama_jenis_koleksi')
+                    ->numeric(),
+                Tables\Columns\TextColumn::make('sub_jenis_koleksi.nama_subjenis_koleksi')
                     ->numeric(),
                 Tables\Columns\TextColumn::make('kode_koleksi'),
                 Tables\Columns\TextColumn::make('storage.nama')
@@ -623,10 +642,9 @@ class ViewStorageResource extends Resource
                 //Tables\Actions\EditAction::make(),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
+                /*Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
-                ]),
-            ]);
+                ]),*/]);
     }
 
     public static function getRelations(): array

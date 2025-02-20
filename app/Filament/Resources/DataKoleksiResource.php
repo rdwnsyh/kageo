@@ -120,8 +120,7 @@ class DataKoleksiResource extends Resource
                                 ->reactive()
                                 ->required(),
                             Forms\Components\TextInput::make('kode_koleksi')
-                                ->required()
-                                ->maxLength(3),
+                                ->readOnly(),
                             Forms\Components\Select::make('kondisi')
                                 ->options([
                                     'Baik' => 'Baik',
