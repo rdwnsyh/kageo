@@ -21,6 +21,7 @@ class DataKoleksi extends Model implements HasMedia
         'no_inventaris',
         'no_awal',
         'satuan',
+        'kelompok_koleksi_id',
         'jenis_koleksi_id',
         'sub_jenis_koleksi_id',
         'kode_koleksi',
@@ -67,6 +68,11 @@ class DataKoleksi extends Model implements HasMedia
             ->logAll();
     }
 
+    public function kelompok_koleksi(): BelongsTo
+    {
+        return $this->belongsTo(KelompokKoleksi::class);
+    }
+
     public function jenis_koleksi(): BelongsTo
     {
         return $this->belongsTo(JenisKoleksi::class);
@@ -88,6 +94,7 @@ class DataKoleksi extends Model implements HasMedia
     }
 
     protected $casts = [
-        'gambar' => 'array'
+        'gambar' => 'array',
+        'peta' => 'array'
     ];
 }

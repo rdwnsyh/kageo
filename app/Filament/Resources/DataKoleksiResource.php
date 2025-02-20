@@ -8,7 +8,8 @@ use App\Filament\Resources\DataKoleksiResource\Pages;
 //use App\Filament\Resources\DataKoleksiResource\RelationManagers;
 //use App\Filament\Resources\SubJenisKoleksiResource\Pages\ListSubJenisKoleksis;
 use App\Models\DataKoleksi;
-use App\Models\JenisKoleksi as ModelsJenisKoleksi;
+use App\Models\JenisKoleksi;
+use App\Models\KelompokKoleksi;
 use App\Models\Lantai;
 use App\Models\Storage;
 use App\Models\SubJenisKoleksi as ModelsSubJenisKoleksi;
@@ -32,6 +33,7 @@ use Illuminate\Support\Collection;
 use Filament\Tables\Actions\ExportAction;
 use Filament\Tables\Actions\ExportBulkAction;
 use Filament\Tables\Actions\ImportAction;
+use phpDocumentor\Reflection\PseudoTypes\False_;
 
 class DataKoleksiResource extends Resource
 {
@@ -51,21 +53,21 @@ class DataKoleksiResource extends Resource
                 Forms\Components\Wizard::make([
                     Forms\Components\Wizard\Step::make('Informasi BMN & Koleksi')
                         ->schema([
-                            Forms\Components\Select::make('jenis_koleksi_id')
+                            Forms\Components\Select::make('kelompok_koleksi_id')
                                 ->label('Kelompok Koleksi')
                                 //->relationship(name: 'jenis_koleksi', titleAttribute: 'nama')
                                 ->required()
                                 ->preload()
-                                ->options(ModelsJenisKoleksi::query()->pluck(column: 'nama', key: 'id'))
+                                ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
                                 ->live()
                                 ->afterStateUpdated(function ($state, callable $set) {
-                                    $koleksi = ModelsJenisKoleksi::find($state);
+                                    $koleksi = KelompokKoleksi::find($state);
                                     if ($koleksi) {
                                         $set('kategori_bmn', $koleksi->kategori_bmn);
                                     }
                                 })
                                 ->reactive()
-                                ->afterStateUpdated(fn(Set $set) => $set('sub_jenis_koleksi_id', null))
+                                ->afterStateUpdated(fn(Set $set) => $set('jenis_koleksi_id', null))
                                 ->columnSpanFull(),
                             Forms\Components\TextInput::make('kategori_bmn')
                                 ->readOnly()
@@ -84,8 +86,7 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('no_awal')
                                 ->required()
                                 ->unique(ignoreRecord: true)
-                                ->maxLength(10)
-                                ->columnSpan(2),
+                                ->maxLength(10),
                             Forms\Components\Select::make('satuan')
                                 ->required()
                                 ->options([
@@ -93,12 +94,30 @@ class DataKoleksiResource extends Resource
                                     'Unit' => 'Unit',
                                     'Set' => 'Set',
                                 ]),
+                            Forms\Components\Select::make('jenis_koleksi_id')
+                                ->label('Jenis Koleksi')
+                                ->options(fn(Get $get): Collection => JenisKoleksi::query()
+                                    ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
+                                    ->pluck('nama_jenis_koleksi', 'id'))
+                                ->preload()
+                                ->reactive()
+                                ->afterStateUpdated(fn(Set $set) => $set('sub_jenis_koleksi_id', null))
+                                ->afterStateUpdated(fn(Set $set) => $set('kode_koleksi', null))
+                                ->required(),
                             Forms\Components\Select::make('sub_jenis_koleksi_id')
                                 ->label('Sub Jenis Koleksi')
                                 ->options(fn(Get $get): Collection => ModelsSubJenisKoleksi::query()
                                     ->where('jenis_koleksi_id', $get('jenis_koleksi_id'))
-                                    ->pluck('nama_jenis_koleksi', 'id'))
+                                    ->pluck('nama_subjenis_koleksi', 'id'))
                                 ->preload()
+                                ->live()
+                                ->afterStateUpdated(function ($state, callable $set) {
+                                    $kode_koleksi = ModelsSubJenisKoleksi::find($state);
+                                    if ($kode_koleksi) {
+                                        $set('kode_koleksi', $kode_koleksi->kode);
+                                    }
+                                })
+                                ->reactive()
                                 ->required(),
                             Forms\Components\TextInput::make('kode_koleksi')
                                 ->required()
@@ -426,12 +445,15 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('longitude'),
                             Forms\Components\TextInput::make('elevasi'),
                             Forms\Components\Select::make('peta')
+                                ->label('Peta')
+                                ->multiple()
                                 ->options([
                                     'Rupabumi' => 'Rupabumi',
                                     'Geologi' => 'Geologi',
                                     'Blad' => 'Blad',
                                     'Luar Negeri' => 'Luar Negeri',
-                                ]),
+                                ])
+                                ->preload(),
                             Forms\Components\Select::make('skala')
                                 ->options([
                                     '1:10000' => '1:10000',
@@ -516,9 +538,11 @@ class DataKoleksiResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('satuan')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('jenis_koleksi.nama')
+                Tables\Columns\TextColumn::make('kelompok_koleksi.name')
                     ->numeric(),
-                Tables\Columns\TextColumn::make('sub_jenis_koleksi.nama_jenis_koleksi')
+                Tables\Columns\TextColumn::make('jenis_koleksi.nama_jenis_koleksi')
+                    ->numeric(),
+                Tables\Columns\TextColumn::make('sub_jenis_koleksi.nama_subjenis_koleksi')
                     ->numeric(),
                 Tables\Columns\TextColumn::make('kode_koleksi'),
                 Tables\Columns\TextColumn::make('storage.nama')
@@ -603,10 +627,10 @@ class DataKoleksiResource extends Resource
                     ->color('primary'),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make()
-                    ->slideOver()
-                    ->modalAlignment('Center'),
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\ActionGroup::make([
+                    Tables\Actions\ViewAction::make(),
+                    Tables\Actions\EditAction::make(),
+                ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

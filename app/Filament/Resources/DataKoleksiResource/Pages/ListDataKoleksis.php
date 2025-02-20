@@ -40,11 +40,11 @@ class ListDataKoleksis extends ListRecords
         return [
             'All' => Tab::make(),
             'Sumber Daya Geologi' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query) => $query->where('jenis_koleksi_id', '=', '1')),
+                ->modifyQueryUsing(fn(Builder $query) => $query->where('kelompok_koleksi_id', '=', '1')),
             'Batuan' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query) => $query->where('jenis_koleksi_id', '=', '2')),
+                ->modifyQueryUsing(fn(Builder $query) => $query->where('kelompok_koleksi_id', '=', '2')),
             'Fosil' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query) => $query->where('jenis_koleksi_id', '=', '3')),
+                ->modifyQueryUsing(fn(Builder $query) => $query->where('kelompok_koleksi_id', '=', '3')),
         ];
     }
 }
