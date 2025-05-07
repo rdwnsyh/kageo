@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('no_inventaris', length: 9);
             $table->string('no_awal', length: 10);
             $table->string('satuan', length: 5);
+            $table->foreignId('kelompok_koleksi_id')->constrained()->cascadeOnDelete();
             $table->foreignId('jenis_koleksi_id')->constrained()->cascadeOnDelete();
             $table->foreignId('sub_jenis_koleksi_id')->constrained()->cascadeOnDelete();
             $table->string('kode_koleksi', length: 3);
@@ -42,7 +43,7 @@ return new class extends Migration
             $table->decimal('latitude', 10, 8);
             $table->decimal('longitude', 11, 8);
             $table->decimal('elevasi', 11, 8);
-            $table->string('peta', length: 12);
+            $table->json('peta');
             $table->enum('skala', ['1:10000', '1:25000', '1:50000', '1:100000', '1:250000', '1:500000', '1:1000000']);
             $table->string('lembar_peta', length: 50);
             $table->enum('cara_perolehan', ['Pembelian', 'Pembuatan', 'Hibah', 'Barter', 'Penyelidikan Geologi', 'Ekskavasi']);

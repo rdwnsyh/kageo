@@ -19,7 +19,6 @@ return new class extends Migration
             $table->foreignId('koleksi_id')
                 ->constrained('data_koleksis')
                 ->cascadeOnDelete();
-            $table->string('nama_koleksi', length: 35);
             $table->unsignedBigInteger('jumlah');
             $table->enum('kondisi', ['Baik', 'Rusak Ringan', 'Rusak Berat']);
             $table->timestamps();

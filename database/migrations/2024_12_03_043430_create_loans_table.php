@@ -19,7 +19,8 @@ return new class extends Migration
             $table->string('number')->unique();
             $table->longText('deskripsi');
             $table->date('loan_date');
-            $table->date('due_date');
+            $table->date('start_date');
+            $table->date('end_date');
             $table->binary('ktp');
             $table->binary('surat');
             $table->enum('status', ['Pending', 'Approved', 'Rejected', 'Returned'])->default('Pending');

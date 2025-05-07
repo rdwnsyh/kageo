@@ -13,8 +13,10 @@ return new class extends Migration
     {
         Schema::create('sub_jenis_koleksis', function (Blueprint $table) {
             $table->id();
+            $table->string('nama_subjenis_koleksi');
             $table->foreignId('jenis_koleksi_id')->constrained()->cascadeOnDelete();
-            $table->string('nama_sub_koleksi');
+            $table->foreignId('kelompok_koleksi_id')->constrained()->cascadeOnDelete();
+            $table->string('kode', length: 3);
             $table->timestamps();
         });
     }
