@@ -80,8 +80,7 @@ class PengembalianResource extends Resource
                         
                             Forms\Components\DatePicker::make('end_date')
                                 ->label('Tanggal Selesai')
-                                ->disabled()
-                                ->dehydrated()
+                                ->readOnly()
                                 ->required(),
                             Forms\Components\Select::make('user_id')
                                 ->label('Nama Peminjam')

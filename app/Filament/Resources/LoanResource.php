@@ -2,24 +2,25 @@
 
 namespace App\Filament\Resources;
 
-use App\Filament\Resources\LoanResource\Pages;
+use Filament\Forms;
 //use App\Filament\Resources\LoanResource\RelationManagers;
 use App\Models\Loan;
-use App\Models\DataKoleksi;
-use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Resources\Resource;
 use Filament\Tables;
+use App\Models\LoanItem;
+use Filament\Forms\Form;
 use Filament\Tables\Table;
+use App\Models\DataKoleksi;
+use App\Enums\LoanStatusEnum;
 //use Illuminate\Database\Eloquent\Builder;
 //use Illuminate\Database\Eloquent\SoftDeletingScope;
-use App\Enums\LoanStatusEnum;
-use App\Models\LoanItem;
+use Filament\Resources\Resource;
+use App\Enums\LoanItemStatusEnum;
 //use App\Models\LoanItem;
-use Filament\Forms\Components\Placeholder;
-use Filament\Widgets\StatsOverviewWidget\Stat;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Facades\Auth;
+use Filament\Forms\Components\Placeholder;
+use App\Filament\Resources\LoanResource\Pages;
+use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class LoanResource extends Resource
 {
@@ -130,15 +131,15 @@ class LoanResource extends Resource
                                                 })
                                                 ->columnSpan(1), // Memenuhi 2 kolom dari grid
                     
-                                            Forms\Components\TextInput::make('jumlah')
+                                                Forms\Components\TextInput::make('jumlah')
                                                 ->label('Jumlah Barang')
                                                 ->numeric()
                                                 ->live()
                                                 ->dehydrated()
                                                 ->default(1)
-                                                ->disabled()
+                                                ->readOnly() // Ganti disabled() dengan readOnly()
                                                 ->required()
-                                                ->columnSpan(1), // Memenuhi 1 kolom dari grid
+                                                ->columnSpan(1),
                     
                                             Forms\Components\TextInput::make('nama_koleksi')
                                                 ->label('Nama Koleksi')
@@ -146,11 +147,16 @@ class LoanResource extends Resource
                                                 ->dehydrated()
                                                 ->columnSpan(1), // Memenuhi 2 kolom dari grid
                     
-                                            Forms\Components\Toggle::make('disetujui')
-                                                ->label('Disetujui')
-                                                ->default(false)
+                                            Forms\Components\Select::make('status')
+                                                ->label('Status Koleksi')
+                                                ->options([
+                                                    'Diproses' => LoanItemStatusEnum::Diproses->value,
+                                                    'Disetujui' => LoanItemStatusEnum::Disetujui->value,
+                                                    'Ditolak' => LoanItemStatusEnum::Ditolak->value,
+                                                ])
+                                                ->default('Diproses')
                                                 ->required()
-                                                ->columnSpan(1), // Memenuhi 1 kolom dari grid
+                                                ->columnSpan(1),
                                         ]),
                                 ])->columns(4)
                         ])

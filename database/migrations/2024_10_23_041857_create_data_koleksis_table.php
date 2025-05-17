@@ -48,7 +48,7 @@ return new class extends Migration
             $table->string('lembar_peta', length: 50);
             $table->enum('cara_perolehan', ['Pembelian', 'Pembuatan', 'Hibah', 'Barter', 'Penyelidikan Geologi', 'Ekskavasi']);
             $table->year('tahun_perolehan');
-            $table->char('kolektor', length: 50);
+            $table->char('kolektor');
             $table->char('kepemilikan_awal', length: 50);
             $table->text('publikasi');
             $table->string('url');

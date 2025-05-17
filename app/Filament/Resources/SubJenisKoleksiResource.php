@@ -42,6 +42,7 @@ class SubJenisKoleksiResource extends Resource
                     ->afterStateUpdated(fn(Set $set) => $set('jenis_koleksi_id', null))
                     ->required(),
                 Forms\Components\Select::make('jenis_koleksi_id')
+                ->label('Jenis Koleksi')
                     ->options(fn(Get $get): Collection => JenisKoleksi::query()
                         ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
                         ->pluck('nama_jenis_koleksi', 'id'))

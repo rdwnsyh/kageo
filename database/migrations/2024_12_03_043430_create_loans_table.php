@@ -21,9 +21,9 @@ return new class extends Migration
             $table->date('loan_date');
             $table->date('start_date');
             $table->date('end_date');
-            $table->binary('ktp');
-            $table->binary('surat');
-            $table->enum('status', ['Pending', 'Approved', 'Rejected', 'Returned'])->default('Pending');
+            $table->string('ktp');
+            $table->string('surat');
+            $table->enum('status', ['Diproses', 'Disetujui', 'Ditolak', 'Dikembalikan', 'Baru'])->default('Diproses');
             $table->longText('notes');
             $table->softDeletes();
             $table->timestamps();

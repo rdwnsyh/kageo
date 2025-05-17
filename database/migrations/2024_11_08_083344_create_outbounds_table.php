@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('number')->unique();
             $table->longText('notes');
             $table->date('tanggal_outbound');
-            $table->binary('surat');
+            $table->string('surat');
             $table->enum('tujuan', ['dipinjam', 'dipamerkan', 'observasi'])
                 ->default('dipinjam');
             $table->softDeletes();

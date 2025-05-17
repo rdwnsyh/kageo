@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('number')->unique();
             $table->longText('notes');
             $table->date('tanggal_inbound');
-            $table->binary('surat');
+            $table->string('surat');
             $table->enum('asal_koleksi', ['Pembelian', 'Pembuatan', 'Hibah', 'Barter', 'Penyelidikan Geologi', 'Ekskavasi', 'Peminjaman'])
                 ->default('Penyelidikan Geologi');
             $table->timestamps();

@@ -22,7 +22,7 @@ return new class extends Migration
                 ->cascadeOnDelete();
             $table->date('loan_date');
             $table->date('return_date');
-            $table->binary('surat');
+            $table->string('surat');
             $table->longText('notes');
             $table->softDeletes();
             $table->timestamps();

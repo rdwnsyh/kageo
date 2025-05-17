@@ -112,9 +112,20 @@
                         @php
                         $totalJumlah = 0;
                         $totalDisetujui = 0;
+                        $totalDiproses = 0;
                         $totalDitolak = 0;
                         @endphp
                         @foreach ($loan_items as $item)
+                        @php
+                        $totalJumlah += $item->jumlah;
+                        if ($item->status == 'Disetujui') {
+                            $totalDisetujui += $item->jumlah;
+                        } elseif ($item->status == 'Ditolak') {
+                            $totalDitolak += $item->jumlah;
+                        } elseif ($item->status == 'Diproses') {
+                            $totalDiproses += $item->jumlah;
+                        }
+                        @endphp
                         <tr wire:key="{{ $item->id }}">
                             <td class="py-4">
                                 <div class="flex items-center gap-4">
@@ -133,28 +144,32 @@
                                 <span class="text-center w-8">{{ $item->jumlah }}</span>
                             </td>
                             <td class="py-4">
-                                @if($item->disetujui)
-                                    <span class="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                        </svg>
-                                        Disetujui
-                                    </span>
-                                    @php $totalDisetujui += $item->jumlah; @endphp
-                                @else
-                                    <span class="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                                        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                        Ditolak
-                                    </span>
-                                    @php $totalDitolak += $item->jumlah; @endphp
-                                @endif
+                                @php
+                                    $statusClass = [
+                                        'Diproses' => 'bg-yellow-100 text-yellow-800',
+                                        'Disetujui' => 'bg-green-100 text-green-800',
+                                        'Ditolak' => 'bg-red-100 text-red-800'
+                                    ];
+                                    
+                                    $statusIcon = [
+                                        'Diproses' => '<svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                      </svg>',
+                                        'Disetujui' => '<svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                       </svg>',
+                                        'Ditolak' => '<svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                                     </svg>'
+                                    ];
+                                @endphp
+                                
+                                <span class="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-medium {{ $statusClass[$item->status] }}">
+                                    {!! $statusIcon[$item->status] !!}
+                                    {{ $item->status }}
+                                </span>
                             </td>
                         </tr>
-                        @php
-                        $totalJumlah += $item->jumlah;
-                        @endphp
                         @endforeach
                     </tbody>
                 </table>
@@ -172,6 +187,10 @@
                     <div class="flex justify-between items-center">
                         <span class="text-sm text-green-600">Disetujui</span>
                         <span class="font-semibold text-green-600">{{ $totalDisetujui }}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-yellow-600">Diproses</span>
+                        <span class="font-semibold text-yellow-600">{{ $totalDiproses }}</span>
                     </div>
                     <div class="flex justify-between items-center">
                         <span class="text-sm text-red-600">Ditolak</span>
