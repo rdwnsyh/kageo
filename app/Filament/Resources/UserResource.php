@@ -104,7 +104,7 @@ class UserResource extends Resource
                     ExportBulkAction::make()
                         ->label('Export CSV')
                         ->icon('heroicon-m-arrow-up-tray')
-                        ->Button()
+                        ->button()
                         ->exporter(UserExporter::class),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),

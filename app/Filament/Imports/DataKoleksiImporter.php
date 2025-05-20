@@ -4,12 +4,14 @@ namespace App\Filament\Imports;
 
 use App\Models\DataKoleksi;
 use App\Models\JenisKoleksi;
+use App\Models\KelompokKoleksi;
 use App\Models\SubJenisKoleksi;
 use App\Models\Storage;
 use App\Models\Lantai;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
+use Illuminate\Support\Facades\Log;
 
 class DataKoleksiImporter extends Importer
 {
@@ -19,10 +21,21 @@ class DataKoleksiImporter extends Importer
     {
         return [
             ImportColumn::make('kategori_bmn')
-                ->rules(['max:14']),
+                ->relationship()
+                ->rules(['required']),
             ImportColumn::make('nup_bmn')
                 ->numeric()
                 ->rules(['integer']),
+            ImportColumn::make('jenis_koleksi')
+                ->relationship()
+                ->rules(['required']),
+            ImportColumn::make('sub_jenis_koleksi')
+                ->relationship()
+                ->rules(['required']),
+            ImportColumn::make('storage')
+                ->relationship(),
+            ImportColumn::make('lantai')
+                ->relationship(),
             ImportColumn::make('no_registrasi')
                 ->rules(['max:12']),
             ImportColumn::make('no_inventaris')
@@ -30,16 +43,8 @@ class DataKoleksiImporter extends Importer
             ImportColumn::make('no_awal')
                 ->rules(['max:10']),
             ImportColumn::make('satuan'),
-            ImportColumn::make('jenis_koleksi')
-                ->relationship(),
-            ImportColumn::make('sub_jenis_koleksi')
-                ->relationship(),
             ImportColumn::make('kode_koleksi')
                 ->rules(['max:3']),
-            ImportColumn::make('storage')
-                ->relationship(),
-            ImportColumn::make('lantai')
-                ->relationship(),
             ImportColumn::make('no_lajur')
                 ->numeric()
                 ->rules(['integer']),
@@ -103,12 +108,48 @@ class DataKoleksiImporter extends Importer
 
     public function resolveRecord(): ?DataKoleksi
     {
-        return DataKoleksi::firstOrNew([
-            // Update existing records, matching them by `$this->data['column_name']`
-            'no_registrasi' => $this->data['no_registrasi'],
-        ]);
+        // Check if record exists by unique identifier
+        $record = static::getModel()::query()
+            ->where('no_registrasi', $this->data['no_registrasi'])
+            ->orWhere('no_inventaris', $this->data['no_inventaris'])
+            ->orWhere('no_awal', $this->data['no_awal'])
+            ->first();
 
-        //return new DataKoleksi();
+        // Return existing or new record
+        return $record ?? new (static::getModel())();
+    }
+
+    protected function beforeCreate(): void
+    {
+        try {
+            // Validate relationships
+            if (!empty($this->data['kelompok_koleksi_id'])) {
+                $kelompok = KelompokKoleksi::findOrFail($this->data['kelompok_koleksi_id']);
+                $this->data['kategori_bmn'] = $kelompok->kategori_bmn;
+            }
+
+            // Handle empty values
+            foreach ($this->data as $key => $value) {
+                if ($value === '') {
+                    $this->data[$key] = null;
+                }
+            }
+
+        } catch (\Exception $e) {
+            Log::error('Import error: ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    protected function beforeSave(): void
+    {
+        // Format numeric values
+        $numericFields = ['nup_bmn', 'no_lajur', 'no_lemari', 'no_laci', 'no_slot', 'latitude', 'longitude', 'elevasi'];
+        foreach ($numericFields as $field) {
+            if (isset($this->data[$field])) {
+                $this->data[$field] = is_numeric($this->data[$field]) ? $this->data[$field] : null;
+            }
+        }
     }
 
     public static function getCompletedNotificationBody(Import $import): string
@@ -120,17 +161,5 @@ class DataKoleksiImporter extends Importer
         }
 
         return $body;
-    }
-
-    protected function beforeValidate(): void
-    {
-        $jenis_koleksi_id = JenisKoleksi::query()->where('nama', $this->data['jenis_koleksi'])->first()->id;
-        $this->data['jenis_koleksi'] = $jenis_koleksi_id;
-        $sub_jenis_koleksi_id = SubJenisKoleksi::query()->where('nama_jenis_koleksi', $this->data['sub_jenis_koleksi'])->first()->id;
-        $this->data['sub_jenis_koleksi'] = $sub_jenis_koleksi_id;
-        $storage_id = Storage::query()->where('nama', $this->data['storage'])->first()->id;
-        $this->data['storage'] = $storage_id;
-        $lantai_id = Lantai::query()->where('nama', $this->data['lantai'])->first()->id;
-        $this->data['lantai'] = $lantai_id;
     }
 }

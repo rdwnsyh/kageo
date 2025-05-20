@@ -617,12 +617,12 @@ class DataKoleksiResource extends Resource
                 ImportAction::make()->importer(DataKoleksiImporter::class)
                     ->label('Import CSV')
                     ->icon('heroicon-m-arrow-down-tray')
-                    ->Button()
+                    ->button()
                     ->color('primary'),
                 ExportAction::make()->exporter(DataKoleksiExporter::class)
                     ->label('Export CSV')
                     ->icon('heroicon-m-arrow-up-tray')
-                    ->Button()
+                    ->button()
                     ->color('primary'),
             ])
             ->actions([
@@ -636,7 +636,7 @@ class DataKoleksiResource extends Resource
                     ExportBulkAction::make()
                         ->label('Export CSV')
                         ->icon('heroicon-m-arrow-up-tray')
-                        ->Button()
+                        ->button()
                         ->exporter(DataKoleksiExporter::class),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
