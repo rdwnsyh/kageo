@@ -152,7 +152,8 @@ class DataKoleksiResource extends Resource
                                 ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null)),
+                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
+                                ->afterStateUpdated(fn(Set $set) => $set('lokasi', null)),
                             Forms\Components\Select::make('storage_id')
                                 ->label('No. Storage')
                                 ->preload()
@@ -162,7 +163,8 @@ class DataKoleksiResource extends Resource
                                 ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
-                                ->live(),
+                                ->live()
+                                ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\Select::make('lantai_id')
                                 ->label('No. Lantai')
                                 ->options(fn(Get $get): Collection => Lantai::query()
@@ -174,15 +176,23 @@ class DataKoleksiResource extends Resource
                                 ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
                                 ->live()
-                                ->columnSpan(2),
+                                ->columnSpan(2)
+                                ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lajur')
-                                ->numeric(),
+                                ->numeric()
+                                ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lemari')
-                                ->numeric(),
+                                ->numeric()
+                                ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_laci')
-                                ->numeric(),
+                                ->numeric()
+                                ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_slot')
-                                ->numeric(),
+                                ->numeric()
+                                ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+                            Forms\Components\TextInput::make('lokasi')
+                                ->maxLength(35)
+                                ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Non Storage'),
                         ])->columns(4),
                     Forms\Components\Wizard\Step::make('Lokasi Temuan')
                         ->schema([
@@ -450,7 +460,7 @@ class DataKoleksiResource extends Resource
                                     'Rupabumi' => 'Rupabumi',
                                     'Geologi' => 'Geologi',
                                     'Blad' => 'Blad',
-                                    'Luar Negeri' => 'Luar Negeri',
+                                    'Lainnya' => 'Lainnya',
                                 ])
                                 ->preload(),
                             Forms\Components\Select::make('skala')
@@ -508,12 +518,17 @@ class DataKoleksiResource extends Resource
                             Forms\Components\FileUpload::make('audio')
                                 ->directory('audio')
                                 ->disk('public'),
-                            Forms\Components\FileUpload::make('video')
+                                Forms\Components\FileUpload::make('video')
                                 ->directory('video')
-                                //->previewable(true)
                                 ->openable()
                                 ->downloadable()
                                 ->disk('public'),
+                                Forms\Components\FileUpload::make('document')
+                                    ->directory('document')
+                                    ->openable()
+                                    ->downloadable()
+                                    ->acceptedFileTypes(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+                                    ->disk('public'),
                         ])->columns(2),
                 ])->columnSpanFull(),
             ]);

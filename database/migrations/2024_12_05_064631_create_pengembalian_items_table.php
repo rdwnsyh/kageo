@@ -16,6 +16,9 @@ return new class extends Migration
             $table->foreignId('pengembalian_id')
                 ->constrained('pengembalians')
                 ->cascadeOnDelete();
+            $table->foreignId('loan_item_id')
+                ->constrained('loan_items')
+                ->cascadeOnDelete();
             $table->foreignId('koleksi_id')
                 ->constrained('data_koleksis')
                 ->cascadeOnDelete();

@@ -16,7 +16,7 @@ class Pengembalian extends Model
         'number',
         'loan_id',
         'user_id',
-
+        
         'loan_date',
         'return_date',
         'surat',

@@ -94,6 +94,29 @@
         </div>
         <!-- End Card -->
 
+        <!-- Card -->
+        <div class="flex flex-col bg-white border shadow-sm rounded-xl dark:bg-slate-900 dark:border-gray-800">
+            <div class="p-4 md:p-5 flex gap-x-4">
+                <div class="flex-shrink-0 flex justify-center items-center size-[46px] bg-gray-100 rounded-lg dark:bg-gray-800">
+                    <svg class="flex-shrink-0 size-5 text-gray-600 dark:text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                </div>
+
+                <div class="grow">
+                    <div class="flex items-center gap-x-2">
+                        <p class="text-xs uppercase tracking-wide text-gray-500">
+                            Catatan
+                        </p>
+                    </div>
+                    <div class="mt-1 flex items-center gap-x-2">
+                        <div>{{ $loan->notes ?? 'Tidak ada catatan' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- End Card -->
+
     </div>
     <!-- End Grid -->
 

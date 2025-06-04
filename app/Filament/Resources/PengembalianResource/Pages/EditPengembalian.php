@@ -17,4 +17,15 @@ class EditPengembalian extends EditRecord
             Actions\DeleteAction::make(),
         ];
     }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        // Load end_date from related loan
+        $pengembalian = $this->getRecord();
+        if ($pengembalian->loan) {
+            $data['end_date'] = $pengembalian->loan->end_date;
+        }
+        
+        return $data;
+    }
 }
