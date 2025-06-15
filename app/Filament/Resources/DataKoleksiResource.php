@@ -86,7 +86,7 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('no_awal')
                                 ->required()
                                 ->unique(ignoreRecord: true)
-                                ->maxLength(10),
+                                ->maxLength(27),
                             Forms\Components\Select::make('satuan')
                                 ->required()
                                 ->options([
@@ -147,13 +147,18 @@ class DataKoleksiResource extends Resource
                                 ])
                                 ->preload()
                                 ->live()
-                                ->afterStateUpdated(fn(Set $set) => $set('storage_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('lantai_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('lokasi', null)),
+                                ->afterStateUpdated(function (string $state, Set $set) {
+                                    if ($state === 'Non Storage') {
+                                        $set('storage_id', null);
+                                        $set('lantai_id', null);
+                                        $set('no_lajur', null);
+                                        $set('no_lemari', null);
+                                        $set('no_laci', null);
+                                        $set('no_slot', null);
+                                    } else {
+                                        $set('lokasi', null);
+                                    }
+                                }),
                             Forms\Components\Select::make('storage_id')
                                 ->label('No. Storage')
                                 ->preload()
@@ -179,15 +184,19 @@ class DataKoleksiResource extends Resource
                                 ->columnSpan(2)
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lajur')
+                                ->maxLength(2)
                                 ->numeric()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lemari')
+                                ->maxLength(2)
                                 ->numeric()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_laci')
+                                ->maxLength(2)
                                 ->numeric()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_slot')
+                                ->maxLength(2)
                                 ->numeric()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('lokasi')
@@ -513,22 +522,26 @@ class DataKoleksiResource extends Resource
                                 ->image()
                                 ->multiple()
                                 ->directory('storage')
+                                ->maxSize(2048) // 2MB limit
                                 ->openable()
                                 ->disk('public'),
                             Forms\Components\FileUpload::make('audio')
                                 ->directory('audio')
+                                ->maxSize(5120) // 5MB limit
                                 ->disk('public'),
-                                Forms\Components\FileUpload::make('video')
+                            Forms\Components\FileUpload::make('video')
                                 ->directory('video')
+                                ->maxSize(10240) // 10MB limit
                                 ->openable()
                                 ->downloadable()
                                 ->disk('public'),
-                                Forms\Components\FileUpload::make('document')
-                                    ->directory('document')
-                                    ->openable()
-                                    ->downloadable()
-                                    ->acceptedFileTypes(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
-                                    ->disk('public'),
+                            Forms\Components\FileUpload::make('document')
+                                ->directory('document')
+                                ->maxSize(2048) // 2MB limit
+                                ->openable()
+                                ->downloadable()
+                                ->acceptedFileTypes(['application/pdf'])
+                                ->disk('public'),
                         ])->columns(2),
                 ])->columnSpanFull(),
             ]);

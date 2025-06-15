@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources;
 
-//use App\Filament\Resources\DataKoleksiResource\Pages;
+use Livewire\Component;
 use App\Filament\Resources\ViewStorageResource\Pages;
 use App\Filament\Resources\ViewStorageResource\Pages\CreateViewStorage;
 use App\Filament\Resources\ViewStorageResource\RelationManagers;
@@ -30,6 +30,8 @@ use Illuminate\Support\Collection;
 
 class ViewStorageResource extends Resource
 {
+    use \Livewire\WithFileUploads;
+
     protected static ?string $model = DataKoleksi::class;
     //protected static bool $shouldRegisterNavigation = false;
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
@@ -601,24 +603,23 @@ class ViewStorageResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('Storage')
-                    ->relationship('storage', 'nama')
-                    ->preload()
-                    //->afterStateUpdated(fn(Set $set) => $set('Lantai', null))
-                    ->label('Storage'),
-                SelectFilter::make('lantai_id')
-                    ->label('Lantai')
+                SelectFilter::make('ruang_penyimpanan')
+                    ->label('Ruang Penyimpanan') 
                     ->options([
-                        '1' => '1',
-                        '2' => '2',
+                        'Storage' => 'Storage',
+                        'Non Storage' => 'Non Storage',
                     ])
                     ->preload(),
-                SelectFilter::make('lantai_id')
+                SelectFilter::make('storage_id')
+                    ->relationship('storage', 'nama')
+                    ->preload()
+                    ->label('Storage'),
+                SelectFilter::make('lantai_id') 
                     ->label('Lantai')
-                    ->options([
-                        '1' => '1',
-                        '2' => '2',
-                    ])
+                    ->relationship('lantai', 'nama', function (Builder $query, $livewire) {
+                        $storageId = $livewire->tableFilters['storage_id'] ?? null;
+                        return $query->when($storageId, fn($q) => $q->where('storage_id', $storageId));
+                    })
                     ->preload(),
                 SelectFilter::make('no_lajur')
                     ->label('No Lajur')
@@ -636,7 +637,8 @@ class ViewStorageResource extends Resource
                     ->label('No Slot')
                     ->options(array_combine(range(1, 14), range(1, 14)))
                     ->preload(),
-            ], layout: FiltersLayout::AboveContent)->filtersFormColumns(6)
+            ], layout: FiltersLayout::AboveContent)
+            ->filtersFormColumns(6)
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 //Tables\Actions\EditAction::make(),

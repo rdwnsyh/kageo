@@ -25,17 +25,17 @@ return new class extends Migration
             $table->string('kode_koleksi', 3)->nullable();
             $table->foreignId('storage_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('lantai_id')->nullable()->constrained()->nullOnDelete();
-            $table->integer('no_lajur', 2)->nullable();
-            $table->integer('no_lemari', 2)->nullable();
-            $table->integer('no_laci', 2)->nullable();
-            $table->integer('no_slot', 2)->nullable();
+            $table->integer('no_lajur')->nullable();
+            $table->integer('no_lemari')->nullable();
+            $table->integer('no_laci')->nullable();
+            $table->integer('no_slot')->nullable();
             $table->string('lokasi', 35)->nullable();
             $table->string('ruang_penyimpanan', 12)->nullable();
             $table->enum('kondisi', ['Baik', 'Rusak Ringan', 'Rusak Berat'])->nullable();
-            $table->string('nama_koleksi', 35)->nullable();
+            $table->text('nama_koleksi')->nullable();
             $table->text('deskripsi_koleksi')->nullable();
             $table->string('nama_formasi', 50)->nullable();
-            $table->string('umur_geologi', 25)->nullable();
+            $table->string('umur_geologi', 35)->nullable();
             $table->enum('ditemukan', ['Dalam Negeri', 'Luar Negeri', 'TD'])->nullable();
             $table->string('pulau', 25)->nullable();
             $table->string('propinsi', 25)->nullable();
@@ -59,7 +59,7 @@ return new class extends Migration
             $table->string('audio')->nullable();
             $table->string('video')->nullable();
             $table->string('document')->nullable();
-            $table->$table->enum('status_koleksi', ['Disimpan', 'Dipinjam', 'Dikonservasi/ Diperbaiki', 'Dihapus'])->nullable();
+            $table->enum('status_koleksi', ['Disimpan', 'Dipinjam', 'Dikonservasi/ Diperbaiki', 'Dihapus'])->nullable();
             $table->timestamps();
         });
     }
