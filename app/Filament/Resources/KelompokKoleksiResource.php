@@ -29,7 +29,7 @@ class KelompokKoleksiResource extends Resource
             ->schema([
                 Forms\Components\TextInput::make('name')
                     ->required()
-                    ->maxLength(25),
+                    ->maxLength(35),
                 Forms\Components\TextInput::make('kategori_bmn')
                     ->required()
                     ->maxLength(14),
@@ -47,7 +47,9 @@ class KelompokKoleksiResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
+
                     ->searchable(),
+                    
                 Tables\Columns\TextColumn::make('kategori_bmn')
                     ->label('Kategori BMN')
                     ->sortable(),

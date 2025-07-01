@@ -23,14 +23,17 @@ class ListDataKoleksis extends ListRecords
     public function getTabs(): array
     {
         $tabs = [
-            'All' => Tab::make(),
+            'All' => Tab::make()
+                ->modifyQueryUsing(fn($query) => $query->orderBy('id', 'asc')),
         ];
 
         $kelompokKoleksi = KelompokKoleksi::all();
 
         foreach ($kelompokKoleksi as $kelompok) {
             $tabs[$kelompok->name] = Tab::make()
-                ->modifyQueryUsing(fn(Builder $query) => $query->where('kelompok_koleksi_id', '=', $kelompok->id));
+                ->modifyQueryUsing(fn($query) => $query
+                    ->where('kelompok_koleksi_id', '=', $kelompok->id)
+                    ->orderBy('id', 'asc'));
         }
 
         return $tabs;

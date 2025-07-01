@@ -186,21 +186,26 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('no_lajur')
                                 ->maxLength(2)
                                 ->numeric()
+                                ->nullable()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lemari')
                                 ->maxLength(2)
                                 ->numeric()
+                                ->nullable()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_laci')
                                 ->maxLength(2)
                                 ->numeric()
+                                ->nullable()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_slot')
                                 ->maxLength(2)
                                 ->numeric()
+                                ->nullable()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('lokasi')
                                 ->maxLength(35)
+                                ->nullable()
                                 ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Non Storage'),
                         ])->columns(4),
                     Forms\Components\Wizard\Step::make('Lokasi Temuan')

@@ -20,103 +20,65 @@ class DataKoleksiImporter extends Importer
     public static function getColumns(): array
     {
         return [
-            ImportColumn::make('kategori_bmn')
-                ->relationship()
-                ->rules(['required']),
-            ImportColumn::make('nup_bmn')
-                ->numeric()
-                ->rules(['integer']),
-            ImportColumn::make('jenis_koleksi')
-                ->relationship()
-                ->rules(['required']),
-            ImportColumn::make('sub_jenis_koleksi')
-                ->relationship()
-                ->rules(['required']),
-            ImportColumn::make('storage')
-                ->relationship(),
-            ImportColumn::make('lantai')
-                ->relationship(),
-            ImportColumn::make('no_registrasi')
-                ->rules(['max:12']),
-            ImportColumn::make('no_inventaris')
-                ->rules(['max:9']),
-            ImportColumn::make('no_awal')
-                ->rules(['max:10']),
-            ImportColumn::make('satuan'),
-            ImportColumn::make('kode_koleksi')
-                ->rules(['max:3']),
-            ImportColumn::make('no_lajur')
-                ->numeric()
-                ->rules(['integer']),
-            ImportColumn::make('no_lemari')
-                ->numeric()
-                ->rules(['integer']),
-            ImportColumn::make('no_laci')
-                ->numeric()
-                ->rules(['integer']),
-            ImportColumn::make('no_slot')
-                ->numeric()
-                ->rules(['integer']),
-            ImportColumn::make('ruang_penyimpanan')
-                ->rules(['max:12']),
-            ImportColumn::make('kondisi'),
-            ImportColumn::make('nama_koleksi')
-                ->rules(['max:35']),
-            ImportColumn::make('deskripsi_koleksi'),
-            ImportColumn::make('nama_formasi')
-                ->rules(['max:50']),
-            ImportColumn::make('umur_geologi')
-                ->rules(['max:25']),
-            ImportColumn::make('ditemukan'),
-            ImportColumn::make('pulau')
-                ->rules(['max:25']),
-            ImportColumn::make('propinsi')
-                ->rules(['max:25']),
-            ImportColumn::make('kota')
-                ->rules(['max:35']),
-            ImportColumn::make('alamat')
-                ->rules(['max:255']),
-            ImportColumn::make('latitude')
-                ->numeric(),
-            ImportColumn::make('longitude')
-                ->numeric(),
-            ImportColumn::make('elevasi')
-                ->numeric(),
-            ImportColumn::make('peta')
-                ->rules(['max:12']),
-            ImportColumn::make('skala'),
-            ImportColumn::make('lembar_peta')
-                ->rules(['max:50']),
-            ImportColumn::make('cara_perolehan'),
-            ImportColumn::make('tahun_perolehan'),
-            ImportColumn::make('kolektor')
-                ->rules(['max:50']),
-            ImportColumn::make('kepemilikan_awal')
-                ->rules(['max:50']),
-            ImportColumn::make('publikasi'),
-            ImportColumn::make('url')
-                ->rules(['max:255']),
-            ImportColumn::make('determinator')
-                ->rules(['max:255']),
-            ImportColumn::make('keterangan'),
-            //ImportColumn::make('gambar'),
-            //ImportColumn::make('audio'),
-            //ImportColumn::make('video'),
-            ImportColumn::make('status_koleksi'),
+            ImportColumn::make('kategori_bmn')->rules(['nullable']),
+            ImportColumn::make('nup_bmn')->numeric()->rules(['nullable', 'integer']),
+            ImportColumn::make('no_registrasi')->rules(['nullable', 'max:12']),
+            ImportColumn::make('no_inventaris')->rules(['nullable', 'max:9']),
+            ImportColumn::make('no_awal')->rules(['nullable', 'max:27']),
+            ImportColumn::make('satuan')->rules(['nullable', 'max:5']),
+            ImportColumn::make('kelompok_koleksi_id')->rules(['nullable', 'exists:kelompok_koleksis,id']),
+            ImportColumn::make('jenis_koleksi_id')->rules(['nullable', 'exists:jenis_koleksis,id']),
+            ImportColumn::make('sub_jenis_koleksi_id')->rules(['nullable', 'exists:sub_jenis_koleksis,id']),
+            ImportColumn::make('kode_koleksi')->rules(['nullable', 'max:3']),
+            ImportColumn::make('storage_id')->rules(['nullable', 'exists:storages,id']),
+            ImportColumn::make('lantai_id')->rules(['nullable', 'exists:lantais,id']),
+            ImportColumn::make('no_lajur')->numeric()->rules(['nullable', 'integer']),
+            ImportColumn::make('no_lemari')->numeric()->rules(['nullable', 'integer']),
+            ImportColumn::make('no_laci')->numeric()->rules(['nullable', 'integer']),
+            ImportColumn::make('no_slot')->numeric()->rules(['nullable', 'integer']),
+            ImportColumn::make('lokasi')->rules(['nullable', 'max:35']),
+            ImportColumn::make('ruang_penyimpanan')->rules(['nullable', 'max:12']),
+            ImportColumn::make('kondisi')->rules(['nullable']),
+            ImportColumn::make('nama_koleksi')->rules(['nullable', 'max:35']),
+            ImportColumn::make('deskripsi_koleksi')->rules(['nullable']),
+            ImportColumn::make('nama_formasi')->rules(['nullable', 'max:50']),
+            ImportColumn::make('umur_geologi')->rules(['nullable', 'max:35']),
+            ImportColumn::make('ditemukan')->rules(['nullable']),
+            ImportColumn::make('pulau')->rules(['nullable', 'max:25']),
+            ImportColumn::make('propinsi')->rules(['nullable', 'max:25']),
+            ImportColumn::make('kota')->rules(['nullable', 'max:35']),
+            ImportColumn::make('alamat')->rules(['nullable', 'max:255']),
+            ImportColumn::make('latitude')->rules(['nullable']),
+            ImportColumn::make('longitude')->rules(['nullable']),
+            ImportColumn::make('elevasi')->rules(['nullable']),
+            ImportColumn::make('peta')->rules(['nullable']),
+            ImportColumn::make('skala')->rules(['nullable']),
+            ImportColumn::make('lembar_peta')->rules(['nullable', 'max:50']),
+            ImportColumn::make('cara_perolehan')->rules(['nullable']),
+            ImportColumn::make('tahun_perolehan')->rules(['nullable']),
+            ImportColumn::make('kolektor')->rules(['required', 'max:50']),
+            ImportColumn::make('kepemilikan_awal')->rules(['nullable', 'max:50']),
+            ImportColumn::make('publikasi')->rules(['nullable']),
+            ImportColumn::make('url')->rules(['nullable', 'max:255']),
+            ImportColumn::make('determinator')->rules(['nullable', 'max:255']),
+            ImportColumn::make('keterangan')->rules(['nullable']),
+            // ImportColumn::make('gambar')->rules(['nullable']),
+            // ImportColumn::make('audio')->rules(['nullable']),
+            // ImportColumn::make('video')->rules(['nullable']),
+            // ImportColumn::make('document')->rules(['nullable']),
+            ImportColumn::make('status_koleksi')->rules(['nullable']),
         ];
     }
 
     public function resolveRecord(): ?DataKoleksi
     {
-        // Check if record exists by unique identifier
-        $record = static::getModel()::query()
-            ->where('no_registrasi', $this->data['no_registrasi'])
-            ->orWhere('no_inventaris', $this->data['no_inventaris'])
-            ->orWhere('no_awal', $this->data['no_awal'])
-            ->first();
-
-        // Return existing or new record
-        return $record ?? new (static::getModel())();
+        // Gunakan pencarian berdasarkan no_registrasi saja (unique)
+        if (!empty($this->data['no_registrasi'])) {
+            return static::getModel()::query()
+                ->where('no_registrasi', $this->data['no_registrasi'])
+                ->first() ?? new (static::getModel())();
+        }
+        return new (static::getModel())();
     }
 
     protected function beforeCreate(): void

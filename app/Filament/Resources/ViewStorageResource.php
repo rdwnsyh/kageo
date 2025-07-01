@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Collection;
+use Filament\Tables\Filters\Filter;
+
 
 class ViewStorageResource extends Resource
 {
@@ -603,43 +605,125 @@ class ViewStorageResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('ruang_penyimpanan')
-                    ->label('Ruang Penyimpanan') 
-                    ->options([
-                        'Storage' => 'Storage',
-                        'Non Storage' => 'Non Storage',
+                Filter::make('storage_filter')
+                    ->form([
+                        Forms\Components\Select::make('ruang_penyimpanan')
+                            ->label('Ruang Penyimpanan')
+                            ->options([
+                                'Storage' => 'Storage',
+                                'Non Storage' => 'Non Storage',
+                            ])
+                            ->preload()
+                            ->live()
+                            ->columns(1),
+
+                        Forms\Components\Select::make('storage_id')
+                            ->relationship('storage', 'nama')
+                            ->preload()
+                            ->label('Storage')
+                            ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
+                            ->columns(2),
+
+                        Forms\Components\Select::make('lantai_id')
+                            ->label('Lantai')
+                            ->options(function (Get $get) {
+                                $storageId = $get('storage_id');
+                                if (!$storageId) return [];
+                                return \App\Models\Lantai::where('storage_id', $storageId)->pluck('nama', 'id');
+                            })
+                            ->preload()
+                            ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
+                            ->columns(2),
+
+                        Forms\Components\Select::make('no_lajur')
+                            ->label('No Lajur')
+                            ->options(array_combine(range(1, 8), range(1, 8)))
+                            ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
+                            ->columns(2),
+
+                        Forms\Components\Select::make('no_lemari')
+                            ->label('No Lemari')
+                            ->options(array_combine(range(1, 14), range(1, 14)))
+                            ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
+                            ->columns(2),
+
+                        Forms\Components\Select::make('no_laci')
+                            ->label('No Laci')
+                            ->options(array_combine(range(1, 11), range(1, 11)))
+                            ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
+                            ->columns(2),
+
+                        Forms\Components\Select::make('no_slot')
+                            ->label('No Slot')
+                            ->options(array_combine(range(1, 14), range(1, 14)))
+                            ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
+                            ->columns(2),
+
+                        Forms\Components\TextInput::make('lokasi_search')
+                            ->label('Cari Lokasi')
+                            ->placeholder('Cari lokasi koleksi...')
+                            ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Non Storage')
+                            ->columns(2),
                     ])
-                    ->preload(),
-                SelectFilter::make('storage_id')
-                    ->relationship('storage', 'nama')
-                    ->preload()
-                    ->label('Storage'),
-                SelectFilter::make('lantai_id') 
-                    ->label('Lantai')
-                    ->relationship('lantai', 'nama', function (Builder $query, $livewire) {
-                        $storageId = $livewire->tableFilters['storage_id'] ?? null;
-                        return $query->when($storageId, fn($q) => $q->where('storage_id', $storageId));
+                    // gunakan array agar responsif dan lebih rapi
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when($data['ruang_penyimpanan'] ?? null, function (Builder $query, $ruang) {
+                                return $query->where('ruang_penyimpanan', $ruang);
+                            })
+                            ->when($data['storage_id'] ?? null, function (Builder $query, $storageId) {
+                                return $query->where('storage_id', $storageId);
+                            })
+                            ->when($data['lantai_id'] ?? null, function (Builder $query, $lantaiId) {
+                                return $query->where('lantai_id', $lantaiId);
+                            })
+                            ->when($data['no_lajur'] ?? null, function (Builder $query, $noLajur) {
+                                return $query->where('no_lajur', $noLajur);
+                            })
+                            ->when($data['no_lemari'] ?? null, function (Builder $query, $noLemari) {
+                                return $query->where('no_lemari', $noLemari);
+                            })
+                            ->when($data['no_laci'] ?? null, function (Builder $query, $noLaci) {
+                                return $query->where('no_laci', $noLaci);
+                            })
+                            ->when($data['no_slot'] ?? null, function (Builder $query, $noSlot) {
+                                return $query->where('no_slot', $noSlot);
+                            })
+                            ->when($data['lokasi_search'] ?? null, function (Builder $query, $lokasi) {
+                                return $query->where('lokasi', 'like', "%{$lokasi}%");
+                            });
                     })
-                    ->preload(),
-                SelectFilter::make('no_lajur')
-                    ->label('No Lajur')
-                    ->options(array_combine(range(1, 8), range(1, 8)))
-                    ->preload(),
-                SelectFilter::make('no_lemari')
-                    ->label('No Lemari')
-                    ->options(array_combine(range(1, 14), range(1, 14)))
-                    ->preload(),
-                SelectFilter::make('no_laci')
-                    ->label('No Laci')
-                    ->options(array_combine(range(1, 11), range(1, 11)))
-                    ->preload(),
-                SelectFilter::make('no_slot')
-                    ->label('No Slot')
-                    ->options(array_combine(range(1, 14), range(1, 14)))
-                    ->preload(),
-            ], layout: FiltersLayout::AboveContent)
-            ->filtersFormColumns(6)
-            ->actions([
+
+                    ->indicator(function (array $data): ?string {
+                        if (! empty($data['ruang_penyimpanan'])) {
+                            if ($data['ruang_penyimpanan'] === 'Storage') {
+                                $label = 'Storage';
+                                if (!empty($data['storage_id'])) {
+                                    $storage = \App\Models\Storage::find($data['storage_id']);
+                                    $label .= ' - ' . ($storage?->nama ?? '');
+                                }
+                                if (!empty($data['lantai_id'])) {
+                                    $lantai = \App\Models\Lantai::find($data['lantai_id']);
+                                    $label .= ' / Lantai: ' . ($lantai?->nama ?? '');
+                                }
+                                if (!empty($data['no_lajur'])) $label .= ' / Lajur: ' . $data['no_lajur'];
+                                if (!empty($data['no_lemari'])) $label .= ' / Lemari: ' . $data['no_lemari'];
+                                if (!empty($data['no_laci'])) $label .= ' / Laci: ' . $data['no_laci'];
+                                if (!empty($data['no_slot'])) $label .= ' / Slot: ' . $data['no_slot'];
+                                return $label;
+                            }
+                            if ($data['ruang_penyimpanan'] === 'Non Storage' && !empty($data['lokasi_search'])) {
+                                return 'Lokasi mengandung: ' . $data['lokasi'];
+                            }
+                            return 'Ruang: ' . $data['ruang_penyimpanan'];
+                        }
+                        return null;
+                    })->columns(6),
+                    
+                ], layout: FiltersLayout::AboveContent)
+                ->filtersFormColumns(1)
+                
+                ->actions([
                 Tables\Actions\ViewAction::make(),
                 //Tables\Actions\EditAction::make(),
             ])
@@ -666,3 +750,4 @@ class ViewStorageResource extends Resource
         ];
     }
 }
+
