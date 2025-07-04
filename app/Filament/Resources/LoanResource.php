@@ -77,6 +77,7 @@ class LoanResource extends Resource
                                 ->openable()
                                 ->downloadable()
                                 ->directory('ktp')
+                                ->required()
                                 ->disk('public'),
                             Forms\Components\FileUpload::make('surat')
                                 ->acceptedFileTypes(['application/pdf'])
@@ -97,6 +98,7 @@ class LoanResource extends Resource
                                 ->default('Baru')
                                 ->required(),
                             Forms\Components\Textarea::make('notes')
+                                ->nullable()
                                 ->columnSpanFull(),
                         ])->columns(2),
                     Forms\Components\Wizard\Step::make('Item Peminjaman')
@@ -116,7 +118,7 @@ class LoanResource extends Resource
                                         //->hidden() // Tidak tampil di formulir, tetapi masih terhydrasi
                                         ->dehydrated() // Pastikan nilai disimpan ke database
                                         ->default('default.jpg'), // Nilai default jika tidak ada gambar
-                                        Forms\Components\Grid::make(4) // Membagi menjadi 4 kolom
+                                    Forms\Components\Grid::make(4) // Membagi menjadi 4 kolom
                                         ->schema([
                                             Forms\Components\Select::make('koleksi_id')
                                                 ->label('No. Inventaris')
@@ -130,8 +132,8 @@ class LoanResource extends Resource
                                                     $set('nama_koleksi', $koleksi?->nama_koleksi ?? 'Tidak Diketahui');
                                                 })
                                                 ->columnSpan(1), // Memenuhi 2 kolom dari grid
-                    
-                                                Forms\Components\TextInput::make('jumlah')
+
+                                            Forms\Components\TextInput::make('jumlah')
                                                 ->label('Jumlah Barang')
                                                 ->numeric()
                                                 ->live()
@@ -140,13 +142,13 @@ class LoanResource extends Resource
                                                 ->readOnly() // Ganti disabled() dengan readOnly()
                                                 ->required()
                                                 ->columnSpan(1),
-                    
+
                                             Forms\Components\TextInput::make('nama_koleksi')
                                                 ->label('Nama Koleksi')
                                                 ->readOnly()
                                                 ->dehydrated()
                                                 ->columnSpan(1), // Memenuhi 2 kolom dari grid
-                    
+
                                             Forms\Components\Select::make('status')
                                                 ->label('Status Koleksi')
                                                 ->options([

@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('ktp');
             $table->string('surat');
             $table->enum('status', ['Diproses', 'Disetujui', 'Ditolak', 'Dikembalikan', 'Baru'])->default('Diproses');
-            $table->longText('notes');
+            $table->longText('notes')->nullable();
             $table->softDeletes();
             $table->timestamps();
         });

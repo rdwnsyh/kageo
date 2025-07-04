@@ -44,9 +44,8 @@ return new class extends Migration
             $table->string('latitude')->nullable();
             $table->string('longitude')->nullable();
             $table->string('elevasi')->nullable();
-            $table->string('peta')->nullable();
             $table->enum('skala', ['1:10000', '1:25000', '1:50000', '1:100000', '1:250000', '1:500000', '1:1000000'])->nullable();
-            $table->string('lembar_peta', 50)->nullable();
+            $table->string('lembar_peta_geologi', 50)->nullable();
             $table->enum('cara_perolehan', ['Pembelian', 'Pembuatan', 'Hibah', 'Barter', 'Penyelidikan Geologi', 'Ekskavasi'])->nullable();
             $table->string('tahun_perolehan')->nullable();
              $table->char('kolektor', length: 50);

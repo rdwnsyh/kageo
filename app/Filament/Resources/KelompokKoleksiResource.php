@@ -36,6 +36,7 @@ class KelompokKoleksiResource extends Resource
                 Forms\Components\FileUpload::make('gambar')
                     ->image()
                     ->openable()
+                    ->nullable()
                     ->downloadable()
                     ->directory('jenis')
                     ->disk('public'),
@@ -49,7 +50,7 @@ class KelompokKoleksiResource extends Resource
                 Tables\Columns\TextColumn::make('name')
 
                     ->searchable(),
-                    
+
                 Tables\Columns\TextColumn::make('kategori_bmn')
                     ->label('Kategori BMN')
                     ->sortable(),

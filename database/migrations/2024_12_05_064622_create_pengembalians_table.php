@@ -23,7 +23,7 @@ return new class extends Migration
             $table->date('loan_date');
             $table->date('return_date');
             $table->string('surat');
-            $table->longText('notes');
+            $table->longText('notes')->nullable();
             $table->softDeletes();
             $table->timestamps();
         });
