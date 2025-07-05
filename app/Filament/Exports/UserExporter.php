@@ -14,8 +14,7 @@ class UserExporter extends Exporter
     public static function getColumns(): array
     {
         return [
-            ExportColumn::make('id')
-                ->label('ID'),
+            ExportColumn::make('id')->label('ID'),
             ExportColumn::make('name'),
             ExportColumn::make('email'),
             ExportColumn::make('email_verified_at'),

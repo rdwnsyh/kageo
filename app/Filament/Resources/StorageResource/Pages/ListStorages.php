@@ -18,15 +18,4 @@ class ListStorages extends ListRecords
             Actions\CreateAction::make(),
         ];
     }
-
-    public function getTabs(): array
-    {
-        return [
-            'all' => Tab::make('Semua'),
-            'storage' => Tab::make('Storage')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('ruang_penyimpanan', '=', 'Storage')),
-            'non_storage' => Tab::make('Non Storage')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('ruang_penyimpanan', '=', 'Non Storage')),
-        ];
-    }
 }
