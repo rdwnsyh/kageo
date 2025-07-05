@@ -97,6 +97,6 @@ class DataKoleksi extends Model implements HasMedia
 
     protected $casts = [
         'gambar' => 'array',
-        'peta' => 'array'
+        'lembar_peta_geologi' => 'array'
     ];
 }

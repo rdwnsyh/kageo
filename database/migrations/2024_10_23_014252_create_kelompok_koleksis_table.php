@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name', length: 35);
             $table->string('kategori_bmn', length: 14);
-            $table->string('gambar');
+            $table->string('gambar')->nullable();
             $table->timestamps();
         });
     }
