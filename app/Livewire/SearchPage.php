@@ -29,7 +29,7 @@ class SearchPage extends Component
                         ->orWhere('deskripsi_koleksi', 'like', '%' . $keyword . '%')
                         ->orWhere('pulau', 'like', '%' . $keyword . '%')
                         ->orWhere('alamat', 'like', '%' . $keyword . '%')
-                        ->orWhere('peta', 'like', '%' . $keyword . '%')
+                        ->orWhere('lembar_peta_geologi', 'like', '%' . $keyword . '%')
                         ->orWhere('kolektor', 'like', '%' . $keyword . '%')
                         ->orWhere('propinsi', 'like', '%' . $keyword . '%')
                         ->orWhere('kota', 'like', '%' . $keyword . '%');

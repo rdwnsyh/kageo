@@ -32,6 +32,7 @@ class DataKoleksi extends Model implements HasMedia
         'no_laci',
         'no_slot',
         'ruang_penyimpanan',
+        'lokasi',
         'kondisi',
         'nama_koleksi',
         'deskripsi_koleksi',
@@ -45,9 +46,9 @@ class DataKoleksi extends Model implements HasMedia
         'latitude',
         'longitude',
         'elevasi',
-        'peta',
+        // 'peta',
         'skala',
-        'lembar_peta',
+        'lembar_peta_geologi',
         'cara_perolehan',
         'tahun_perolehan',
         'kolektor',
@@ -59,6 +60,7 @@ class DataKoleksi extends Model implements HasMedia
         'gambar',
         'audio',
         'video',
+        'document',
         'status_koleksi',
     ];
 
@@ -95,6 +97,6 @@ class DataKoleksi extends Model implements HasMedia
 
     protected $casts = [
         'gambar' => 'array',
-        'peta' => 'array'
+        'lembar_peta_geologi' => 'array'
     ];
 }

@@ -15,7 +15,7 @@ class DataKoleksiPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('view_any_data::koleksi');
+        return $user->can('view_any_view::storage');
     }
 
     /**
@@ -23,7 +23,7 @@ class DataKoleksiPolicy
      */
     public function view(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('view_data::koleksi');
+        return $user->can('view_view::storage');
     }
 
     /**
@@ -31,7 +31,7 @@ class DataKoleksiPolicy
      */
     public function create(User $user): bool
     {
-        return $user->can('create_data::koleksi');
+        return $user->can('create_view::storage');
     }
 
     /**
@@ -39,7 +39,7 @@ class DataKoleksiPolicy
      */
     public function update(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('update_data::koleksi');
+        return $user->can('update_view::storage');
     }
 
     /**
@@ -47,7 +47,7 @@ class DataKoleksiPolicy
      */
     public function delete(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('delete_data::koleksi');
+        return $user->can('delete_view::storage');
     }
 
     /**
@@ -55,7 +55,7 @@ class DataKoleksiPolicy
      */
     public function deleteAny(User $user): bool
     {
-        return $user->can('delete_any_data::koleksi');
+        return $user->can('delete_any_view::storage');
     }
 
     /**
@@ -63,7 +63,7 @@ class DataKoleksiPolicy
      */
     public function forceDelete(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('force_delete_data::koleksi');
+        return $user->can('force_delete_view::storage');
     }
 
     /**
@@ -71,7 +71,7 @@ class DataKoleksiPolicy
      */
     public function forceDeleteAny(User $user): bool
     {
-        return $user->can('force_delete_any_data::koleksi');
+        return $user->can('force_delete_any_view::storage');
     }
 
     /**
@@ -79,7 +79,7 @@ class DataKoleksiPolicy
      */
     public function restore(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('restore_data::koleksi');
+        return $user->can('restore_view::storage');
     }
 
     /**
@@ -87,7 +87,7 @@ class DataKoleksiPolicy
      */
     public function restoreAny(User $user): bool
     {
-        return $user->can('restore_any_data::koleksi');
+        return $user->can('restore_any_view::storage');
     }
 
     /**
@@ -95,7 +95,7 @@ class DataKoleksiPolicy
      */
     public function replicate(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('replicate_data::koleksi');
+        return $user->can('replicate_view::storage');
     }
 
     /**
@@ -103,6 +103,6 @@ class DataKoleksiPolicy
      */
     public function reorder(User $user): bool
     {
-        return $user->can('reorder_data::koleksi');
+        return $user->can('reorder_view::storage');
     }
 }

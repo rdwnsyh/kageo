@@ -86,7 +86,7 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('no_awal')
                                 ->required()
                                 ->unique(ignoreRecord: true)
-                                ->maxLength(10),
+                                ->maxLength(27),
                             Forms\Components\Select::make('satuan')
                                 ->required()
                                 ->options([
@@ -147,26 +147,36 @@ class DataKoleksiResource extends Resource
                                 ])
                                 ->preload()
                                 ->live()
-                                ->afterStateUpdated(fn(Set $set) => $set('storage_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('lantai_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null)),
+                                ->afterStateUpdated(function (string $state, Set $set) {
+                                    if ($state === 'Non Storage') {
+                                        $set('storage_id', null);
+                                        $set('lantai_id', null);
+                                        $set('no_lajur', null);
+                                        $set('no_lemari', null);
+                                        $set('no_laci', null);
+                                        $set('no_slot', null);
+                                    } else {
+                                        $set('lokasi', null);
+                                    }
+                                }),
+
                             Forms\Components\Select::make('storage_id')
                                 ->label('No. Storage')
                                 ->preload()
-                                ->options(Storage::query()->pluck(column: 'nama', key: 'id'))
+                                ->options(Storage::query()->orderBy('id', 'asc')->pluck('nama', 'id'))
                                 ->afterStateUpdated(fn(Set $set) => $set('lantai_id', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
-                                ->live(),
+                                ->live()
+                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+
                             Forms\Components\Select::make('lantai_id')
                                 ->label('No. Lantai')
                                 ->options(fn(Get $get): Collection => Lantai::query()
                                     ->where('storage_id', $get('storage_id'))
+                                    ->orderBy('id', 'asc')
                                     ->pluck('nama', 'id'))
                                 ->preload()
                                 ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
@@ -174,15 +184,32 @@ class DataKoleksiResource extends Resource
                                 ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
                                 ->live()
-                                ->columnSpan(2),
+                                ->columnSpan(2)
+                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lajur')
-                                ->numeric(),
+                                ->maxLength(2)
+                                ->numeric()
+                                ->nullable()
+                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lemari')
-                                ->numeric(),
+                                ->maxLength(2)
+                                ->numeric()
+                                ->nullable()
+                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_laci')
-                                ->numeric(),
+                                ->maxLength(2)
+                                ->numeric()
+                                ->nullable()
+                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_slot')
-                                ->numeric(),
+                                ->maxLength(2)
+                                ->numeric()
+                                ->nullable()
+                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+                            Forms\Components\TextInput::make('lokasi')
+                                ->maxLength(35)
+                                ->nullable()
+                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Non Storage'),
                         ])->columns(4),
                     Forms\Components\Wizard\Step::make('Lokasi Temuan')
                         ->schema([
@@ -443,16 +470,16 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('latitude'),
                             Forms\Components\TextInput::make('longitude'),
                             Forms\Components\TextInput::make('elevasi'),
-                            Forms\Components\Select::make('peta')
-                                ->label('Peta')
-                                ->multiple()
-                                ->options([
-                                    'Rupabumi' => 'Rupabumi',
-                                    'Geologi' => 'Geologi',
-                                    'Blad' => 'Blad',
-                                    'Luar Negeri' => 'Luar Negeri',
-                                ])
-                                ->preload(),
+                            // Forms\Components\Select::make('peta')
+                            //     ->label('Peta')
+                            //     ->multiple()
+                            //     ->options([
+                            //         'Rupabumi' => 'Rupabumi',
+                            //         'Geologi' => 'Geologi',
+                            //         'Blad' => 'Blad',
+                            //         'Lainnya' => 'Lainnya',
+                            //     ])
+                            //     ->preload(),
                             Forms\Components\Select::make('skala')
                                 ->options([
                                     '1:10000' => '1:10000',
@@ -463,8 +490,12 @@ class DataKoleksiResource extends Resource
                                     '1:500000' => '1:500000',
                                     '1:1000000' => '1:1000000',
                                 ]),
-                            Forms\Components\TextInput::make('lembar_peta')
-                                ->maxLength(50),
+                            // Baris dengan 2 kolom: Lembar Peta Geologi dan Cara Perolehan
+                            Forms\Components\TextInput::make('lembar_peta_geologi')
+                                ->label('Lembar Peta Geologi')
+                                ->maxLength(50)
+                                ->columnSpan(2),
+
                             Forms\Components\Select::make('cara_perolehan')
                                 ->options([
                                     'Pembelian' => 'Pembelian',
@@ -474,28 +505,57 @@ class DataKoleksiResource extends Resource
                                     'Penyelidikan Geologi' => 'Penyelidikan Geologi',
                                     'Ekskavasi' => 'Ekskavasi',
                                 ])
-                                ->required(),
-                            Forms\Components\TextInput::make('tahun_perolehan'),
+                                ->required()
+                                ->columnSpan(2),
+
+                            // Baris baru dengan 4 kolom
+                            Forms\Components\TextInput::make('tahun_perolehan')
+                                ->label('Tahun Perolehan')
+                                ->maxLength(10)
+                                ->columnSpan(1),
+
                             Forms\Components\TextInput::make('kolektor')
-                                ->maxLength(50),
+                                ->label('Kolektor')
+                                ->maxLength(50)
+                                ->columnSpan(1),
+
                             Forms\Components\TextInput::make('kepemilikan_awal')
-                                ->maxLength(50),
-                            Forms\Components\Textarea::make('publikasi'),
+                                ->label('Kepemilikan Awal')
+                                ->maxLength(50)
+                                ->columnSpan(1),
+
+                            Forms\Components\Textarea::make('publikasi')
+                                ->label('Publikasi')
+                                ->rows(3)
+                                ->columnSpan(1),
+
+                            // Sisa form input dengan layout yang disesuaikan
                             Forms\Components\TextInput::make('url')
+                                ->label('URL')
                                 ->url()
-                                ->maxLength(255),
-                            Forms\Components\TextInput::make('determinator')
                                 ->maxLength(255)
                                 ->columnSpan(2),
-                            Forms\Components\Textarea::make('keterangan')
+
+                            Forms\Components\TextInput::make('determinator')
+                                ->label('Determinator')
+                                ->maxLength(255)
                                 ->columnSpan(2),
+
+                            Forms\Components\Textarea::make('keterangan')
+                                ->label('Keterangan')
+                                ->rows(3)
+                                ->columnSpan(2),
+
                             Forms\Components\Select::make('status_koleksi')
+                                ->label('Status Koleksi')
                                 ->options([
                                     'Disimpan' => 'Disimpan',
                                     'Dipinjam' => 'Dipinjam',
                                     'Dikonservasi/ Diperbaiki' => 'Dikonservasi/ Diperbaiki',
                                     'Dihapus' => 'Dihapus',
-                                ])->required(),
+                                ])
+                                ->required()
+                                ->columnSpan(2),
                         ])->columns(4),
                     Forms\Components\Wizard\Step::make('Gambar/Audio/Video')
                         ->schema([
@@ -503,16 +563,29 @@ class DataKoleksiResource extends Resource
                                 ->image()
                                 ->multiple()
                                 ->directory('storage')
+                                ->maxSize(2048) // 2MB limit
                                 ->openable()
+                                ->nullable()
                                 ->disk('public'),
                             Forms\Components\FileUpload::make('audio')
                                 ->directory('audio')
+                                ->maxSize(5120) // 5MB limit
+                                ->nullable()
                                 ->disk('public'),
                             Forms\Components\FileUpload::make('video')
                                 ->directory('video')
-                                //->previewable(true)
+                                ->maxSize(10240) // 10MB limit
                                 ->openable()
+                                ->nullable()
                                 ->downloadable()
+                                ->disk('public'),
+                            Forms\Components\FileUpload::make('document')
+                                ->directory('document')
+                                ->maxSize(2048) // 2MB limit
+                                ->openable()
+                                ->nullable()
+                                ->downloadable()
+                                ->acceptedFileTypes(['application/pdf'])
                                 ->disk('public'),
                         ])->columns(2),
                 ])->columnSpanFull(),
@@ -584,7 +657,7 @@ class DataKoleksiResource extends Resource
                 Tables\Columns\TextColumn::make('peta')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('skala'),
-                Tables\Columns\TextColumn::make('lembar_peta'),
+                Tables\Columns\TextColumn::make('lembar_peta_geologi'),
                 Tables\Columns\TextColumn::make('cara_perolehan'),
                 Tables\Columns\TextColumn::make('tahun_perolehan'),
                 Tables\Columns\TextColumn::make('kolektor')
@@ -617,12 +690,12 @@ class DataKoleksiResource extends Resource
                 ImportAction::make()->importer(DataKoleksiImporter::class)
                     ->label('Import CSV')
                     ->icon('heroicon-m-arrow-down-tray')
-                    ->Button()
+                    ->button()
                     ->color('primary'),
                 ExportAction::make()->exporter(DataKoleksiExporter::class)
                     ->label('Export CSV')
                     ->icon('heroicon-m-arrow-up-tray')
-                    ->Button()
+                    ->button()
                     ->color('primary'),
             ])
             ->actions([
@@ -636,7 +709,7 @@ class DataKoleksiResource extends Resource
                     ExportBulkAction::make()
                         ->label('Export CSV')
                         ->icon('heroicon-m-arrow-up-tray')
-                        ->Button()
+                        ->button()
                         ->exporter(DataKoleksiExporter::class),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),

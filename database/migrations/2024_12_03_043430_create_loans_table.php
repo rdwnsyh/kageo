@@ -19,11 +19,12 @@ return new class extends Migration
             $table->string('number')->unique();
             $table->longText('deskripsi');
             $table->date('loan_date');
-            $table->date('due_date');
-            $table->binary('ktp');
-            $table->binary('surat');
-            $table->enum('status', ['Pending', 'Approved', 'Rejected', 'Returned'])->default('Pending');
-            $table->longText('notes');
+            $table->date('start_date');
+            $table->date('end_date');
+            $table->string('ktp');
+            $table->string('surat');
+            $table->enum('status', ['Diproses', 'Disetujui', 'Ditolak', 'Dikembalikan', 'Baru'])->default('Diproses');
+            $table->longText('notes')->nullable();
             $table->softDeletes();
             $table->timestamps();
         });

@@ -32,6 +32,7 @@ class DataKoleksiExporter extends Exporter
             ExportColumn::make('no_lemari'),
             ExportColumn::make('no_laci'),
             ExportColumn::make('no_slot'),
+            ExportColumn::make('lokasi'),
             ExportColumn::make('ruang_penyimpanan'),
             ExportColumn::make('kondisi'),
             ExportColumn::make('nama_koleksi'),

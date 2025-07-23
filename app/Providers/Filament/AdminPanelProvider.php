@@ -112,6 +112,12 @@ class AdminPanelProvider extends PanelProvider
                             ...DataKoleksiResource::getNavigationItems(),
                             ...ViewStorageResource::getNavigationItems(),
                         ]),
+                     NavigationGroup::make('Jenis Koleksi Geologi')
+                        ->items([
+                            ...KelompokKoleksiResource::getNavigationItems(),
+                            ...JenisKoleksiResource::getNavigationItems(),
+                            ...SubJenisKoleksiResource::getNavigationItems(),
+                        ]),
                     NavigationGroup::make('Transaksi')
                         ->items([
                             ...LoanResource::getNavigationItems(),
@@ -119,22 +125,18 @@ class AdminPanelProvider extends PanelProvider
                             // ...InboundResource::getNavigationItems(),
                             // ...OutboundResource::getNavigationItems(),
                         ]),
+                    
+                   
+                    NavigationGroup::make('Storage Location')
+                        ->items([
+                            ...StorageResource::getNavigationItems(),
+                            ...LantaiResource::getNavigationItems(),
+                        ]),
                     NavigationGroup::make('User Management')
                         ->items([
                             ...UserResource::getNavigationItems(),
                             ...RoleResource::getNavigationItems(),
                             ...ActivitylogResource::getNavigationItems(),
-                        ]),
-                    NavigationGroup::make('Jenis Koleksi Geologi')
-                        ->items([
-                            ...KelompokKoleksiResource::getNavigationItems(),
-                            ...JenisKoleksiResource::getNavigationItems(),
-                            ...SubJenisKoleksiResource::getNavigationItems(),
-                        ]),
-                    NavigationGroup::make('Storage Location')
-                        ->items([
-                            ...StorageResource::getNavigationItems(),
-                            ...LantaiResource::getNavigationItems(),
                         ]),
                 ]);
             });

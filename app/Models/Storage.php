@@ -4,11 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-//use Illuminate\Database\Eloquent\Relations\HasMany;
-
-//use Illuminate\Database\Eloquent\Factories\HasFactory;
-//use Illuminate\Foundation\Auth\User as Authenticatable;
-//use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Storage extends Model
 {
@@ -17,4 +13,9 @@ class Storage extends Model
     protected $fillable = [
         'nama',
     ];
+
+    public function lantai(): HasMany
+    {
+        return $this->hasMany(Lantai::class);
+    }
 }

@@ -3,8 +3,9 @@
 namespace App\Filament\Widgets;
 
 use Filament\Widgets\ChartWidget;
-use App\Models\Pengembalian; // Pastikan model Pengembalian digunakan
+use App\Models\Pengembalian;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class PengembalianChartWidget extends ChartWidget
 {
@@ -12,31 +13,29 @@ class PengembalianChartWidget extends ChartWidget
 
     protected function getData(): array
     {
-        // Ambil data pengembalian berdasarkan bulan dalam setahun terakhir
+        // Menggunakan syntax PostgreSQL yang benar
         $data = Pengembalian::query()
-            ->selectRaw('MONTH(created_at) as month, COUNT(*) as count')
-            ->whereYear('created_at', Carbon::now()->year) // Filter tahun berjalan
-            ->groupBy('month')
+            ->selectRaw('EXTRACT(MONTH FROM created_at) as month, COUNT(*) as count')
+            ->whereYear('created_at', Carbon::now()->year)
+            ->groupBy(DB::raw('EXTRACT(MONTH FROM created_at)'))
             ->orderBy('month')
             ->get();
 
         // Inisialisasi data bulanan dengan nilai default (0)
-        $monthlyData = array_fill(1, 12, 0); // Array untuk 12 bulan (Jan - Des)
+        $monthlyData = array_fill(1, 12, 0);
 
-        // Masukkan data hasil query ke array bulanan
         foreach ($data as $item) {
-            $monthlyData[$item->month] = $item->count;
+            $monthlyData[(int)$item->month] = $item->count;
         }
 
         return [
             'datasets' => [
                 [
                     'label' => 'Jumlah Pengembalian',
-                    'data' => array_values($monthlyData), // Data dari Januari ke Desember
-                    
-                    'borderColor' => '#4CAF50', // Warna garis
-                    'backgroundColor' => 'rgba(76, 175, 80, 0.2)', // Warna bayangan
-                    'tension' => 0.4, // Membuat garis lebih melengkung
+                    'data' => array_values($monthlyData),
+                    'borderColor' => '#4CAF50',
+                    'backgroundColor' => 'rgba(76, 175, 80, 0.2)',
+                    'tension' => 0.4,
                 ],
             ],
             'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],

@@ -16,7 +16,7 @@ class LoanItem extends Model
         'nama_koleksi',
         'jumlah',
         'gambar',
-        'disetujui'
+        'status',
     ];
 
     public function loan()

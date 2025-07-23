@@ -45,7 +45,8 @@ class LantaiResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('storage.nama')
-                    ->sortable(),
+                    ->sortable()
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('nama')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')
@@ -57,6 +58,8 @@ class LantaiResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort('nama', 'asc')
+            ->defaultSort('storage.nama', 'asc')
             ->filters([
                 //
             ])

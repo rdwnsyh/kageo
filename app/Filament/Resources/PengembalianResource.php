@@ -80,9 +80,8 @@ class PengembalianResource extends Resource
                         
                             Forms\Components\DatePicker::make('end_date')
                                 ->label('Tanggal Selesai')
-                                ->disabled()
-                                ->dehydrated()
-                                ->required(),
+                                ->readOnly()
+                                ->dehydrated(false), // Add this line to prevent saving to database
                             Forms\Components\Select::make('user_id')
                                 ->label('Nama Peminjam')
                                 ->relationship('user', 'name')
@@ -150,8 +149,8 @@ class PengembalianResource extends Resource
                                     Forms\Components\Select::make('kondisi')
                                         ->options([
                                             'Baik' => KondisiPengembalianEnum::Baik->value,
-                                            'Rusak_Ringan' => KondisiPengembalianEnum::Rusak_Ringan->value,
-                                            'Rusak_Berat' => KondisiPengembalianEnum::Rusak_Berat->value,
+                                            'Rusak Ringan' => KondisiPengembalianEnum::Rusak_Ringan->value,
+                                            'Rusak Berat' => KondisiPengembalianEnum::Rusak_Berat->value,
                                         ])
                                         ->default('Baik')
                                         ->required(),

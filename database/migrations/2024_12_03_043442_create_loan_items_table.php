@@ -21,7 +21,8 @@ return new class extends Migration
                 ->cascadeOnDelete();
             $table->string('nama_koleksi', length: 35);
             $table->unsignedBigInteger('jumlah');
-            $table->boolean('disetujui')->default(true);
+            $table->string('gambar');
+            $table->enum('status', ['Diproses', 'Disetujui', 'Ditolak'])->default('Diproses');
             $table->timestamps();
         });
     }

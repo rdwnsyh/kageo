@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('kelompok_koleksis', function (Blueprint $table) {
             $table->id();
-            $table->string('name', length: 25);
+            $table->string('name', length: 35);
             $table->string('kategori_bmn', length: 14);
-            $table->binary('gambar');
+            $table->string('gambar')->nullable();
             $table->timestamps();
         });
     }

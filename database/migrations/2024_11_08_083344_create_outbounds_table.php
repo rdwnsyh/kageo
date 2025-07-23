@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('outbounds', function (Blueprint $table) {
+        Schema::create('outbounds', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')
                 ->constrained('users')
@@ -19,8 +19,7 @@ return new class extends Migration
             $table->string('number')->unique();
             $table->longText('notes');
             $table->date('tanggal_outbound');
-            $table->binary('ktp');
-            $table->binary('surat');
+            $table->string('surat');
             $table->enum('tujuan', ['dipinjam', 'dipamerkan', 'observasi'])
                 ->default('dipinjam');
             $table->softDeletes();

@@ -2,19 +2,19 @@
 
 namespace App\Livewire;
 
-use App\Helpers\CartManagement;
-use App\Models\Koleksi;
 use App\Models\Loan;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Koleksi;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Illuminate\Support\Carbon;
+use App\Helpers\CartManagement;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 class CheckoutPage extends Component
 {
     use WithFileUploads;
 
-    //public $userId;
     public $nomorPeminjaman;
     public $tanggalPeminjaman;
     public $tanggalMulai;
@@ -28,59 +28,82 @@ class CheckoutPage extends Component
         if (count($cart_items) == 0) {
             return redirect('/koleksi');
         } else {
-            // Buat nomor peminjaman default
-            //$this->nomorPeminjaman = 'LO-' . random_int(100000, 9999999);
-
             $userId = Auth::id();
-            $lastNomor = Loan::where('user_id', $userId)->count('id'); // Ambil nomor urut terakhir
-            $nextNomor = $lastNomor ? $lastNomor + 1 : 1; // Jika tidak ada data, mulai dari 1
-            // Format nomor peminjaman
-            $this->nomorPeminjaman = 'LO-' . $userId . '-' . str_pad($nextNomor, 6, '0', STR_PAD_LEFT); // Gabungkan user_id dan nomor urut
 
-            $this->tanggalPeminjaman = Carbon::now()->toDateString(); // Format YYYY-MM-DD
-            $this->tanggalMulai = Carbon::now()->addDays(7)->toDateString();  // default tanggal mulai hari ini
-            $this->tanggalSelesai = Carbon::now()->addDays(14)->toDateString(); // default tanggal selesai hari ini
+            // Generate nomor peminjaman berdasarkan user
+            $this->nomorPeminjaman = $this->generateLoanNumber($userId);
+
+            $this->tanggalPeminjaman = Carbon::now()->toDateString();
+            $this->tanggalMulai = Carbon::now()->addDays(7)->toDateString();
+            $this->tanggalSelesai = Carbon::now()->addDays(14)->toDateString();
         }
+    }
+
+    /**
+     * Generate nomor peminjaman berdasarkan user
+     */
+    private function generateLoanNumber($userId)
+    {
+        // Ambil peminjaman terakhir dari user yang sedang login
+        $lastUserLoan = Loan::where('user_id', $userId)
+            ->orderBy('id', 'desc')
+            ->first();
+
+        if ($lastUserLoan) {
+            // Extract nomor urutan dari nomor peminjaman terakhir user ini
+            $lastNumber = (int) substr($lastUserLoan->number, strrpos($lastUserLoan->number, '-') + 1);
+            $nextNumber = $lastNumber + 1;
+        } else {
+            // Jika user belum pernah meminjam, mulai dari 1
+            $nextNumber = 1;
+        }
+
+        // Format: LO-{USER_ID}-{NOMOR_URUTAN}
+        return 'LO-' . $userId . '-' . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
     }
 
     public function placeOrder()
     {
-        //$userId = Auth::id();
-        //$surat = $this->surat;
-        //dd($surat);
-        // Debug untuk melihat nilai file
-        //dd($this->ktp, $this->surat); // Tambahkan ini untuk melihat data yang diterima
-
         $this->validate([
             'nomorPeminjaman' => 'required',
             'tanggalPeminjaman' => 'required',
-            'tanggalMulai' => 'required',
-            'tanggalSelesai' => 'required',
-            'ktp' => 'required|image|mimes:jpeg,png,jpg|max:20048', // Validasi untuk KTP
-            'surat' => 'required|file|mimes:pdf|max:20048', // Validasi untuk surat
+            'tanggalMulai' => 'required|date|after:today',
+            'tanggalSelesai' => 'required|date|after:tanggalMulai',
+            'ktp' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+            'surat' => 'required|file|mimes:pdf|max:2048',
         ]);
 
         $cart_items = CartManagement::getCartItemsFromCookie();
+        $userId = Auth::id();
 
-        $line_items = [];
+        // Re-generate nomor peminjaman untuk memastikan tidak ada duplikat
+        $this->nomorPeminjaman = $this->generateLoanNumber($userId);
 
-        // Simpan Gambar KTP
-        $ktpPath = $this->ktp->store('ktp', 'public'); // Menyimpan di public/storage/ktp/
+        // Double check - jika masih ada duplikat, regenerate lagi
+        $attempts = 0;
+        while (Loan::where('number', $this->nomorPeminjaman)->exists() && $attempts < 5) {
+            $attempts++;
+            // Jika masih duplikat, ambil nomor terbaru lagi
+            $lastUserLoan = Loan::where('user_id', $userId)
+                ->orderBy('id', 'desc')
+                ->first();
 
-        // Simpan Surat
-        $suratPath = $this->surat->store('surat', 'public'); // Menyimpan di public/storage/surat/
+            if ($lastUserLoan) {
+                $lastNumber = (int) substr($lastUserLoan->number, strrpos($lastUserLoan->number, '-') + 1);
+                $nextNumber = $lastNumber + 1;
+            } else {
+                $nextNumber = 1;
+            }
 
-        foreach ($cart_items as $item) {
-            $line_items[] = [
-                'item_data' => [
-                    'koleksi_data' => [
-                        'nama_koleksi' => $item['nama_koleksi'],
-                    ]
-                ],
-                'jumlah' => $item['jumlah'],
-            ];
-            $userId = Auth::id();
-            //$userName = Auth::name();
+            $this->nomorPeminjaman = 'LO-' . $userId . '-' . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+        }
+
+        try {
+            // Simpan file KTP dan Surat
+            $ktpPath = $this->ktp->store('ktp', 'public');
+            $suratPath = $this->surat->store('surat', 'public');
+
+            // Buat loan baru
             $loan = new Loan();
             $loan->user_id = $userId;
             $loan->number = $this->nomorPeminjaman;
@@ -92,18 +115,44 @@ class CheckoutPage extends Component
             $loan->surat = $suratPath;
             $loan->status = 'Baru';
             $loan->notes = 'Peminjaman sedang diproses';
-            //$loan->grand_total = CartManagement::calculateGrandTotal($cart_items);
-
-            $redirect_url = '';
-
-            $redirect_url = route('success');
             $loan->save();
 
-            $loan->items()->createMany($cart_items);
-            CartManagement::clearCartItems();
-            return redirect($redirect_url);
+            // Simpan loan items
+            foreach ($cart_items as $item) {
+                $loan->items()->create([
+                    'koleksi_id' => $item['koleksi_id'],
+                    'nama_koleksi' => $item['nama_koleksi'],
+                    'gambar' => $item['gambar'],
+                    'jumlah' => $item['jumlah'],
+                    'status' => 'Diproses'
+                ]);
+            }
 
+            // Clear cart dan reset form
+            CartManagement::clearCartItems();
             $this->reset(['ktp', 'surat']);
+
+            // Flash message untuk memberitahu user
+            session()->flash('success', 'Peminjaman berhasil diajukan dengan nomor: ' . $this->nomorPeminjaman);
+
+            return redirect()->route('success');
+        } catch (\Exception $e) {
+            // Log error untuk debugging
+            Log::error('Checkout Error: ' . $e->getMessage());
+
+            session()->flash('error', 'Terjadi kesalahan saat memproses peminjaman. Silakan coba lagi.');
+            return;
+        }
+    }
+
+    /**
+     * Update tanggal selesai otomatis ketika tanggal mulai berubah
+     */
+    public function updatedTanggalMulai()
+    {
+        if ($this->tanggalMulai) {
+            // Set tanggal selesai 7 hari setelah tanggal mulai
+            $this->tanggalSelesai = Carbon::parse($this->tanggalMulai)->addDays(7)->toDateString();
         }
     }
 
@@ -111,6 +160,7 @@ class CheckoutPage extends Component
     {
         $cart_items = CartManagement::getCartItemsFromCookie();
         $grand_total = CartManagement::calculateGrandTotal($cart_items);
+
         return view('livewire.checkout-page', [
             'cart_items' => $cart_items,
             'grand_total' => $grand_total,
