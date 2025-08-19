@@ -3,6 +3,7 @@
 namespace App\Livewire\Auth;
 
 use App\Models\User;
+use App\Rules\ReChaptcha;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
@@ -13,25 +14,29 @@ class RegisterPage extends Component
     public $name;
     public $email;
     public $password;
+    public $g_recaptcha_response; // Ubah nama property
+
+
 
     public function save()
     {
-        $this->validate([
+        $validated = $this->validate([
             'name' => 'required|max:255',
             'email' => 'required|email|unique:users|max:255',
             'password' => 'required|min:6|max:255',
+            'g_recaptcha_response' => ['required', new ReChaptcha()]
         ]);
 
         // Simpan ke database
         $user = User::create([
-            'name' => $this->name,
-            'email' => $this->email,
-            'password' => Hash::make($this->password),
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
         ]);
 
         // Assign role peneliti
         $penelitiRole = Role::where('name', 'peneliti')->first();
-        
+
         if ($penelitiRole) {
             $user->assignRole($penelitiRole);
         } else {

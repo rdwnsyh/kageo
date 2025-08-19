@@ -14,7 +14,7 @@
                     </div>
                     <hr class="my-5 border-slate-300">
                     <!-- Form -->
-                    <form wire:submit.prevent='save'>
+                    <form wire:submit.prevent='save' id="demo-form" class="space-y-4">
                         <div class="grid gap-y-4">
                             <!-- Form Group -->
 
@@ -70,13 +70,25 @@
                                     @enderror
                                 </div>
                                 @error('password')
-                                <p class="text-xs text-red-600 mt-2" id="email-error">{{ $message }}</p>
+                                <p class="text-xs text-red-600 mt-2" id="password-error">{{ $message }}</p>
                                 @enderror
                             </div>
                             <!-- End Form Group -->
 
+                            <!-- Ganti container reCAPTCHA -->
+                            <div class="mb-4">
+                                <input type="hidden" wire:model="g_recaptcha_response" id="g_recaptcha_response">
+                                @error('g_recaptcha_response')
+                                <p class="text-xs text-red-600 mt-2">{{ $message }}</p>
+                                @enderror
+                            </div>
 
-                            <button type="submit" class="w-full py-3 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:pointer-events-none dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600">Sign up</button>
+                            <button type="submit" class="w-full py-3 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:pointer-events-none dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600 g-recaptcha"
+                                data-sitekey="{{ env('GOOGLE_RECAPTCHA_KEY') }}"
+                                data-callback='onSubmit'
+                                data-action='submit'>
+                                Sign up
+                            </button>
                         </div>
                     </form>
                     <!-- End Form -->
@@ -84,3 +96,9 @@
             </div>
     </div>
 </div>
+
+<script>
+    function onSubmit(token) {
+        document.getElementById("demo-form").submit();
+    }
+</script>

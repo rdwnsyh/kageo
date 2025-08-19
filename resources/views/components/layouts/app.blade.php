@@ -11,6 +11,7 @@
     <title>{{ config('app.name') }}</title>
 
     <link rel="icon" href="{{ asset('images/favicon.ico') }}" type="image/x-icon">
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 
     <style>
         [x-cloak] {
@@ -33,6 +34,8 @@
     <x-livewire-alert::scripts />
     @filamentScripts
     @vite('resources/js/app.js')
+
+    <!-- @stack('scripts') -->
 </body>
 
 </html>
