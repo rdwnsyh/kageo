@@ -15,14 +15,16 @@ class ReChaptcha implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $response = Http::get('https://www.google.com/recaptcha/api/siteverify', [
-            'secret' => config('GOOGLE_RECAPTCHA_SECRET'),
-            'response' => $value
-        ])->json();
+        $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
+            'secret' => config('services.recaptcha.secret_key'), // Gunakan config(), bukan env()
+            'response' => $value,
+            'remoteip' => request()->ip()
+        ]);
 
-        if (! $response->json('success')) {
-            $fail('The reCAPTCHA verification failed. Please try again.');
+        $result = $response->json();
+
+        if (!$result['success']) {
+            $fail("The reCAPTCHA verification failed. Please try again.");
         }
-        dd($response);
     }
 }

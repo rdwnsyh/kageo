@@ -48,7 +48,7 @@ return new class extends Migration
             $table->string('lembar_peta_geologi', 50)->nullable();
             $table->enum('cara_perolehan', ['Pembelian', 'Pembuatan', 'Hibah', 'Barter', 'Penyelidikan Geologi', 'Ekskavasi'])->nullable();
             $table->string('tahun_perolehan')->nullable();
-             $table->char('kolektor', length: 50);
+            $table->char('kolektor', length: 50);
             $table->string('kepemilikan_awal')->nullable();
             $table->text('publikasi')->nullable();
             $table->string('url')->nullable();

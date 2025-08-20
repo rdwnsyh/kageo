@@ -84,8 +84,8 @@ class DataKoleksiResource extends Resource
                                 ->maxLength(9)
                                 ->unique(ignoreRecord: true),
                             Forms\Components\TextInput::make('no_awal')
-                                ->required()
-                                ->unique(ignoreRecord: true)
+                                // ->required()
+                                // ->unique(ignoreRecord: true)
                                 ->maxLength(27),
                             Forms\Components\Select::make('satuan')
                                 ->required()
@@ -129,6 +129,7 @@ class DataKoleksiResource extends Resource
                                 ])
                                 ->required(),
                             Forms\Components\TextInput::make('nama_koleksi')
+                                ->required()
                                 ->maxLength(35),
                             Forms\Components\TextInput::make('nama_formasi')
                                 ->maxLength(50),
@@ -217,7 +218,6 @@ class DataKoleksiResource extends Resource
                                 ->options([
                                     'Dalam Negeri' => 'Dalam Negeri',
                                     'Luar Negeri' => 'Luar Negeri',
-                                    'TD' => 'TD',
                                 ])
                                 ->preload()
                                 ->live()
@@ -489,8 +489,9 @@ class DataKoleksiResource extends Resource
                                     '1:250000' => '1:250000',
                                     '1:500000' => '1:500000',
                                     '1:1000000' => '1:1000000',
-                                ]),
-                            // Baris dengan 2 kolom: Lembar Peta Geologi dan Cara Perolehan
+                                ])
+                                ->columnSpan(2),
+
                             Forms\Components\TextInput::make('lembar_peta_geologi')
                                 ->label('Lembar Peta Geologi')
                                 ->maxLength(50)
@@ -505,7 +506,7 @@ class DataKoleksiResource extends Resource
                                     'Penyelidikan Geologi' => 'Penyelidikan Geologi',
                                     'Ekskavasi' => 'Ekskavasi',
                                 ])
-                                ->required()
+                                // ->required()
                                 ->columnSpan(2),
 
                             // Baris baru dengan 4 kolom
@@ -516,6 +517,7 @@ class DataKoleksiResource extends Resource
 
                             Forms\Components\TextInput::make('kolektor')
                                 ->label('Kolektor')
+                                // ->required()
                                 ->maxLength(50)
                                 ->columnSpan(1),
 
