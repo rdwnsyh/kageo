@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 use App\Livewire\Auth\ResetPasswordPage;
 use App\Livewire\Auth\ForgotPasswordPage;
 use App\Http\Controllers\KoleksiController;
+use App\Livewire\Auth\PasswordExpirationPage;
 
 //Route::get('/', function () {
 //    return view('welcome');
@@ -48,6 +49,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/success', SuccessPage::class)->name('success');
     Route::get('/cancel', CancelPage::class)->name('cancel');
+
+    // Password expiration routes
+    Route::get('/password/expired', PasswordExpirationPage::class)
+        ->name('password.expired.show');
+    Route::post('/password/expired/update', [PasswordExpirationPage::class, 'save'])
+        ->name('password.expired.update');
 
     // Route::get('/get-storage-data', [KoleksiController::class, 'getStorageData'])->name('getStorageData');
     // Route::get('/get-laci-data', [KoleksiController::class, 'getLaciData'])->name('getLaciData');

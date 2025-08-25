@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Carbon\Carbon;
+
+class CheckPasswordExpiration
+{
+    /**
+     * List of routes that should be excluded from password expiration check
+     */
+    protected $excludedRoutes = [
+        'password.expired.show',
+        'password.expired.update',
+        'logout',
+        'login'
+    ];
+
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        // Skip if user not logged in or accessing excluded routes
+        if (!auth()->check() || $this->shouldSkipCheck($request)) {
+            return $next($request);
+        }
+
+        $user = auth()->user();
+        $lastChanged = $user->password_changed_at ?? $user->created_at;
+        $monthsSinceChange = Carbon::parse($lastChanged)->diffInMonths(now());
+
+        // Check if password is older than 3 months or force change is enabled
+        if ($this->isPasswordExpired($monthsSinceChange, $user)) {
+            session()->flash('warning', 'Password Anda telah kedaluwarsa. Silakan perbarui password.');
+            return redirect()->route('password.expired.show');
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * Check if the route should skip password expiration check
+     */
+    protected function shouldSkipCheck(Request $request): bool
+    {
+        return collect($this->excludedRoutes)->contains(function ($route) use ($request) {
+            return $request->routeIs($route);
+        });
+    }
+
+    /**
+     * Check if the password has expired
+     */
+    protected function isPasswordExpired(int $monthsSinceChange, $user): bool
+    {
+        $maxMonths = config('auth.password_expires_in', 3);
+        return $monthsSinceChange >= $maxMonths || $user->force_password_change;
+    }
+}

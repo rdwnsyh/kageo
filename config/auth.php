@@ -1,7 +1,6 @@
 <?php
 
 return [
-
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults
@@ -112,4 +111,15 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Password Expiration Settings
+    |--------------------------------------------------------------------------
+    */
+
+    'password_expiration' => [
+        'enabled' => env('PASSWORD_EXPIRATION_ENABLED', true),
+        'months' => env('PASSWORD_EXPIRATION_MONTHS', 3),
+        'warning_days' => env('PASSWORD_EXPIRATION_WARNING_DAYS', 7),
+    ],
 ];

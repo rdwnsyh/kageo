@@ -2,8 +2,7 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-
+use Carbon\Carbon;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +27,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'password_changed_at',
+        'force_password_change',
     ];
 
     /**
@@ -50,6 +51,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'password_changed_at' => 'datetime',
+            'force_password_change' => 'boolean',
         ];
     }
 
@@ -63,5 +66,38 @@ class User extends Authenticatable
     {
         //return str_ends_with($this->email, '@yourdomain.com') && $this->hasVerifiedEmail();
         return $this->email == 'muhammadruslan@ulbi.ac.id';
+    }
+
+    /**
+     * Check if password has expired
+     */
+    public function passwordHasExpired(): bool
+    {
+        $lastChanged = $this->password_changed_at ?? $this->created_at;
+        $monthsSinceChange = Carbon::parse($lastChanged)->diffInMonths(now());
+
+        return $monthsSinceChange >= 3 || $this->force_password_change;
+    }
+
+    /**
+     * Update password and reset expiration
+     */
+    public function updatePassword(string $password): void
+    {
+        $this->update([
+            'password' => bcrypt($password),
+            'password_changed_at' => now(),
+            'force_password_change' => false,
+        ]);
+    }
+
+    /**
+     * Calculate days until password expires
+     */
+    public function daysUntilPasswordExpires(): int
+    {
+        $lastChanged = $this->password_changed_at ?? $this->created_at;
+        $expiresAt = Carbon::parse($lastChanged)->addMonths(config('auth.password_expiration.months'));
+        return now()->diffInDays($expiresAt, false);
     }
 }
