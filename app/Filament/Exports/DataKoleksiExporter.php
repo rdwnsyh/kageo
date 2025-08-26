@@ -14,8 +14,7 @@ class DataKoleksiExporter extends Exporter
     public static function getColumns(): array
     {
         return [
-            ExportColumn::make('id')
-                ->label('ID'),
+            ExportColumn::make('id')->label('ID'),
             ExportColumn::make('kategori_bmn'),
             ExportColumn::make('nup_bmn'),
             ExportColumn::make('no_registrasi'),
