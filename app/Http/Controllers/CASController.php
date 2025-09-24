@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Auth;
+namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Subfission\Cas\Facades\Cas;
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
 
 class CASController extends Controller
 {
@@ -33,19 +34,20 @@ class CASController extends Controller
             $casUser = Cas::user();
             $attributes = Cas::getAttributes();
 
-            // Cari atau buat user baru
-            $user = User::where('cas_username', $casUser)
-                ->orWhere('email', $this->extractEmail($attributes, $casUser))
-                ->first();
-
-            if (!$user) {
-                $user = User::create([
-                    'name' => $this->extractName($attributes, $casUser),
-                    'email' => $this->extractEmail($attributes, $casUser),
-                    'cas_username' => $casUser,
-                    'password' => bcrypt(str_random(16))
-                ]);
+            // Extract NIP
+            $nip = $this->extractNIP($attributes);
+            if (!$nip) {
+                throw new \Exception('NIP tidak ditemukan dalam atribut CAS');
             }
+
+            // Validate with SIPEG
+            $sipegData = $this->validateWithSIPEG($nip);
+            if (!$sipegData) {
+                throw new \Exception('Validasi SIPEG gagal');
+            }
+
+            // Create/Update user
+            $user = $this->getOrCreateUser($nip, $sipegData, $casUser);
 
             Auth::login($user);
             return redirect()->intended('/dashboard');
@@ -90,5 +92,64 @@ class CASController extends Controller
         }
 
         return $username;
+    }
+
+    private function extractNIP($attributes)
+    {
+        $nipFields = ['nip', 'employee_id', 'idNumber'];
+
+        foreach ($nipFields as $field) {
+            if (!empty($attributes[$field])) {
+                return is_array($attributes[$field])
+                    ? $attributes[$field][0]
+                    : $attributes[$field];
+            }
+        }
+
+        return null;
+    }
+
+    private function validateWithSIPEG($nip)
+    {
+        try {
+            $response = Http::withHeaders([
+                'APIKey' => 'SIPEG',
+                'client-id' => config('app.SIPEG_ID'),
+                'client-secret' => config('app.SIPEG_SECRET'),
+            ])->get(config('app.SIPEG_HOST') . '/sipeg/employee-by-nip', [
+                'nip' => $nip
+            ]);
+
+            return $response->successful() ? $response->json()['data'] : null;
+        } catch (\Exception $e) {
+            Log::error('SIPEG Validation Error: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    private function getOrCreateUser($nip, $sipegData, $casUser)
+    {
+        $user = User::where('nip', $nip)->first();
+
+        if (!$user) {
+            $user = User::create([
+                'name' => $sipegData['name'] ?? $casUser,
+                'email' => $this->extractEmail($sipegData, $casUser),
+                'cas_username' => $casUser,
+                'password' => bcrypt(str_random(16)),
+                'nip' => $nip,
+                'jabatan' => $sipegData['position'] ?? null,
+                'unit_kerja' => $sipegData['work_unit'] ?? null,
+            ]);
+        } else {
+            $user->update([
+                'name' => $sipegData['name'] ?? $user->name,
+                'email' => $this->extractEmail($sipegData, $user->email),
+                'jabatan' => $sipegData['position'] ?? $user->jabatan,
+                'unit_kerja' => $sipegData['work_unit'] ?? $user->unit_kerja,
+            ]);
+        }
+
+        return $user;
     }
 }

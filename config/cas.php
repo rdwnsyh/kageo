@@ -11,11 +11,11 @@ return [
     'cas_verbose_errors' => env('CAS_VERBOSE_ERRORS', true),
 
     // Service URL - URL aplikasi Anda
-    'cas_client_service' => env('CAS_CLIENT_SERVICE', 'https://nadinestaging.esdm.go.id/api/login_sso'),
+    'cas_client_service' => env('CAS_CLIENT_SERVICE', 'http://localhost:8000/cas/callback'),
 
     // URL logout
     'cas_logout_url' => env('CAS_LOGOUT_URL', ''),
-    'cas_logout_redirect' => env('CAS_LOGOUT_REDIRECT', 'https://nadinestaging.esdm.go.id'),
+    'cas_logout_redirect' => env('CAS_LOGOUT_REDIRECT', 'http://localhost:8000'),
 
     // SSL Configuration
     'cas_cert' => env('CAS_CERT', ''),

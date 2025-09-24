@@ -30,7 +30,7 @@ Route::get('/koleksi/{id}', KoleksiDetailPage::class);
 Route::get('/search', SearchPage::class);
 
 // SSO Routes - Pendekatan Hybrid
-Route::get('/sso/login', SSOLoginPage::class)->name('sso.login');
+Route::get('/sso', SSOLoginPage::class)->name('sso.login');
 Route::controller(CASController::class)->group(function () {
     Route::get('/cas/auth', 'authenticate')->name('cas.auth');
     Route::get('/cas/callback', 'callback')->name('cas.callback');
