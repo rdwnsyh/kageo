@@ -17,11 +17,10 @@ class SipegController extends Controller
     {
         $this->headers = [
             'APIKey' => 'SIPEG',
-            'client-id' => Config::get('app.SIPEG_ID'),
-            'client-secret' => Config::get('app.SIPEG_SECRET'),
+            'client-id' => config('services.sipeg.client_id'),
+            'client-secret' => config('services.sipeg.client_secret')
         ];
-
-        $this->baseUrl = Config::get('app.SIPEG_HOST');
+        $this->baseUrl = config('services.sipeg.base_url');
     }
 
     /**
@@ -148,5 +147,71 @@ class SipegController extends Controller
             Log::error('SIPEG Org Error: ' . $e->getMessage());
             return response()->json(['error' => $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Get Employee Data from Session
+     */
+    public function getPegawaiFromSession()
+    {
+        try {
+            $pegawaiData = session('pegawai_data');
+
+            if (!$pegawaiData) {
+                throw new \Exception('Data pegawai tidak ditemukan dalam session');
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $pegawaiData
+            ], 200);
+        } catch (\Exception $e) {
+            Log::error('Session Data Error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 404);
+        }
+    }
+
+    public function getPegawaiByNip($nip)
+    {
+        try {
+            $response = Http::withHeaders($this->headers)
+                ->get("{$this->baseUrl}/employee/detail", [
+                    'nip' => $nip
+                ]);
+
+            if (!$response->successful()) {
+                throw new \Exception('SIPEG API Error: ' . $response->body());
+            }
+
+            $data = $response->json();
+
+            // Store in session for later use
+            session(['sipeg_data' => $data]);
+
+            return $data;
+        } catch (\Exception $e) {
+            Log::error('SIPEG API Error: ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    public function getPegawaiFromSession()
+    {
+        $data = session('sipeg_data');
+
+        if (!$data) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data pegawai tidak ditemukan dalam session'
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $data
+        ]);
     }
 }

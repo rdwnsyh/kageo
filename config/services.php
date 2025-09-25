@@ -38,4 +38,10 @@ return [
         'site_key' => env('RECAPTCHA_SITE_KEY'),
         'secret_key' => env('RECAPTCHA_SITE_SECRET'),
     ],
+
+    'sipeg' => [
+        'base_url' => env('SIPEG_API_HOST'),
+        'client_id' => env('SIPEG_API_ID'),
+        'client_secret' => env('SIPEG_API_SECRET'),
+    ],
 ];

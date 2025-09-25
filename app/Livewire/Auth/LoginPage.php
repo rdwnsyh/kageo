@@ -2,39 +2,31 @@
 
 namespace App\Livewire\Auth;
 
-use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
-use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Auth;
 
 class LoginPage extends Component
 {
     public $email;
     public $password;
 
-    public function mount()
-    {
-        // Jika akses melalui /login, redirect ke CAS login
-        if (request()->is('login')) {
-            $serviceUrl = urlencode(config('app.url') . '/cas/callback');
-            $casUrl = 'https://auth.esdm.go.id/cas/login?service=' . $serviceUrl;
-            return redirect()->away($casUrl);
-        }
-    }
-
-    // Backup local login jika diperlukan
     public function save()
     {
         $this->validate([
-            'email' => 'required|email|max:255|exists:users,email',
-            'password' => 'required|min:6|max:255',
+            'email' => 'required|email',
+            'password' => 'required',
         ]);
 
-        if (!Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
-            session()->flash('error', 'Email / Password tidak sesuai');
-            return;
+        if (Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
+            return redirect()->intended('/dashboard');
         }
 
-        return redirect()->intended();
+        $this->addError('email', 'Invalid credentials');
+    }
+
+    public function loginWithSSO()
+    {
+        return redirect()->route('login.sso');
     }
 
     public function render()

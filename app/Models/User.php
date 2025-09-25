@@ -26,6 +26,7 @@ class User extends Authenticatable
         'email',
         'password',
         'nip',
+        'nik',
         'password_changed_at',
         'force_password_change',
         'cas_username',

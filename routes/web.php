@@ -21,6 +21,7 @@ use App\Http\Controllers\KoleksiController;
 use App\Livewire\Auth\PasswordExpirationPage;
 use App\Livewire\Auth\SSOLoginPage;
 use App\Http\Controllers\Auth\CASController;
+use App\Http\Controllers\Auth\LoginController;
 
 // Public Routes - Dapat diakses tanpa login
 Route::get('/', HomePage::class)->name('home');
@@ -41,7 +42,15 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', RegisterPage::class)->name('register');
     Route::get('/forgot', ForgotPasswordPage::class)->name('password.request');
     Route::get('/reset/{token}', ResetPasswordPage::class)->name('password.reset');
+    Route::get('login', LoginPage::class)->name('login');
+    Route::get('login/sso', [LoginController::class, 'sso'])
+        ->middleware('cas')
+        ->name('login.sso');
 });
+
+// Authentication Routes
+Route::get('logout/sso', [LoginController::class, 'logoutSso'])
+    ->name('logout.sso');
 
 // Protected Routes - Memerlukan authentication
 Route::middleware(['cas.auth'])->group(function () {
