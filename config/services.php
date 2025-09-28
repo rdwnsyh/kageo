@@ -40,8 +40,9 @@ return [
     ],
 
     'sipeg' => [
-        'base_url' => env('SIPEG_API_HOST'),
-        'client_id' => env('SIPEG_API_ID'),
-        'client_secret' => env('SIPEG_API_SECRET'),
+        'base_url' => env('SIPEG_API_HOST', env('SIPEG_HOST', 'https://apicdev.esdm.go.id/development/dev-sandbox')),
+        'client_id' => env('SIPEG_API_ID', env('SIPEG_ID', '')),
+        'client_secret' => env('SIPEG_API_SECRET', env('SIPEG_SECRET', '')),
+        'api_key' => env('SIPEG_APIKEY', 'SIPEG'),
     ],
 ];
