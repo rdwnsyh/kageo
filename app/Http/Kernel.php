@@ -36,6 +36,7 @@ class Kernel extends HttpKernel
       \Illuminate\Routing\Middleware\SubstituteBindings::class,
       \App\Http\Middleware\CheckPasswordExpiration::class, // Tambahkan middleware kita di sini
       \App\Http\Middleware\HandleSipegSession::class, // Add this line
+      \App\Http\Middleware\CasAuthenticate::class,
     ],
 
     'api' => [

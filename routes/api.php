@@ -9,8 +9,12 @@ use App\Http\Controllers\Api\SipegController;
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('pegawai')->group(function () {
-  Route::get('{nip}', [SipegController::class, 'getEmployee'])->name('api.pegawai.getByNip');
-  Route::get('session/data', [SipegController::class, 'getPegawaiFromSession']);
-  Route::get('sso-info/{nip}', [SipegController::class, 'getSsoInfo'])->name('api.pegawai.ssoInfo');
+Route::group(['as' => 'api.'], function () {
+  // Employee API routes
+  Route::get('pegawai/{nip}', [SipegController::class, 'getPegawaiByNip'])
+    ->name('pegawai.getByNip');
+  Route::get('pegawai/session/data', [SipegController::class, 'getPegawaiFromSession'])
+    ->name('pegawai.getFromSession');
+  Route::get('pegawai/sso-info/{nip}', [SipegController::class, 'getSsoInfo'])
+    ->name('pegawai.ssoInfo');
 });
