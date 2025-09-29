@@ -42,6 +42,20 @@ class UserResource extends Resource
                     ->email()
                     ->required()
                     ->maxLength(255),
+                Forms\Components\TextInput::make('nik')
+                    ->label('NIK')
+                    ->maxLength(16)
+                    ->placeholder('16 digit NIK')
+                    ->numeric()
+                    ->rules(['nullable', 'digits:16'])
+                    ->unique(ignoreRecord: true),
+                Forms\Components\TextInput::make('nip')
+                    ->label('NIP')
+                    ->maxLength(18)
+                    ->placeholder('18 digit NIP')
+                    ->numeric()
+                    ->rules(['nullable', 'digits:18'])
+                    ->unique(ignoreRecord: true),
                 Forms\Components\DateTimePicker::make('email_verified_at'),
                 Forms\Components\TextInput::make('password')
                     ->password()
@@ -49,7 +63,9 @@ class UserResource extends Resource
                     ->dehydrated(fn(?string $state): bool => filled($state))
                     ->required(fn(mixed $livewire): bool => $livewire instanceof CreateRecord)
                     ->maxLength(255),
-                Forms\Components\Select::make('roles')->multiple()->relationship('roles', 'name')
+                Forms\Components\Select::make('roles')
+                    ->multiple()
+                    ->relationship('roles', 'name')
             ]);
     }
 
@@ -63,6 +79,14 @@ class UserResource extends Resource
                     ->icon('heroicon-m-envelope')
                     ->iconColor('primary')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('nik')
+                    ->label('NIK')
+                    ->searchable()
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('nip')
+                    ->label('NIP')
+                    ->searchable()
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('roles.name')
                     ->label('Roles')
                     ->wrap()

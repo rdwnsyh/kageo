@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Auth;
 
-use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Illuminate\Support\Facades\Auth;
 
 class LoginPage extends Component
 {
@@ -13,18 +13,20 @@ class LoginPage extends Component
     public function save()
     {
         $this->validate([
-            'email' => 'required|email|max:255|exists:users,email',
-            'password' => 'required|min:6|max:255',
+            'email' => 'required|email',
+            'password' => 'required',
         ]);
 
-        // Mencoba untuk login
-        if (!Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
-            // Jika login gagal
-            session()->flash('error', 'Email / Password tidak sesuai');
-            return;
+        if (Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
+            return redirect()->intended('/dashboard');
         }
 
-        return redirect()->intended();
+        $this->addError('email', 'Invalid credentials');
+    }
+
+    public function loginWithSSO()
+    {
+        return redirect()->route('login.sso');
     }
 
     public function render()
