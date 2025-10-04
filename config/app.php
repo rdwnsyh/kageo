@@ -123,9 +123,9 @@ return [
     ],
 
     /*
-    |--------------------------------------------------------------------------
+    |----------------------------------------------------------------------
     | SIPEG API Configuration
-    |--------------------------------------------------------------------------
+    |----------------------------------------------------------------------
     |
     | Configuration settings for SIPEG API integration
     |
@@ -133,9 +133,10 @@ return [
 
     'sipeg' => [
         'api_key' => env('SIPEG_API_KEY', 'SIPEG'),
-        'id' => env('SIPEG_ID'),
-        'secret' => env('SIPEG_SECRET'),
-        'host' => env('SIPEG_HOST'),
+        'client_id' => env('SIPEG_API_ID', '5897834908d5db144568df1dae481874'),
+        'client_secret' => env('SIPEG_API_SECRET', '5abb3ccc210f3e4082b9f15723612673'),
+        'base_url' => env('SIPEG_API_HOST', 'https://apicdev.esdm.go.id/development/dev-sandbox'),
+        'timeout' => env('SIPEG_API_TIMEOUT', 30),
+        'verify_ssl' => env('SIPEG_VERIFY_SSL', true),
     ],
-
 ];

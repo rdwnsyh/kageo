@@ -4,11 +4,11 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Contracts\Auth\Factory as Auth;
 use Illuminate\Support\Facades\Log;
 use App\Models\User;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Session;
 
 class CasAuthenticate
 {
@@ -21,21 +21,16 @@ class CasAuthenticate
         $this->cas = app('cas');
     }
 
-    public function handle($request, Closure $next)
+    public function handle(Request $request, Closure $next)
     {
         try {
-            // Bypass CAS authentication for API requests
-            if ($request->is('api/*')) {
-                return $next($request);
-            }
-
             // Check if CAS authentication is required
             if (!$this->cas->checkAuthentication()) {
-                if ($request->ajax() || $request->wantsJson()) {
+                if ($request->ajax()) {
                     return response('Unauthorized.', 401);
                 }
 
-                Log::info('CAS Authentication required, redirecting to CAS server');
+                // Redirect to CAS login
                 return $this->cas->authenticate();
             }
 
@@ -44,8 +39,8 @@ class CasAuthenticate
             $casAttributes = $this->cas->getAttributes();
 
             // Store in session
-            Session::put('cas_user', $casUser);
-            Session::put('cas_attributes', $casAttributes);
+            session()->put('cas_user', $casUser);
+            session()->put('cas_attributes', $casAttributes);
 
             // Create or update local user
             $user = $this->getOrCreateUser($casUser, $casAttributes);

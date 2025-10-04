@@ -58,7 +58,7 @@
                                     @enderror
                                 </div>
                                 @error('password')
-                                <p class="text-xs text-red-600 mt-2" id="password-error">{{ $message }}</p> {{-- Diperbaiki: id dari email-error ke password-error --}}
+                                <p class="text-xs text-red-600 mt-2" id="email-error">{{ $message }}</p>
                                 @enderror
                             </div>
                             <!-- End Form Group -->
@@ -85,6 +85,5 @@
                     <!-- End SSO Section -->
                 </div>
             </div>
-        </main>
     </div>
 </div>
