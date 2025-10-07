@@ -35,8 +35,8 @@ class UserResource extends Resource
                     ->description('Cari dan pilih karyawan dari database SIPEG untuk mengisi data otomatis')
                     ->schema([
                         Forms\Components\Select::make('sipeg_employee')
-                            ->label('Cari Nama Karyawan')
-                            ->placeholder('Ketik minimal 3 huruf untuk mencari...')
+                            ->label('Cari Nama atau NIP Karyawan')
+                            ->placeholder('Ketik minimal 3 karakter nama atau NIP untuk mencari...')
                             ->searchable()
                             ->getSearchResultsUsing(function (string $search) {
                                 if (strlen($search) < 3) {
@@ -44,6 +44,22 @@ class UserResource extends Resource
                                 }
 
                                 try {
+                                    \Illuminate\Support\Facades\Log::info('SIPEG Search Request:', ['search' => $search]);
+
+                                    // ✅ Deteksi apakah search berupa NIP (angka) atau Nama (huruf)
+                                    $isNip = is_numeric($search);
+
+                                    // ✅ Tentukan parameter API berdasarkan jenis pencarian
+                                    $searchParams = $isNip
+                                        ? ['nip' => $search]
+                                        : ['nama' => $search];
+
+                                    \Illuminate\Support\Facades\Log::info('SIPEG Search Type:', [
+                                        'type' => $isNip ? 'NIP' : 'Nama',
+                                        'params' => $searchParams
+                                    ]);
+
+                                    // ✅ Panggil API SIPEG eksternal langsung
                                     $response = \Illuminate\Support\Facades\Http::withHeaders([
                                         'APIKey' => 'SIPEG',
                                         'client-id' => config('services.sipeg.client_id'),
@@ -51,90 +67,223 @@ class UserResource extends Resource
                                     ])
                                         ->withOptions(['verify' => false])
                                         ->timeout(10)
-                                        ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', [
-                                            'nama' => $search
-                                        ]);
+                                        ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', $searchParams);
 
                                     if ($response->successful()) {
-                                        $employees = $response->json()['data'] ?? $response->json();
+                                        $responseData = $response->json();
 
-                                        return collect($employees)
-                                            ->take(50)
-                                            ->mapWithKeys(fn($emp) => [
-                                                $emp['nip'] => sprintf(
-                                                    '%s - %s (%s)',
-                                                    $emp['nama_full'] ?? $emp['nama'] ?? '',
-                                                    $emp['nip'] ?? '',
-                                                    $emp['jabatan'] ?? ''
-                                                )
-                                            ])
-                                            ->toArray();
+                                        // ✅ PERBAIKAN: Validasi response format
+                                        \Illuminate\Support\Facades\Log::info('SIPEG Raw Response:', [
+                                            'type' => gettype($responseData),
+                                            'data' => $responseData
+                                        ]);
+
+                                        // ✅ Handle berbagai format response
+                                        if (is_string($responseData)) {
+                                            \Illuminate\Support\Facades\Log::error('SIPEG Response is string (HTML error?)', [
+                                                'response' => substr($responseData, 0, 500)
+                                            ]);
+                                            return ['error' => '❌ Server SIPEG mengembalikan response tidak valid'];
+                                        }
+
+                                        // ✅ Ekstrak array employees dari response
+                                        $employees = [];
+                                        if (isset($responseData['data']) && is_array($responseData['data'])) {
+                                            $employees = $responseData['data'];
+                                        } elseif (is_array($responseData)) {
+                                            $employees = $responseData;
+                                        }
+
+                                        // ✅ Validasi employees adalah array
+                                        if (!is_array($employees)) {
+                                            \Illuminate\Support\Facades\Log::error('SIPEG Employees not array:', [
+                                                'type' => gettype($employees),
+                                                'value' => $employees
+                                            ]);
+                                            return ['error' => '❌ Format data tidak valid'];
+                                        }
+
+                                        \Illuminate\Support\Facades\Log::info('SIPEG Search Results:', [
+                                            'total' => count($employees),
+                                            'search_by' => $isNip ? 'NIP' : 'Nama'
+                                        ]);
+
+                                        if (empty($employees)) {
+                                            return ['no_result' => '❌ Tidak ada karyawan ditemukan'];
+                                        }
+
+                                        // ✅ PERBAIKAN: Validasi setiap employee adalah array sebelum foreach
+                                        $results = [];
+                                        foreach ($employees as $emp) {
+                                            // ✅ Skip jika $emp bukan array
+                                            if (!is_array($emp)) {
+                                                \Illuminate\Support\Facades\Log::warning('SIPEG Employee not array, skipping:', [
+                                                    'type' => gettype($emp),
+                                                    'value' => $emp
+                                                ]);
+                                                continue;
+                                            }
+
+                                            $nip = $emp['nip'] ?? null;
+
+                                            // ✅ Skip jika NIP kosong
+                                            if (!$nip) {
+                                                \Illuminate\Support\Facades\Log::warning('SIPEG Employee missing NIP, skipping:', $emp);
+                                                continue;
+                                            }
+
+                                            // Cache employee data dengan key: sipeg_employee_{nip}
+                                            \Illuminate\Support\Facades\Cache::put(
+                                                "sipeg_employee_{$nip}",
+                                                $emp,
+                                                now()->addMinutes(10)
+                                            );
+
+                                            $results[$nip] = sprintf(
+                                                '%s - %s (%s)',
+                                                $emp['nama_full'] ?? $emp['nama'] ?? 'Tanpa Nama',
+                                                $nip,
+                                                $emp['jabatan'] ?? 'Tidak ada jabatan'
+                                            );
+                                        }
+
+                                        if (empty($results)) {
+                                            return ['no_result' => '❌ Tidak ada karyawan valid ditemukan'];
+                                        }
+
+                                        return collect($results)->take(50)->toArray();
                                     }
-                                } catch (\Exception $e) {
-                                    \Illuminate\Support\Facades\Log::error('SIPEG Search Error: ' . $e->getMessage());
-                                }
 
-                                return [];
+                                    \Illuminate\Support\Facades\Log::error('SIPEG Search Failed:', [
+                                        'status' => $response->status(),
+                                        'body' => $response->body()
+                                    ]);
+
+                                    return ['error' => '❌ Gagal terhubung ke server SIPEG (Status: ' . $response->status() . ')'];
+                                } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                                    \Illuminate\Support\Facades\Log::error('SIPEG Search Timeout:', [
+                                        'error' => $e->getMessage()
+                                    ]);
+
+                                    return ['timeout' => '⏱️ Koneksi timeout. Silakan coba lagi'];
+                                } catch (\Exception $e) {
+                                    \Illuminate\Support\Facades\Log::error('SIPEG Search Error:', [
+                                        'error' => $e->getMessage(),
+                                        'trace' => $e->getTraceAsString()
+                                    ]);
+
+                                    return ['exception' => '❌ Terjadi kesalahan: ' . $e->getMessage()];
+                                }
                             })
-                            ->reactive()
+                            ->live()
                             ->afterStateUpdated(function ($state, callable $set) {
-                                if (!$state) return;
+                                // ✅ Skip jika pilihan error/timeout/no result
+                                if (!$state || in_array($state, ['no_result', 'error', 'timeout', 'exception'])) {
+                                    return;
+                                }
 
                                 try {
-                                    // Get employee detail by NIP
-                                    $response = \Illuminate\Support\Facades\Http::withHeaders([
-                                        'APIKey' => 'SIPEG',
-                                        'client-id' => config('services.sipeg.client_id'),
-                                        'client-secret' => config('services.sipeg.client_secret'),
-                                    ])
-                                        ->withOptions(['verify' => false])
-                                        ->timeout(10)
-                                        ->get(config('services.sipeg.base_url') . '/sipeg/employee-by-nip', [
-                                            'nip' => $state
-                                        ]);
+                                    \Illuminate\Support\Facades\Log::info('SIPEG Loading Employee:', ['nip' => $state]);
 
-                                    if ($response->successful()) {
-                                        $data = $response->json()['data'] ?? $response->json();
-                                        $employee = is_array($data) && isset($data[0]) ? $data[0] : $data;
+                                    // ✅ Loading notification
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('🔍 Memuat data karyawan...')
+                                        ->body("NIP: {$state}")
+                                        ->info()
+                                        ->send();
 
-                                        // Auto-fill form fields sesuai tabel users
-                                        $set('name', $employee['nama_full'] ?? $employee['nama'] ?? '');
-                                        $set('nip', $employee['nip'] ?? '');
-                                        $set('email', $employee['email'] ?? self::generateEmail($employee));
-                                        $set('jabatan', $employee['jabatan'] ?? '');
+                                    // ✅ PERBAIKAN: Ambil data dari cache (sudah disimpan saat search)
+                                    $employee = \Illuminate\Support\Facades\Cache::get("sipeg_employee_{$state}");
 
-                                        // Set type = internal untuk pegawai dari SIPEG
-                                        $set('type', 'internal');
+                                    if (!$employee) {
+                                        // ✅ Fallback: Jika cache tidak ada, coba fetch dari API
+                                        \Illuminate\Support\Facades\Log::warning('Cache miss, fetching from API...', ['nip' => $state]);
 
-                                        // person_id dari SIPEG
-                                        $set('person_id', $employee['person_id'] ?? $employee['employee_id'] ?? null);
+                                        $response = \Illuminate\Support\Facades\Http::withHeaders([
+                                            'APIKey' => 'SIPEG',
+                                            'client-id' => config('services.sipeg.client_id'),
+                                            'client-secret' => config('services.sipeg.client_secret'),
+                                        ])
+                                            ->withOptions(['verify' => false])
+                                            ->timeout(10)
+                                            ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', [
+                                                'nip' => $state
+                                            ]);
 
-                                        // unit_kerja_id dari kode_org
-                                        $set(
-                                            'unit_kerja_id',
-                                            $employee['kode_org']
-                                                ?? $employee['organization_id']
-                                                ?? $employee['unit_id']
-                                                ?? null
-                                        );
+                                        if ($response->successful()) {
+                                            $data = $response->json()['data'] ?? $response->json();
+                                            $employee = is_array($data) && isset($data[0]) ? $data[0] : $data;
 
-                                        // foto dari SIPEG (URL atau filename)
-                                        $set('foto', $employee['foto'] ?? null);
-
-                                        \Filament\Notifications\Notification::make()
-                                            ->title('Data karyawan berhasil dimuat dari SIPEG')
-                                            ->success()
-                                            ->send();
+                                            if (empty($employee) || !isset($employee['nip'])) {
+                                                throw new \Exception('Data pegawai tidak ditemukan');
+                                            }
+                                        } else {
+                                            throw new \Exception('Gagal mengambil data dari server SIPEG (Status: ' . $response->status() . ')');
+                                        }
                                     }
+
+                                    \Illuminate\Support\Facades\Log::info('SIPEG Employee Data:', $employee);
+
+                                    // ✅ Auto-fill form fields
+                                    $set('name', $employee['nama_full'] ?? $employee['nama'] ?? '');
+                                    $set('nip', $employee['nip'] ?? '');
+                                    $set('nik', $employee['nik'] ?? '');
+                                    $set('email', $employee['email'] ?? self::generateEmail($employee));
+                                    $set('jabatan', $employee['jabatan'] ?? '');
+                                    $set('type', 'internal');
+                                    $set('person_id', $employee['person_id'] ?? $employee['employee_id'] ?? null);
+                                    $set('unit_kerja_id', $employee['kode_org'] ?? $employee['organization_id'] ?? $employee['unit_id'] ?? null);
+
+                                    // ✅ PERBAIKAN: Jangan set foto langsung, karena FileUpload expect array atau null
+                                    // Foto dari SIPEG tidak bisa langsung di-set ke FileUpload component
+                                    // User harus upload manual atau kita simpan ke database saja tanpa tampil di FileUpload
+
+                                    // Opsi 1: Simpan URL foto ke field tersembunyi
+                                    // $set('foto_url_sipeg', $employee['foto'] ?? null);
+
+                                    // Opsi 2: Skip foto dari SIPEG, user upload manual
+                                    // (kosongkan saja, jangan set foto)
+
+                                    // ✅ Clear search field
+                                    $set('sipeg_employee', null);
+
+                                    // ✅ Hapus cache setelah digunakan
+                                    \Illuminate\Support\Facades\Cache::forget("sipeg_employee_{$state}");
+
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('✅ Data karyawan berhasil dimuat')
+                                        ->body("NIP: {$employee['nip']}<br>Nama: " . ($employee['nama_full'] ?? $employee['nama'] ?? ''))
+                                        ->success()
+                                        ->duration(5000)
+                                        ->send();
+                                } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                                    \Filament\Notifications\Notification::make()
+                                        ->title('⏱️ Koneksi Timeout')
+                                        ->body('Server SIPEG tidak merespon. Silakan coba lagi atau isi data manual.')
+                                        ->warning()
+                                        ->persistent()
+                                        ->send();
+
+                                    \Illuminate\Support\Facades\Log::error('SIPEG Detail Timeout:', [
+                                        'nip' => $state,
+                                        'error' => $e->getMessage()
+                                    ]);
                                 } catch (\Exception $e) {
                                     \Filament\Notifications\Notification::make()
-                                        ->title('Gagal mengambil data karyawan')
+                                        ->title('❌ Gagal mengambil data karyawan')
                                         ->body($e->getMessage())
                                         ->danger()
+                                        ->persistent()
                                         ->send();
+
+                                    \Illuminate\Support\Facades\Log::error('SIPEG Detail Error:', [
+                                        'nip' => $state,
+                                        'error' => $e->getMessage(),
+                                        'trace' => $e->getTraceAsString()
+                                    ]);
                                 }
                             })
-                            ->helperText('Ketik minimal 3 huruf untuk mencari karyawan dari SIPEG')
+                            ->helperText('💡 Ketik minimal 3 karakter. Contoh: "andhy" (nama) atau "197905" (NIP)')
                             ->columnSpanFull(),
                     ])
                     ->collapsible()
@@ -205,15 +354,25 @@ class UserResource extends Resource
                             ->maxLength(255)
                             ->placeholder('+62 xxx xxxx xxxx'),
 
+                        Forms\Components\TextInput::make('foto_sipeg')
+                            ->label('Foto dari SIPEG')
+                            ->disabled()
+                            ->dehydrated()
+                            ->helperText('URL foto dari database SIPEG')
+                            ->columnSpanFull()
+                            ->visible(fn($get) => !empty($get('foto_sipeg'))),
+
                         Forms\Components\FileUpload::make('foto')
-                            ->label('Foto Profil')
+                            ->label('Upload Foto Profil Baru (Opsional)')
                             ->image()
                             ->directory('user-photos')
                             ->visibility('public')
                             ->maxSize(2048)
                             ->imageEditor()
                             ->circleCropper()
-                            ->helperText('Upload foto atau akan diambil dari SIPEG (max 2MB)'),
+                            ->helperText('Upload foto baru atau kosongkan untuk gunakan foto dari SIPEG')
+                            ->columnSpanFull(), // ✅ Tambahkan columnSpanFull agar tidak error layout
+
                     ])
                     ->columns(2),
 

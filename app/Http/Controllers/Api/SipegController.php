@@ -103,10 +103,11 @@ class SipegController extends Controller
             $employees = Cache::remember($cacheKey, 300, function () use ($nama) {
                 Log::info('SIPEG Search (cache miss)', ['nama' => $nama]);
 
+                // ✅ Kurangi timeout jadi 10 detik
                 $response = Http::withHeaders($this->headers)
                     ->withOptions(['verify' => false])
-                    ->timeout(30)
-                    ->retry(3, 500)
+                    ->timeout(10) // ✅ Dari 30 jadi 10 detik
+                    ->retry(2, 300) // ✅ Retry 2x dengan delay 300ms
                     ->get($this->baseUrl . '/sipeg/employee-all', [
                         'nama' => $nama
                     ]);
@@ -133,10 +134,17 @@ class SipegController extends Controller
             return response()->json(['data' => $employees], 200);
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             Log::error('SIPEG Search Timeout: ' . $e->getMessage());
-            return response()->json(['data' => []], 200);
+            // ✅ Jangan throw error, return empty array
+            return response()->json([
+                'data' => [],
+                'message' => 'Server SIPEG timeout. Silakan coba lagi atau isi data manual.'
+            ], 200);
         } catch (\Exception $e) {
             Log::error('SIPEG Search Error: ' . $e->getMessage());
-            return response()->json(['data' => []], 200);
+            return response()->json([
+                'data' => [],
+                'message' => 'Terjadi kesalahan. Silakan coba lagi.'
+            ], 200);
         }
     }
 
@@ -157,7 +165,7 @@ class SipegController extends Controller
             $employee = Cache::remember($cacheKey, 21600, function () use ($nip) {
                 Log::info('Fetching employee from SIPEG (cache miss)', ['nip' => $nip]);
 
-                // ✅ Try multiple endpoints
+                // ✅ Try multiple endpoints dengan timeout lebih pendek
                 $endpoints = [
                     ['url' => '/sipeg/employee-by-nip', 'params' => ['nip' => $nip]],
                     ['url' => '/employee-by-nip', 'params' => ['nip' => $nip]],
@@ -168,8 +176,8 @@ class SipegController extends Controller
                     try {
                         $response = Http::withHeaders($this->headers)
                             ->withOptions(['verify' => false])
-                            ->timeout(15)
-                            ->retry(2, 200)
+                            ->timeout(10) // ✅ Dari 15 jadi 10 detik
+                            ->retry(1, 200) // ✅ Retry cuma 1x
                             ->get($this->baseUrl . $config['url'], $config['params']);
 
                         if ($response->successful()) {
@@ -202,7 +210,7 @@ class SipegController extends Controller
                 throw new \Exception('Employee not found in any endpoint');
             });
 
-            // ✅ Return format: {success: true, data: {...}} - SESUAI POSTMAN
+            // ✅ Return format: {success: true, data: {...}}
             return response()->json([
                 'success' => true,
                 'data' => $employee
@@ -214,11 +222,8 @@ class SipegController extends Controller
             ]);
 
             return response()->json([
-                'error' => 'Server SIPEG timeout',
-                'advice' => [
-                    'Silakan isi data pegawai secara manual',
-                    'Atau coba lagi dalam beberapa saat'
-                ]
+                'error' => 'Server SIPEG tidak merespon. Silakan isi data pegawai secara manual.',
+                'data' => null
             ], 504);
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json(['error' => 'NIP is required'], 422);
@@ -229,7 +234,7 @@ class SipegController extends Controller
             ]);
 
             return response()->json([
-                'error' => $e->getMessage(),
+                'error' => 'Data pegawai tidak ditemukan',
                 'data' => null
             ], 404);
         }
