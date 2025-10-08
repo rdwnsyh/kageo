@@ -12,7 +12,7 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     use HasFactory, Notifiable, HasRoles, LogsActivity;
 
@@ -25,13 +25,15 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'nip',
         'nik',
-        'password_changed_at',
-        'force_password_change',
-        'cas_username',
-        'cas_attributes',
-        'last_login_at'
+        'nip',
+        'jabatan',
+        'email_verified_at',
+        'type',
+        'person_id',
+        'unit_kerja_id',
+        'foto',
+        'kontak',
     ];
 
     /**
@@ -42,7 +44,6 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
-        'cas_attributes'
     ];
 
     /**
@@ -55,74 +56,35 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'password_changed_at' => 'datetime',
-            'force_password_change' => 'boolean',
-            'cas_attributes' => 'json',
-            'last_login_at' => 'datetime'
         ];
     }
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'email']);
+            ->logOnly(['name', 'email', 'nip', 'type']);
     }
 
     public function canAccessPanel(Panel $panel): bool
     {
-        //return str_ends_with($this->email, '@yourdomain.com') && $this->hasVerifiedEmail();
-        return $this->email == 'muhammadruslan@ulbi.ac.id';
+        // Adjust this logic based on your requirements
+        return $this->hasAnyRole();
     }
 
     /**
-     * Check if password has expired
+     * Check if user is internal (pegawai ESDM dari SIPEG)
      */
-    public function passwordHasExpired(): bool
+    public function isInternal(): bool
     {
-        $lastChanged = $this->password_changed_at ?? $this->created_at;
-        $monthsSinceChange = Carbon::parse($lastChanged)->diffInMonths(now());
-
-        return $monthsSinceChange >= 3 || $this->force_password_change;
+        return $this->type === 'internal';
     }
 
     /**
-     * Update password and reset expiration
+     * Check if user is external
      */
-    public function updatePassword(string $password): void
+    public function isExternal(): bool
     {
-        $this->update([
-            'password' => bcrypt($password),
-            'password_changed_at' => now(),
-            'force_password_change' => false,
-        ]);
-    }
-
-    /**
-     * Calculate days until password expires
-     */
-    public function daysUntilPasswordExpires(): int
-    {
-        $lastChanged = $this->password_changed_at ?? $this->created_at;
-        $expiresAt = Carbon::parse($lastChanged)->addMonths(config('auth.password_expiration.months'));
-        return now()->diffInDays($expiresAt, false);
-    }
-
-    /**
-     * Check if user is authenticated via CAS
-     */
-    public function isCasUser(): bool
-    {
-        return !empty($this->cas_username);
-    }
-
-    /**
-     * Update last login timestamp
-     */
-    public function updateLastLogin(): void
-    {
-        $this->update([
-            'last_login_at' => now()
-        ]);
+        return $this->type === 'eksternal';
     }
 
     /**
@@ -142,21 +104,20 @@ class User extends Authenticatable
     }
 
     /**
-     * Get attribute from CAS data
+     * Get foto URL
      */
-    public function getCasAttribute(string $key, $default = null)
+    public function getFotoUrlAttribute(): ?string
     {
-        $attributes = json_decode($this->cas_attributes, true);
-        return $attributes[$key] ?? $default;
-    }
+        if (!$this->foto) {
+            return null;
+        }
 
-    /**
-     * Force password change for next login
-     */
-    public function forcePasswordChange(): void
-    {
-        $this->update([
-            'force_password_change' => true
-        ]);
+        // Jika foto adalah URL lengkap
+        if (filter_var($this->foto, FILTER_VALIDATE_URL)) {
+            return $this->foto;
+        }
+
+        // Jika foto adalah path relatif
+        return asset('storage/' . $this->foto);
     }
 }

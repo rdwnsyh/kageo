@@ -6,11 +6,17 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 class SipegController extends Controller
 {
     private $headers;
     private $baseUrl;
+    private $username;
+    private $password;
+    private $id;
+    private $secret;
+    private $host;
 
     public function __construct()
     {
@@ -23,7 +29,6 @@ class SipegController extends Controller
         $this->secret = $s['client_secret'] ?? env('SIPEG_API_SECRET', env('SIPEG_SECRET', null));
         $this->host = rtrim($s['base_url'] ?? env('SIPEG_API_HOST', env('SIPEG_HOST', '')), '/');
 
-        // keep backward-compatible properties used elsewhere in the controller
         $this->headers = [
             'APIKey' => 'SIPEG',
             'client-id' => $this->id,
@@ -33,12 +38,14 @@ class SipegController extends Controller
     }
 
     /**
-     * Get Organization Data
+     * Get Organization Data with optional filtering by kode_org prefix
      */
     public function getOrganizations(Request $request)
     {
         try {
             $response = Http::withHeaders($this->headers)
+                ->withOptions(['verify' => false])
+                ->timeout(15)
                 ->get($this->baseUrl . '/sipeg/hris-orgs', [
                     'max_length' => $request->max_length,
                     'kode_org' => $request->kode_org,
@@ -49,7 +56,28 @@ class SipegController extends Controller
                 throw new \Exception('Gagal mengambil data organisasi');
             }
 
-            return response()->json($response->json()['data'] ?? $response->json(), 200);
+            $data = $response->json()['data'] ?? $response->json();
+
+            $filterKodeOrg = $request->query('filter_kode_org');
+
+            if ($filterKodeOrg) {
+                $prefixes = explode(',', $filterKodeOrg);
+                $data = collect($data)->filter(function ($item) use ($prefixes) {
+                    foreach ($prefixes as $prefix) {
+                        if (isset($item['kode_org']) && str_starts_with($item['kode_org'], trim($prefix))) {
+                            return true;
+                        }
+                    }
+                    return false;
+                })->values()->toArray();
+            }
+
+            Log::info('SIPEG getOrganizations success', [
+                'filter' => $filterKodeOrg,
+                'total_results' => count($data)
+            ]);
+
+            return response()->json($data, 200);
         } catch (\Exception $e) {
             Log::error('SIPEG Organization Error: ' . $e->getMessage());
             return response()->json(['error' => $e->getMessage()], 500);
@@ -57,58 +85,158 @@ class SipegController extends Controller
     }
 
     /**
-     * Search Employee by Name
+     * ✅ Search Employee by Name
+     * Route: GET /api/sipeg/get_name_employee?nama=xxx
+     * Used by: UserResource direct API call
      */
     public function searchEmployees(Request $request)
     {
         try {
-            $response = Http::withHeaders($this->headers)
-                ->get($this->baseUrl . '/sipeg/employee-all', [
-                    'nama' => $request->nama
-                ]);
+            $nama = $request->nama;
 
-            if (!$response->successful()) {
-                throw new \Exception('Gagal mencari pegawai');
+            if (strlen($nama) < 3) {
+                return response()->json(['data' => []], 200);
             }
 
-            $formattedData = collect($response->json()['data'] ?? [])->map(function ($item) {
-                return [
-                    'id' => $item['person_id'] ?? null,
-                    'text' => $item['nama_full'] ?? null,
-                    'nip' => $item['nip'] ?? null,
-                    'email' => $item['email'] ?? null,
-                    'jabatan' => $item['jabatan'] ?? null
-                ];
+            $cacheKey = "sipeg_search_" . md5($nama);
+
+            $employees = Cache::remember($cacheKey, 300, function () use ($nama) {
+                Log::info('SIPEG Search (cache miss)', ['nama' => $nama]);
+
+                // ✅ Kurangi timeout jadi 10 detik
+                $response = Http::withHeaders($this->headers)
+                    ->withOptions(['verify' => false])
+                    ->timeout(10) // ✅ Dari 30 jadi 10 detik
+                    ->retry(2, 300) // ✅ Retry 2x dengan delay 300ms
+                    ->get($this->baseUrl . '/sipeg/employee-all', [
+                        'nama' => $nama
+                    ]);
+
+                if (!$response->successful()) {
+                    Log::error('SIPEG Search Failed', [
+                        'status' => $response->status(),
+                        'body' => $response->body()
+                    ]);
+                    return [];
+                }
+
+                $data = $response->json()['data'] ?? $response->json();
+
+                Log::info('SIPEG Search Success', [
+                    'nama' => $nama,
+                    'total_results' => count($data)
+                ]);
+
+                return $data;
             });
 
-            return response()->json($formattedData->values(), 200);
+            // ✅ Return format yang kompatibel dengan UserResource
+            return response()->json(['data' => $employees], 200);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            Log::error('SIPEG Search Timeout: ' . $e->getMessage());
+            // ✅ Jangan throw error, return empty array
+            return response()->json([
+                'data' => [],
+                'message' => 'Server SIPEG timeout. Silakan coba lagi atau isi data manual.'
+            ], 200);
         } catch (\Exception $e) {
             Log::error('SIPEG Search Error: ' . $e->getMessage());
-            return response()->json(['error' => $e->getMessage()], 500);
+            return response()->json([
+                'data' => [],
+                'message' => 'Terjadi kesalahan. Silakan coba lagi.'
+            ], 200);
         }
     }
 
     /**
-     * Get Employee by NIP (request param or route param)
+     * ✅ Get Employee by NIP
+     * Route: GET /api/sipeg/get_employee_by_nip?nip=xxx
+     * Used by: UserResource afterStateUpdated
      */
     public function getEmployeeByNip(Request $request)
     {
         try {
             $request->validate(['nip' => 'required']);
+            $nip = $request->nip;
 
-            $response = Http::withHeaders($this->headers)
-                ->get($this->baseUrl . '/sipeg/employee-by-nip', [
-                    'nip' => $request->nip
-                ]);
+            // ✅ Cache data pegawai selama 6 jam
+            $cacheKey = "sipeg_employee_nip_{$nip}";
 
-            if (!$response->successful()) {
-                throw new \Exception('Data pegawai tidak ditemukan');
-            }
+            $employee = Cache::remember($cacheKey, 21600, function () use ($nip) {
+                Log::info('Fetching employee from SIPEG (cache miss)', ['nip' => $nip]);
 
-            return response()->json($response->json()['data'] ?? $response->json(), 200);
+                // ✅ Try multiple endpoints dengan timeout lebih pendek
+                $endpoints = [
+                    ['url' => '/sipeg/employee-by-nip', 'params' => ['nip' => $nip]],
+                    ['url' => '/employee-by-nip', 'params' => ['nip' => $nip]],
+                    ['url' => '/sipeg/employee-all', 'params' => ['nip' => $nip]],
+                ];
+
+                foreach ($endpoints as $config) {
+                    try {
+                        $response = Http::withHeaders($this->headers)
+                            ->withOptions(['verify' => false])
+                            ->timeout(10) // ✅ Dari 15 jadi 10 detik
+                            ->retry(1, 200) // ✅ Retry cuma 1x
+                            ->get($this->baseUrl . $config['url'], $config['params']);
+
+                        if ($response->successful()) {
+                            $data = $response->json()['data'] ?? $response->json();
+
+                            // Jika response adalah array, ambil yang pertama
+                            if (is_array($data) && isset($data[0])) {
+                                $data = $data[0];
+                            }
+
+                            // Validate response has required fields
+                            if (isset($data['nip']) || isset($data['nama']) || isset($data['nama_full'])) {
+                                Log::info('Success with endpoint', [
+                                    'endpoint' => $config['url'],
+                                    'nip' => $nip
+                                ]);
+
+                                return $data;
+                            }
+                        }
+                    } catch (\Exception $e) {
+                        Log::debug('Endpoint failed', [
+                            'endpoint' => $config['url'],
+                            'error' => $e->getMessage()
+                        ]);
+                        continue;
+                    }
+                }
+
+                throw new \Exception('Employee not found in any endpoint');
+            });
+
+            // ✅ Return format: {success: true, data: {...}}
+            return response()->json([
+                'success' => true,
+                'data' => $employee
+            ], 200);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            Log::error('SIPEG Connection Timeout', [
+                'nip' => $request->nip ?? null,
+                'error' => $e->getMessage()
+            ]);
+
+            return response()->json([
+                'error' => 'Server SIPEG tidak merespon. Silakan isi data pegawai secara manual.',
+                'data' => null
+            ], 504);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['error' => 'NIP is required'], 422);
         } catch (\Exception $e) {
-            Log::error('SIPEG Employee Error: ' . $e->getMessage());
-            return response()->json(['error' => $e->getMessage()], 500);
+            Log::error('SIPEG getEmployeeByNip Error', [
+                'nip' => $request->nip ?? null,
+                'error' => $e->getMessage()
+            ]);
+
+            return response()->json([
+                'error' => 'Data pegawai tidak ditemukan',
+                'data' => null
+            ], 404);
         }
     }
 
@@ -119,17 +247,39 @@ class SipegController extends Controller
     {
         try {
             $request->validate(['person_id' => 'required']);
+            $personId = $request->person_id;
 
-            $response = Http::withHeaders($this->headers)
-                ->get($this->baseUrl . '/sipeg/employee-person', [
-                    'person_id' => $request->person_id
-                ]);
+            $cacheKey = "sipeg_person_{$personId}";
 
-            if (!$response->successful()) {
-                throw new \Exception('Data pegawai tidak ditemukan');
-            }
+            $employee = Cache::remember($cacheKey, 21600, function () use ($personId) {
+                Log::info('Fetching employee by person_id (cache miss)', ['person_id' => $personId]);
 
-            return response()->json($response->json()['data'] ?? $response->json(), 200);
+                $response = Http::withHeaders($this->headers)
+                    ->withOptions(['verify' => false])
+                    ->timeout(15)
+                    ->retry(2, 200)
+                    ->get($this->baseUrl . '/sipeg/employee-person', [
+                        'person_id' => $personId
+                    ]);
+
+                if (!$response->successful()) {
+                    throw new \Exception('Data pegawai tidak ditemukan. Status: ' . $response->status());
+                }
+
+                return $response->json()['data'] ?? $response->json();
+            });
+
+            return response()->json($employee, 200);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            Log::error('SIPEG Connection Timeout', [
+                'person_id' => $request->person_id ?? null,
+                'error' => $e->getMessage()
+            ]);
+
+            return response()->json([
+                'error' => 'Server SIPEG timeout',
+                'advice' => 'Silakan isi data manual'
+            ], 504);
         } catch (\Exception $e) {
             Log::error('SIPEG Person Error: ' . $e->getMessage());
             return response()->json(['error' => $e->getMessage()], 500);
@@ -145,6 +295,8 @@ class SipegController extends Controller
             $request->validate(['kode_org' => 'required']);
 
             $response = Http::withHeaders($this->headers)
+                ->withOptions(['verify' => false])
+                ->timeout(10)
                 ->get($this->baseUrl . '/hris/orgs/' . $request->kode_org);
 
             if (!$response->successful()) {
@@ -159,211 +311,131 @@ class SipegController extends Controller
     }
 
     /**
-     * Route: GET /api/pegawai/{nip}
-     * Ambil data pegawai dari SIPEG dan simpan di session lalu kembalikan JSON
+     * ✅ Get Employees by Organization Code
+     * Route: GET /api/sipeg/get_employees_by_org?kode_org=07.01.05
      */
-    public function getPegawaiByNip($nip)
+    public function getEmployeesByOrganization(Request $request)
     {
-        $candidates = [
-            "{$this->baseUrl}/employee/detail",
-            "{$this->baseUrl}/employee-by-nip",
-            "{$this->baseUrl}/sipeg/employee-by-nip",
-            "{$this->baseUrl}/sipeg/employee/detail",
-            "{$this->baseUrl}/api/employee/detail",
-            "{$this->baseUrl}/api/v1/employee/detail",
-            "{$this->baseUrl}/v1/employee/detail",
-            "{$this->baseUrl}/v1/sipeg/employee/detail",
-            "{$this->baseUrl}/employee/getByNip",
-        ];
+        try {
+            $kodeOrg = $request->query('kode_org');
 
-        // variasi nama header / query yang mungkin diperlukan oleh SIPEG
-        $headerVariants = [
-            // current
-            [
-                'APIKey' => 'SIPEG',
-                'client-id' => config('services.sipeg.client_id'),
-                'client-secret' => config('services.sipeg.client_secret'),
-            ],
-            // snake_case header names
-            [
-                'APIKey' => 'SIPEG',
-                'client_id' => config('services.sipeg.client_id'),
-                'client_secret' => config('services.sipeg.client_secret'),
-            ],
-            // x-api-key common header
-            [
-                'x-api-key' => 'SIPEG',
-                'client_id' => config('services.sipeg.client_id'),
-                'client_secret' => config('services.sipeg.client_secret'),
-            ],
-        ];
+            if (!$kodeOrg) {
+                return response()->json(['error' => 'kode_org parameter required'], 422);
+            }
 
-        // beberapa varian query (nip saja, atau nip + credentials)
-        $queryVariants = [
-            ['nip' => $nip],
-            [
-                'nip' => $nip,
-                'client_id' => config('services.sipeg.client_id'),
-                'client_secret' => config('services.sipeg.client_secret'),
-            ],
-        ];
+            // ✅ Cache selama 30 menit
+            $cacheKey = "sipeg_org_employees_{$kodeOrg}";
 
-        $tried = [];
-        $last = ['endpoint' => null, 'headers' => null, 'query' => null, 'status' => null, 'body' => null];
+            $employees = Cache::remember($cacheKey, 1800, function () use ($kodeOrg) {
+                Log::info('Fetching employees by org (cache miss)', ['kode_org' => $kodeOrg]);
 
-        foreach ($candidates as $endpoint) {
-            foreach ($headerVariants as $hdrs) {
-                foreach ($queryVariants as $query) {
-                    Log::debug('SIPEG try', ['endpoint' => $endpoint, 'headers' => $hdrs, 'query' => $query]);
+                // Try direct endpoints first
+                $directEndpoints = [
+                    '/sipeg/employees-by-org',
+                    '/sipeg/employee-by-org',
+                ];
+
+                foreach ($directEndpoints as $endpoint) {
                     try {
-                        $incoming = $request->only(['APIKey', 'client-id', 'client-secret']);
-                        $hdrs = array_filter([
-                            'APIKey' => $incoming['APIKey'] ?? $this->headers['APIKey'],
-                            'client-id' => $incoming['client-id'] ?? $this->headers['client-id'],
-                            'client-secret' => $incoming['client-secret'] ?? $this->headers['client-secret'],
-                        ]);
-                        $response = Http::withHeaders($hdrs)->get($endpoint, $query);
-
-                        $status = $response->status();
-                        $body = $response->body();
-
-                        Log::debug('SIPEG resp', ['endpoint' => $endpoint, 'status' => $status, 'body' => $body]);
-
-                        $tried[] = [
-                            'endpoint' => $endpoint,
-                            'headers' => $hdrs,
-                            'query' => $query,
-                            'status' => $status,
-                            'body' => $body,
-                        ];
-
-                        $last = end($tried);
+                        $response = Http::timeout(15)
+                            ->withHeaders($this->headers)
+                            ->withOptions(['verify' => false])
+                            ->get($this->baseUrl . $endpoint, ['kode_org' => $kodeOrg]);
 
                         if ($response->successful()) {
-                            $data = $response->json();
-                            session(['sipeg_data' => $data]);
-                            return response()->json($data, 200);
+                            $data = $response->json()['data'] ?? $response->json();
+
+                            if (is_array($data) && !empty($data)) {
+                                Log::info("Success with endpoint: {$endpoint}", [
+                                    'total' => count($data)
+                                ]);
+                                return $data;
+                            }
                         }
                     } catch (\Exception $e) {
-                        Log::warning('SIPEG request failed', [
-                            'endpoint' => $endpoint,
-                            'error' => $e->getMessage()
-                        ]);
-                        $tried[] = [
-                            'endpoint' => $endpoint,
-                            'headers' => $hdrs,
-                            'query' => $query,
-                            'status' => 'exception',
-                            'body' => $e->getMessage(),
-                        ];
-                        $last = end($tried);
+                        continue;
                     }
                 }
-            }
-        }
 
-        // kembalikan diagnostic lengkap agar mudah dikirim ke tim SIPEG
-        return response()->json([
-            'error' => 'SIPEG API Error: semua endpoint kandidat mengembalikan Not Found atau gagal.',
-            'base_url' => $this->baseUrl,
-            'last_attempt' => $last,
-            'tried_count' => count($tried),
-            'tried_examples' => array_slice($tried, -5),
-            'advice' => 'Periksa dokumentasi SIPEG: path endpoint, header name (x-api-key?) atau apakah sandbox perlu IP whitelist / aktivasi client.'
-        ], 404);
-    }
+                // Fallback: Get ALL employees then filter
+                Log::info('Using fallback: get all employees then filter');
 
-    /**
-     * Route: GET /api/pegawai/session/data
-     * Kembalikan data SIPEG yang tersimpan di session
-     */
-    public function getPegawaiFromSession()
-    {
-        $data = session('sipeg_data');
+                $response = Http::timeout(30)
+                    ->withHeaders($this->headers)
+                    ->withOptions(['verify' => false])
+                    ->get($this->baseUrl . '/sipeg/employee-all', ['limit' => 10000]);
 
-        if (!$data) {
+                if (!$response->successful()) {
+                    throw new \Exception('Failed to get employees');
+                }
+
+                $allEmployees = $response->json()['data'] ?? [];
+
+                // Filter by kode_org
+                $filtered = collect($allEmployees)->filter(function ($emp) use ($kodeOrg) {
+                    $empKodeOrg = $emp['kode_org'] ?? '';
+                    return $empKodeOrg === $kodeOrg || str_starts_with($empKodeOrg, $kodeOrg . '.');
+                })->values()->toArray();
+
+                Log::info('Fallback filter result', [
+                    'total_all' => count($allEmployees),
+                    'total_filtered' => count($filtered)
+                ]);
+
+                return $filtered;
+            });
+
+            // ✅ Format sesuai UserResource expectations
+            $formattedData = collect($employees)->map(function ($item) {
+                return [
+                    'text' => $item['nama_full'] ?? $item['nama'] ?? '',
+                    'nip' => $item['nip'] ?? '',
+                    'email' => $item['email'] ?? $this->generateEmail($item),
+                    'jabatan' => $item['jabatan'] ?? '',
+                    'person_id' => $item['person_id'] ?? $item['employee_id'] ?? null,
+                    'unit_kerja_id' => $item['kode_org'] ?? null,
+                    'foto' => $item['foto'] ?? null,
+                ];
+            })->values();
+
             return response()->json([
-                'success' => false,
-                'message' => 'Data pegawai tidak ditemukan dalam session'
-            ], 404);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $data
-        ], 200);
-    }
-
-    public function getEmployee(Request $request, $nip = null)
-    {
-        try {
-            // ambil nip dari route, query param, atau user session
-            $nip = $nip ?? $request->input('nip') ?? $request->route('nip') ?? optional(auth()->user())->nip;
-
-            if (! $nip) {
-                return response()->json(['error' => 'NIP required'], 422);
-            }
-
-            $response = Http::withHeaders($this->headers)
-                ->get($this->host . '/sipeg/employee-by-nip', ['nip' => $nip]);
-
-            Log::debug('SIPEG REQUEST', ['url' => $this->host . '/sipeg/employee-by-nip', 'nip' => $nip, 'headers' => $this->headers]);
-            Log::debug('SIPEG RESPONSE', ['status' => $response->status(), 'body' => $response->body()]);
-
-            if (! $response->successful()) {
-                return response()->json([
-                    'error' => 'Upstream error',
-                    'status' => $response->status(),
-                    'body' => $response->body()
-                ], $response->status());
-            }
-
-            $json = $response->json();
-            return response()->json($json['data'] ?? $json, 200);
+                'success' => true,
+                'data' => $formattedData,
+                'meta' => [
+                    'kode_org' => $kodeOrg,
+                    'total' => $formattedData->count()
+                ]
+            ], 200);
         } catch (\Exception $e) {
-            Log::error('SIPEG getEmployee Error: ' . $e->getMessage());
-            return response()->json(['error' => 'Unexpected HTTP Code ' . $e->getMessage()], 500);
+            Log::error('SIPEG getEmployeesByOrganization Error: ' . $e->getMessage());
+            return response()->json([
+                'error' => $e->getMessage(),
+                'data' => []
+            ], 500);
         }
     }
 
     /**
-     * Panggil endpoint SIPEG /sso-info?nip=
-     * sesuai panduan "Get Info SSO by NIP"
+     * Helper: Generate email from employee name
      */
-    public function getSsoInfo(Request $request, $nip)
+    private function generateEmail($employee)
     {
-        try {
-            if (! $nip) {
-                return response()->json(['error' => 'NIP required'], 422);
-            }
+        $nama = $employee['nama'] ?? $employee['nama_full'] ?? '';
 
-            $headers = [
-                'client-id' => config('services.sipeg.client_id'),
-                'client-secret' => config('services.sipeg.client_secret'),
-                'APIKey' => config('services.sipeg.api_key', 'SIPEG'),
-            ];
-
-            $url = rtrim(config('services.sipeg.base_url'), '/') . '/sso-info';
-
-            Log::debug('SIPEG SSO-INFO Request', ['url' => $url, 'nip' => $nip, 'headers' => $headers]);
-
-            $response = Http::withHeaders($headers)->get($url, ['nip' => $nip]);
-
-            Log::debug('SIPEG SSO-INFO Response', ['status' => $response->status(), 'body' => $response->body()]);
-
-            if (! $response->successful()) {
-                return response()->json([
-                    'error' => 'Upstream error',
-                    'status' => $response->status(),
-                    'body' => $response->body()
-                ], $response->status());
-            }
-
-            $json = $response->json();
-            return response()->json($json['data'] ?? $json, 200);
-        } catch (\Exception $e) {
-            Log::error('SIPEG getSsoInfo Error: ' . $e->getMessage());
-            return response()->json(['error' => $e->getMessage()], 500);
+        if (empty($nama)) {
+            return '';
         }
+
+        $nameParts = explode(' ', trim($nama));
+        $nameParts = array_filter($nameParts, function ($part) {
+            return !preg_match('/^(S\.|M\.|Dr\.|Ir\.|Prof\.|Ph\.D)/i', $part) && !empty(trim($part, '.,'));
+        });
+
+        $nameParts = array_slice(array_values($nameParts), 0, 2);
+
+        $emailName = strtolower(implode('.', $nameParts));
+        $emailName = preg_replace('/[^a-z.]/', '', $emailName);
+
+        return $emailName ? "{$emailName}@esdm.go.id" : '';
     }
 }

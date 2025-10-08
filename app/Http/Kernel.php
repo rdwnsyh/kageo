@@ -35,7 +35,7 @@ class Kernel extends HttpKernel
       \App\Http\Middleware\VerifyCsrfToken::class,
       \Illuminate\Routing\Middleware\SubstituteBindings::class,
       \App\Http\Middleware\CheckPasswordExpiration::class, // Tambahkan middleware kita di sini
-      \App\Http\Middleware\HandleSipegSession::class, // Add this line
+      // \App\Http\Middleware\HandleSipegSession::class, // Opsional
     ],
 
     'api' => [
@@ -62,6 +62,6 @@ class Kernel extends HttpKernel
     'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
     'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
     'cas' => \App\Http\Middleware\CasAuthenticate::class,
-    'sipeg.session' => \App\Http\Middleware\HandleSipegSession::class,
+    // 'guest' => \Illuminate\Auth\Middleware\RedirectIfAuthenticated::class, // Jika ada, pastikan tidak bertabrakan
   ];
 }
