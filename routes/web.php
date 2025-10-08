@@ -23,6 +23,7 @@ use App\Livewire\Auth\SSOLoginPage;
 use App\Http\Controllers\Auth\CASController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Auth\SSOController;
 
 // Public Routes - Dapat diakses tanpa login
 Route::get('/', HomePage::class)->name('home');
@@ -40,13 +41,11 @@ Route::middleware('guest')->group(function () { // Jika menggunakan 'guest', pas
 });
 
 // SSO Route (PISAHKAN dari guest middleware)
-Route::get('/login/sso', [LoginPage::class, 'sso'])
-    ->middleware('cas')
-    ->name('login.sso');
+Route::get('/login/sso', [SSOController::class, 'login'])->name('login.sso');
 
 // SSO Logout (accessible for all)
-Route::get('/logout/sso', [LoginPage::class, 'logoutSso'])->name('logout.sso');
-Route::post('/logout/sso', [LoginPage::class, 'logoutSso'])->name('logout.sso.post');
+Route::get('/logout/sso', [SSOController::class, 'logout'])->name('logout.sso');
+Route::post('/logout/sso', [SSOController::class, 'logout'])->name('logout.sso.post');
 
 // Protected Routes - Memerlukan authentication
 Route::middleware(['auth'])->group(function () {
