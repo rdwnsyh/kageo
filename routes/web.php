@@ -22,6 +22,7 @@ use App\Livewire\Auth\PasswordExpirationPage;
 use App\Livewire\Auth\SSOLoginPage;
 use App\Http\Controllers\Auth\CASController;
 use App\Http\Controllers\Auth\LoginController;
+use Illuminate\Http\Request;
 
 // Public Routes - Dapat diakses tanpa login
 Route::get('/', HomePage::class)->name('home');
@@ -30,30 +31,25 @@ Route::get('/koleksi', KoleksiPage::class);
 Route::get('/koleksi/{id}', KoleksiDetailPage::class);
 Route::get('/search', SearchPage::class);
 
-// SSO Routes - Menggunakan CAS
-Route::controller(CASController::class)->group(function () {
-    Route::get('/login', 'authenticate')->name('login');  // Login utama langsung ke CAS
-    Route::get('/cas/callback', 'callback')->name('cas.callback');
-    Route::get('/logout', 'logout')->name('logout');
-});
-
-// Guest Routes - Hanya untuk user yang belum login
-Route::middleware('guest')->group(function () {
+// Guest Routes
+Route::middleware('guest')->group(function () { // Jika menggunakan 'guest', pastikan tidak bertabrakan
     Route::get('/register', RegisterPage::class)->name('register');
     Route::get('/forgot', ForgotPasswordPage::class)->name('password.request');
     Route::get('/reset/{token}', ResetPasswordPage::class)->name('password.reset');
-    Route::get('login', LoginPage::class)->name('login');
-    Route::get('login/sso', [LoginController::class, 'sso'])
-        ->middleware('cas')
-        ->name('login.sso');
+    Route::get('/login', LoginPage::class)->name('login');
 });
 
-// Authentication Routes
-Route::get('logout/sso', [LoginController::class, 'logoutSso'])
-    ->name('logout.sso');
+// SSO Route (PISAHKAN dari guest middleware)
+Route::get('/login/sso', [LoginPage::class, 'sso'])
+    ->middleware('cas')
+    ->name('login.sso');
+
+// SSO Logout (accessible for all)
+Route::get('/logout/sso', [LoginPage::class, 'logoutSso'])->name('logout.sso');
+Route::post('/logout/sso', [LoginPage::class, 'logoutSso'])->name('logout.sso.post');
 
 // Protected Routes - Memerlukan authentication
-Route::middleware(['cas.auth'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', CheckoutPage::class)->name('checkout');
     Route::get('/my-loans', MyLoanPage::class)->name('my-loans');
     Route::get('/my-loans/{loan_id}', LoanDetailPage::class)->name('my-loans.show');
