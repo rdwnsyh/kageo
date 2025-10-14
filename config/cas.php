@@ -39,11 +39,11 @@ return [
     |--------------------------------------------------------------------------
     | Authentication endpoints and redirects
     */
-    'cas_login_url' => env('CAS_LOGIN_URL', 'https://auth.esdm.go.id/cas/login'),
+    'cas_login_url' => env('CAS_LOGIN_URL', ''),
     'cas_logout_url' => env('CAS_LOGOUT_URL', 'https://auth.esdm.go.id/cas/logout'),
-    'cas_redirect_path' => env('CAS_REDIRECT_PATH', '/admin'),
+    'cas_redirect_path' => env('CAS_REDIRECT_PATH', ''),
     'cas_logout_redirect' => env('CAS_LOGOUT_REDIRECT', env('APP_URL')),
-    'cas_client_service' => env('CAS_CLIENT_SERVICE', env('APP_URL') . '/login/sso'),
+    // 'cas_client_service' => env('CAS_CLIENT_SERVICE', ''),
 
     /*
     |--------------------------------------------------------------------------
