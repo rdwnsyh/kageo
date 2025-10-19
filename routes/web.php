@@ -42,8 +42,7 @@ Route::middleware('guest')->group(function () { // Jika menggunakan 'guest', pas
 
 // SSO Route (PISAHKAN dari guest middleware)
 Route::get('/login/sso', [SSOController::class, 'login'])->name('login.sso');
-
-// SSO Logout (accessible for all)
+Route::get('/login/sso/callback', [SSOController::class, 'login'])->name('login.sso.callback');
 Route::get('/logout/sso', [SSOController::class, 'logout'])->name('logout.sso');
 Route::post('/logout/sso', [SSOController::class, 'logout'])->name('logout.sso.post');
 
