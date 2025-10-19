@@ -13,13 +13,17 @@ use App\Models\User;
 class SSOController extends Controller
 {
     /**
-     * ✅ SSO Login - Entry Point
+     * ✅ SSO Login - Single Route (tanpa /callback)
      * Route: GET /login/sso
+     * 
+     * Flow:
+     * 1. No ticket → Redirect ke CAS
+     * 2. Ada ticket → Validate & Login
      */
     public function login(Request $request)
     {
         try {
-            // ✅ STEP 1: Check if ticket exists (callback dari CAS)
+            // ✅ Check if ticket exists (callback dari CAS)
             $ticket = $request->input('ticket');
 
             if ($ticket) {
@@ -28,11 +32,14 @@ class SSOController extends Controller
                     'full_url' => $request->fullUrl()
                 ]);
 
-                // ✅ STEP 2: Validate Ticket
+                // ✅ Handle callback: Validate ticket & login
                 return $this->handleCallback($ticket);
             }
 
-            // ✅ STEP 3: No ticket = Redirect to CAS Login
+            // ✅ No ticket = Initial request
+            // Redirect ke CAS Login
+            Log::info('Initiating SSO Login - Redirecting to CAS');
+
             return $this->redirectToCASLogin();
         } catch (\Exception $e) {
             Log::error('SSO Login Error', [
@@ -54,8 +61,8 @@ class SSOController extends Controller
         $casPort = config('cas.cas_port', 443);
         $casUri = config('cas.cas_uri', '/cas');
 
-        // ✅ Service URL - URL callback aplikasi (harus absolute URL)
-        $serviceUrl = route('login.sso.callback');
+        // ✅ Service URL = route yang sama (/login/sso)
+        $serviceUrl = route('login.sso');
 
         // Build CAS Login URL
         $casLoginUrl = sprintf(
@@ -66,7 +73,7 @@ class SSOController extends Controller
             urlencode($serviceUrl)
         );
 
-        Log::info('Redirecting to CAS Login', [
+        Log::info('CAS Login URL', [
             'service_url' => $serviceUrl,
             'cas_login_url' => $casLoginUrl
         ]);
@@ -99,10 +106,10 @@ class SSOController extends Controller
         ]);
 
         // ✅ Check User in Database
-        $user = $this->findOrCreateUser($validationResult);
+        $user = $this->findUserInDatabase($validationResult);
 
         if (!$user) {
-            Log::warning('User Not Found', [
+            Log::warning('User Not Found in Database', [
                 'nip' => $validationResult['nip'] ?? null,
                 'email' => $validationResult['email'] ?? null
             ]);
@@ -153,8 +160,8 @@ class SSOController extends Controller
             $casUri = config('cas.cas_uri', '/cas');
             $casVersion = config('cas.cas_version', '3.0');
 
-            // Service URL untuk validasi (harus sama dengan yang dikirim saat login)
-            $serviceUrl = route('login.sso.callback');
+            // ✅ Service URL untuk validasi (harus sama dengan yang dikirim saat login)
+            $serviceUrl = route('login.sso');
 
             // Pilih validation endpoint berdasarkan CAS version
             $validationEndpoint = match ($casVersion) {
@@ -310,9 +317,9 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ Find User in Database (TIDAK AUTO-CREATE)
+     * ✅ Find User in Database (NO AUTO-CREATE)
      */
-    protected function findOrCreateUser($validationResult)
+    protected function findUserInDatabase($validationResult)
     {
         $nip = $validationResult['nip'] ?? null;
 
@@ -331,7 +338,7 @@ class SSOController extends Controller
                 'name' => $user->name
             ]);
         } else {
-            Log::warning('User Not Found in Database - Auto-create DISABLED', [
+            Log::warning('User Not Found - Auto-create DISABLED', [
                 'nip' => $nip,
                 'email' => $validationResult['email'] ?? null,
                 'nama' => $validationResult['nama'] ?? null
