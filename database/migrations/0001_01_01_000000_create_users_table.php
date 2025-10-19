@@ -24,7 +24,6 @@ return new class extends Migration
             $table->unsignedBigInteger('person_id')->nullable()->comment('ID dari SIPEG');
             $table->string('unit_kerja_id', 50)->nullable();
             $table->string('foto')->nullable();
-            $table->string('kontak')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

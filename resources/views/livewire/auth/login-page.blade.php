@@ -13,14 +13,60 @@
                         </p>
                     </div>
 
-                    <!-- Form -->
-                    <form wire:submit.prevent='save'>
-                        @if (session('error'))
-                        <div class="mt-2 bg-red-500 mb-4 text-sm text-white rounded-lg p-4" role="alert" tabindex="-1" aria-labelledby="hs-solid-color-danger-label">
-                            {{ session('error') }}
+                    {{-- ✅ Pending SSO User Alert --}}
+                    @if(session('pending_sso_user'))
+                    <div class="mt-4 bg-yellow-50 border-l-4 border-yellow-400 p-4">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-yellow-800">
+                                    Akun Belum Terdaftar
+                                </h3>
+                                <div class="mt-2 text-sm text-yellow-700">
+                                    <p>
+                                        Akun dengan NIP <strong>{{ session('pending_sso_user.nip') }}</strong>
+                                        belum terdaftar di sistem.
+                                    </p>
+                                    @if(session('pending_sso_user.nama'))
+                                    <p class="mt-2 text-xs">
+                                        Nama: <strong>{{ session('pending_sso_user.nama') }}</strong><br>
+                                        Email: <strong>{{ session('pending_sso_user.email') }}</strong>
+                                    </p>
+                                    @endif
+                                    <p class="mt-2">
+                                        Silakan hubungi Administrator untuk mendaftarkan akun Anda.
+                                    </p>
+                                </div>
+                            </div>
                         </div>
-                        @endif
+                    </div>
+                    @endif
 
+                    {{-- ✅ Flash Messages --}}
+                    @if (session('error'))
+                    <div class="mt-4 bg-red-500 text-sm text-white rounded-lg p-4" role="alert">
+                        {{ session('error') }}
+                    </div>
+                    @endif
+
+                    @if (session('warning'))
+                    <div class="mt-4 bg-yellow-500 text-sm text-white rounded-lg p-4" role="alert">
+                        {{ session('warning') }}
+                    </div>
+                    @endif
+
+                    @if (session('success'))
+                    <div class="mt-4 bg-green-500 text-sm text-white rounded-lg p-4" role="alert">
+                        {{ session('success') }}
+                    </div>
+                    @endif
+
+                    <!-- Form -->
+                    <form wire:submit.prevent='save' class="mt-6">
                         <div class="grid gap-y-4">
                             <!-- Form Group -->
                             <div>
@@ -58,32 +104,35 @@
                                     @enderror
                                 </div>
                                 @error('password')
-                                <p class="text-xs text-red-600 mt-2" id="email-error">{{ $message }}</p>
+                                <p class="text-xs text-red-600 mt-2" id="password-error">{{ $message }}</p>
                                 @enderror
                             </div>
                             <!-- End Form Group -->
-                            <button type="submit" class="w-full py-3 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:pointer-events-none dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600">Sign in</button>
+
+                            <button type="submit" class="w-full py-3 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:pointer-events-none dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600">
+                                Sign in
+                            </button>
                         </div>
                     </form>
                     <!-- End Form -->
 
                     <!-- SSO Section -->
-                    <div class="py-3 flex items-center text-xs text-gray-400 uppercase before:flex-[1_1_0%] before:border-t before:border-gray-200 before:me-6 after:flex-[1_1_0%] after:border-t after:border-gray-200 after:ms-6 dark:text-gray-500 dark:before:border-gray-600 dark:after:border-gray-600">Or</div>
+                    <div class="py-3 flex items-center text-xs text-gray-400 uppercase before:flex-[1_1_0%] before:border-t before:border-gray-200 before:me-6 after:flex-[1_1_0%] after:border-t after:border-gray-200 after:ms-6 dark:text-gray-500 dark:before:border-gray-600 dark:after:border-gray-600">
+                        Or
+                    </div>
 
                     <!-- SSO Button -->
                     <div class="mt-3">
-                        <button
-                            type="button"
-                            wire:click="loginWithSSO"
+                        <a
+                            href="{{ route('login.sso') }}"
                             class="w-full py-3 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:pointer-events-none dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600">
-                            <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
-                            </svg>
+
                             Login dengan SSO ESDM
-                        </button>
+                        </a>
                     </div>
                     <!-- End SSO Section -->
                 </div>
             </div>
+        </main>
     </div>
 </div>

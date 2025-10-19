@@ -54,7 +54,6 @@ class UserResource extends Resource
                                 $set('jabatan', null);
                                 $set('person_id', null);
                                 $set('unit_kerja_id', null);
-                                $set('kontak', null);
                             })
                             ->helperText('⚠️ Pilih tipe user untuk melanjutkan')
                             ->columnSpanFull(),
@@ -91,7 +90,7 @@ class UserResource extends Resource
                                         'client-id' => config('services.sipeg.client_id'),
                                         'client-secret' => config('services.sipeg.client_secret'),
                                     ])
-                                        ->withOptions(['verify' => false])
+                                        ->withOptions(['verify' => config('services.sipeg.verify_ssl', false)])
                                         ->timeout(10)
                                         ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', $searchParams);
 
@@ -218,7 +217,7 @@ class UserResource extends Resource
                                             'client-id' => config('services.sipeg.client_id'),
                                             'client-secret' => config('services.sipeg.client_secret'),
                                         ])
-                                            ->withOptions(['verify' => false])
+                                            ->withOptions(['verify' => config('services.sipeg.verify_ssl', false)])
                                             ->timeout(10)
                                             ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', [
                                                 'nip' => $state
@@ -284,6 +283,7 @@ class UserResource extends Resource
                                     ]);
                                 }
                             })
+                            ->helperText('💡 Ketik minimal 3 karakter. Contoh: "andhy" (nama) atau "197905" (NIP)')
                             ->columnSpanFull(),
                     ])
                     ->collapsible()
@@ -341,11 +341,7 @@ class UserResource extends Resource
                             ->helperText('Kode organisasi dari SIPEG (contoh: 07.01.05)')
                             ->visible(fn(Get $get) => $get('type') === 'internal'),
 
-                        Forms\Components\TextInput::make('kontak')
-                            ->label('Kontak/No. HP')
-                            ->tel()
-                            ->maxLength(255)
-                            ->placeholder('+62 xxx xxxx xxxx'),
+                        // ❌ REMOVED: Kontak field
 
                         // ✅ Foto SIPEG URL (Hidden, hanya untuk referensi)
                         Forms\Components\Hidden::make('foto_sipeg')
@@ -487,11 +483,7 @@ class UserResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->placeholder('—'),
 
-                Tables\Columns\TextColumn::make('kontak')
-                    ->label('Kontak')
-                    ->searchable()
-                    ->toggleable()
-                    ->placeholder('—'),
+                // ❌ REMOVED: Kontak column
 
                 Tables\Columns\TextColumn::make('roles.name')
                     ->label('Roles')

@@ -6,61 +6,93 @@ return [
     |--------------------------------------------------------------------------
     | CAS Server Configuration - ESDM
     |--------------------------------------------------------------------------
-    | Core settings for CAS authentication with ESDM's server
+    | Auto-detect environment:
+    | - Development/Local: ngembangin.esdm.go.id
+    | - Production: auth.esdm.go.id
     */
-    'cas_hostname' => env('CAS_HOSTNAME', 'auth.esdm.go.id'),
-    'cas_real_hosts' => env('CAS_REAL_HOSTS', 'auth.esdm.go.id'), // For load balancing
-    'cas_port' => env('CAS_PORT', 443),
+    'cas_hostname' => env(
+        'CAS_HOSTNAME',
+        in_array(config('app.env', 'production'), ['local', 'development'])
+            ? 'ngembangin.esdm.go.id'
+            : 'auth.esdm.go.id'
+    ),
+
+    'cas_real_hosts' => env(
+        'CAS_REAL_HOSTS',
+        in_array(config('app.env', 'production'), ['local', 'development'])
+            ? 'ngembangin.esdm.go.id'
+            : 'auth.esdm.go.id'
+    ),
+
+    'cas_port' => (int) env('CAS_PORT', 443),
     'cas_uri' => env('CAS_URI', '/cas'),
 
     /*
     |--------------------------------------------------------------------------
     | Protocol Version & SAML Support
     |--------------------------------------------------------------------------
-    | CAS protocol version and SAML configuration for extended attributes
     */
-    'cas_version' => env('CAS_VERSION', '3.0'), // Using latest stable version
-    'cas_enable_saml' => env('CAS_ENABLE_SAML', false), // Enable for attribute support
+    'cas_version' => env('CAS_VERSION', '3.0'),
+    'cas_enable_saml' => (bool) env('CAS_ENABLE_SAML', false),
 
     /*
     |--------------------------------------------------------------------------
     | Security Configuration
     |--------------------------------------------------------------------------
-    | Critical security settings - always validate in production
     */
-    'cas_validation' => env('CAS_VALIDATION', false), // Use CA validation in production
+    'cas_validation' => env(
+        'CAS_VALIDATION',
+        config('app.env') === 'production' ? 'ca' : ''
+    ),
     'cas_cert' => env('CAS_CERT', ''),
-    'cas_validate_cn' => env('CAS_VALIDATE_CN', false),
-    'cas_proxy' => env('CAS_PROXY', false),
+    'cas_validate_cn' => (bool) env(
+        'CAS_VALIDATE_CN',
+        config('app.env') === 'production'
+    ),
+    'cas_proxy' => (bool) env('CAS_PROXY', false),
 
     /*
     |--------------------------------------------------------------------------
     | URL Configuration
     |--------------------------------------------------------------------------
-    | Authentication endpoints and redirects
     */
-    'cas_login_url' => env('CAS_LOGIN_URL', ''),
-    'cas_logout_url' => env('CAS_LOGOUT_URL', 'https://auth.esdm.go.id/cas/logout'),
-    'cas_redirect_path' => env('CAS_REDIRECT_PATH', ''),
-    'cas_logout_redirect' => env('CAS_LOGOUT_REDIRECT', env('APP_URL')),
-    // 'cas_client_service' => env('CAS_CLIENT_SERVICE', ''),
+    'cas_login_url' => env('CAS_LOGIN_URL', (function () {
+        $hostname = in_array(config('app.env', 'production'), ['local', 'development'])
+            ? 'ngembangin.esdm.go.id'
+            : 'auth.esdm.go.id';
+        return "https://{$hostname}/cas/login";
+    })()),
+
+    'cas_logout_url' => env('CAS_LOGOUT_URL', (function () {
+        $hostname = in_array(config('app.env', 'production'), ['local', 'development'])
+            ? 'ngembangin.esdm.go.id'
+            : 'auth.esdm.go.id';
+        return "https://{$hostname}/cas/logout";
+    })()),
+
+    'cas_redirect_path' => env('CAS_REDIRECT_PATH', '/admin'),
+    'cas_logout_redirect' => env('CAS_LOGOUT_REDIRECT', env('APP_URL', 'http://127.0.0.1:8000')),
 
     /*
     |--------------------------------------------------------------------------
     | Session Management
     |--------------------------------------------------------------------------
-    | Laravel will handle sessions unless explicitly configured otherwise
     */
     'cas_session_name' => env('CAS_SESSION_NAME', 'KaGeoAuth'),
-    'cas_control_session' => env('CAS_CONTROL_SESSIONS', false),
+    'cas_control_session' => (bool) env('CAS_CONTROL_SESSIONS', false),
 
     /*
     |--------------------------------------------------------------------------
     | Development & Debugging
     |--------------------------------------------------------------------------
-    | These should be disabled in production
     */
-    'cas_debug' => env('CAS_DEBUG', false),
-    'cas_verbose_errors' => env('CAS_VERBOSE_ERRORS', false),
-    'cas_masquerade' => env('CAS_MASQUERADE', null),
+    'cas_debug' => (bool) env(
+        'CAS_DEBUG',
+        config('app.env') !== 'production'
+    ),
+    'cas_verbose_errors' => (bool) env(
+        'CAS_VERBOSE_ERRORS',
+        config('app.env') !== 'production'
+    ),
+    'cas_masquerade' => env('CAS_MASQUERADE', ''),
 ];
