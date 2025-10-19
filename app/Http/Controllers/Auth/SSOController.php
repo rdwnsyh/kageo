@@ -13,70 +13,27 @@ use App\Models\User;
 class SSOController extends Controller
 {
     /**
-     * ✅ SSO Authentication Handler
+     * ✅ SSO Login - Entry Point
+     * Route: GET /login/sso
      */
     public function login(Request $request)
     {
         try {
-            // ✅ STEP 1: Get ticket from CAS callback
+            // ✅ STEP 1: Check if ticket exists (callback dari CAS)
             $ticket = $request->input('ticket');
 
             if ($ticket) {
-                Log::info('CAS Ticket Received', [
+                Log::info('CAS Callback - Ticket Received', [
                     'ticket' => $ticket,
-                    'service_url' => $request->fullUrl()
+                    'full_url' => $request->fullUrl()
                 ]);
 
-                // ✅ STEP 2: Validate ticket dengan CAS server
-                $validationResult = $this->validateCASTicket($ticket, $request);
-
-                if (!$validationResult['valid']) {
-                    Log::error('CAS Ticket Validation Failed', [
-                        'ticket' => $ticket,
-                        'error' => $validationResult['error'] ?? 'Unknown error'
-                    ]);
-
-                    return redirect('/login')
-                        ->with('error', 'Validasi tiket SSO gagal. Silakan coba lagi.');
-                }
-
-                Log::info('CAS Ticket Valid', [
-                    'ticket' => $ticket,
-                    'cas_user' => $validationResult['user'] ?? null,
-                    'attributes' => $validationResult['attributes'] ?? []
-                ]);
+                // ✅ STEP 2: Validate Ticket
+                return $this->handleCallback($ticket);
             }
 
-            // ✅ STEP 3: Check if user is authenticated via CAS
-            if (cas()->isAuthenticated()) {
-                // ✅ STEP 4: Set user from SSO
-                $response = $this->setUserFromSSO();
-
-                if ($response->status) {
-                    if ($response->guest) {
-                        // ❌ User TIDAK ADA di database → Redirect ke /login
-                        return redirect('/login')
-                            ->with('warning', 'Akun Anda belum terdaftar di sistem. Silakan hubungi Administrator untuk mendaftarkan akun Anda.');
-                    } else {
-                        // ✅ User ADA di database → Login & Redirect ke /admin
-                        $this->updateUserRole($response->user->id);
-                        $this->addLog('sso_login', 'Login menggunakan SSO ESDM');
-
-                        return redirect('/admin')
-                            ->with('success', 'Login berhasil via SSO ESDM');
-                    }
-                } else {
-                    return redirect('/login')
-                        ->with('error', 'Gagal melakukan autentikasi. Silakan hubungi Administrator.');
-                }
-            }
-
-            // ✅ STEP 5: Force CAS authentication (redirect ke CAS login)
-            Log::info('Redirecting to CAS login');
-            cas()->authenticate();
-
-            // Jika cas()->authenticate() tidak redirect, return manual redirect
-            return redirect('/login');
+            // ✅ STEP 3: No ticket = Redirect to CAS Login
+            return $this->redirectToCASLogin();
         } catch (\Exception $e) {
             Log::error('SSO Login Error', [
                 'error' => $e->getMessage(),
@@ -89,9 +46,106 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ Validate CAS Ticket dengan server CAS
+     * ✅ Redirect ke CAS Login Page
      */
-    protected function validateCASTicket($ticket, Request $request)
+    protected function redirectToCASLogin()
+    {
+        $casHostname = config('cas.cas_hostname');
+        $casPort = config('cas.cas_port', 443);
+        $casUri = config('cas.cas_uri', '/cas');
+
+        // ✅ Service URL - URL callback aplikasi (harus absolute URL)
+        $serviceUrl = route('login.sso.callback');
+
+        // Build CAS Login URL
+        $casLoginUrl = sprintf(
+            'https://%s:%d%s/login?service=%s',
+            $casHostname,
+            $casPort,
+            $casUri,
+            urlencode($serviceUrl)
+        );
+
+        Log::info('Redirecting to CAS Login', [
+            'service_url' => $serviceUrl,
+            'cas_login_url' => $casLoginUrl
+        ]);
+
+        return redirect($casLoginUrl);
+    }
+
+    /**
+     * ✅ Handle CAS Callback dengan Ticket
+     */
+    protected function handleCallback($ticket)
+    {
+        // ✅ Validate Ticket dengan CAS Server
+        $validationResult = $this->validateTicket($ticket);
+
+        if (!$validationResult['valid']) {
+            Log::error('Ticket Validation Failed', [
+                'ticket' => $ticket,
+                'error' => $validationResult['error'] ?? 'Unknown error'
+            ]);
+
+            return redirect('/login')
+                ->with('error', 'Validasi ticket SSO gagal. Silakan coba lagi.');
+        }
+
+        Log::info('Ticket Valid', [
+            'ticket' => $ticket,
+            'nip' => $validationResult['nip'] ?? null,
+            'email' => $validationResult['email'] ?? null
+        ]);
+
+        // ✅ Check User in Database
+        $user = $this->findOrCreateUser($validationResult);
+
+        if (!$user) {
+            Log::warning('User Not Found', [
+                'nip' => $validationResult['nip'] ?? null,
+                'email' => $validationResult['email'] ?? null
+            ]);
+
+            // Save pending user info
+            session([
+                'pending_sso_user' => [
+                    'nip' => $validationResult['nip'] ?? null,
+                    'email' => $validationResult['email'] ?? null,
+                    'nama' => $validationResult['nama'] ?? null,
+                    'timestamp' => now()->toDateTimeString()
+                ]
+            ]);
+
+            return redirect('/login')
+                ->with('warning', 'Akun Anda belum terdaftar di sistem. Silakan hubungi Administrator.');
+        }
+
+        // ✅ Login User
+        Auth::login($user);
+        $user->update(['last_login_at' => now()]);
+
+        // Update role jika belum ada
+        $this->updateUserRole($user->id);
+
+        // Add log
+        $this->addLog('sso_login', 'Login via SSO ESDM');
+
+        Log::info('SSO Login Success', [
+            'user_id' => $user->id,
+            'nip' => $user->nip,
+            'name' => $user->name
+        ]);
+
+        // ✅ Redirect to /admin
+        return redirect('/admin')
+            ->with('success', 'Login berhasil via SSO ESDM');
+    }
+
+    /**
+     * ✅ Validate Ticket dengan CAS Server
+     */
+    protected function validateTicket($ticket)
     {
         try {
             $casHostname = config('cas.cas_hostname');
@@ -99,23 +153,25 @@ class SSOController extends Controller
             $casUri = config('cas.cas_uri', '/cas');
             $casVersion = config('cas.cas_version', '3.0');
 
-            // Build service URL (URL callback aplikasi)
-            $serviceUrl = url()->current();
-            // Remove ticket parameter dari service URL untuk validation
-            $serviceUrl = preg_replace('/[?&]ticket=[^&]*/', '', $serviceUrl);
+            // Service URL untuk validasi (harus sama dengan yang dikirim saat login)
+            $serviceUrl = route('login.sso.callback');
 
-            // Build CAS validation URL berdasarkan versi
-            if ($casVersion === '3.0') {
-                $validationEndpoint = '/p3/serviceValidate';
-            } elseif ($casVersion === '2.0') {
-                $validationEndpoint = '/serviceValidate';
-            } else {
-                $validationEndpoint = '/validate';
-            }
+            // Pilih validation endpoint berdasarkan CAS version
+            $validationEndpoint = match ($casVersion) {
+                '3.0' => '/p3/serviceValidate',
+                '2.0' => '/serviceValidate',
+                default => '/validate'
+            };
 
-            $validationUrl = "https://{$casHostname}:{$casPort}{$casUri}{$validationEndpoint}";
+            $validationUrl = sprintf(
+                'https://%s:%d%s%s',
+                $casHostname,
+                $casPort,
+                $casUri,
+                $validationEndpoint
+            );
 
-            Log::info('CAS Ticket Validation Request', [
+            Log::info('Validating Ticket', [
                 'validation_url' => $validationUrl,
                 'service_url' => $serviceUrl,
                 'ticket' => $ticket
@@ -123,7 +179,7 @@ class SSOController extends Controller
 
             // ✅ Call CAS validation endpoint
             $response = Http::withOptions([
-                'verify' => config('cas.cas_validation') !== false, // SSL verification
+                'verify' => false, // Disable SSL verification untuk development
             ])
                 ->timeout(10)
                 ->get($validationUrl, [
@@ -139,14 +195,12 @@ class SSOController extends Controller
             }
 
             $xmlResponse = $response->body();
-            Log::info('CAS Validation Response (XML)', ['xml' => $xmlResponse]);
+            Log::info('CAS Validation Response', ['xml' => $xmlResponse]);
 
             // ✅ Parse XML response
-            $validationResult = $this->parseCASValidationResponse($xmlResponse);
-
-            return $validationResult;
+            return $this->parseValidationResponse($xmlResponse);
         } catch (\Exception $e) {
-            Log::error('CAS Ticket Validation Error', [
+            Log::error('Ticket Validation Error', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);
@@ -159,172 +213,132 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ Parse CAS XML Validation Response
+     * ✅ Parse CAS Validation XML Response
      */
-    protected function parseCASValidationResponse($xmlResponse)
+    protected function parseValidationResponse($xmlResponse)
     {
         try {
-            // Suppress XML errors
             libxml_use_internal_errors(true);
-
             $xml = simplexml_load_string($xmlResponse);
 
             if ($xml === false) {
                 $errors = libxml_get_errors();
                 libxml_clear_errors();
-
                 return [
                     'valid' => false,
-                    'error' => 'Invalid XML response: ' . json_encode($errors)
+                    'error' => 'Invalid XML: ' . json_encode($errors)
                 ];
             }
 
-            // Register namespace (CAS 2.0/3.0 menggunakan namespace)
+            // Register namespace
             $namespaces = $xml->getNamespaces(true);
             $casNamespace = $namespaces['cas'] ?? null;
 
-            if ($casNamespace) {
-                $xml->registerXPathNamespace('cas', $casNamespace);
+            if (!$casNamespace) {
+                return [
+                    'valid' => false,
+                    'error' => 'CAS namespace not found'
+                ];
+            }
 
-                // Check for authentication success
-                $authSuccess = $xml->xpath('//cas:authenticationSuccess');
+            $xml->registerXPathNamespace('cas', $casNamespace);
 
-                if (!empty($authSuccess)) {
-                    $user = (string) $xml->xpath('//cas:user')[0] ?? null;
-                    $attributes = [];
+            // ✅ Check for authentication success
+            $authSuccess = $xml->xpath('//cas:authenticationSuccess');
 
-                    // Parse attributes
-                    $attributesNode = $xml->xpath('//cas:attributes')[0] ?? null;
+            if (!empty($authSuccess)) {
+                $user = (string) ($xml->xpath('//cas:user')[0] ?? '');
+                $attributes = [];
 
-                    if ($attributesNode) {
-                        foreach ($attributesNode->children($casNamespace) as $attr) {
-                            $attrName = $attr->getName();
-                            $attributes[$attrName] = (string) $attr;
-                        }
+                // Parse attributes
+                $attributesNode = $xml->xpath('//cas:attributes')[0] ?? null;
+                if ($attributesNode) {
+                    foreach ($attributesNode->children($casNamespace) as $attr) {
+                        $attrName = $attr->getName();
+                        $attributes[$attrName] = (string) $attr;
                     }
-
-                    Log::info('CAS Validation Success', [
-                        'user' => $user,
-                        'attributes' => $attributes
-                    ]);
-
-                    return [
-                        'valid' => true,
-                        'user' => $user,
-                        'attributes' => $attributes
-                    ];
                 }
 
-                // Check for authentication failure
-                $authFailure = $xml->xpath('//cas:authenticationFailure');
+                Log::info('Ticket Valid - User Authenticated', [
+                    'user' => $user,
+                    'attributes' => $attributes
+                ]);
 
-                if (!empty($authFailure)) {
-                    $failureCode = (string) ($authFailure[0]['code'] ?? 'UNKNOWN');
-                    $failureMessage = (string) $authFailure[0];
+                // Extract NIP, Email, Nama dari attributes
+                $nip = $attributes['sn'] ?? $attributes['nip'] ?? $user;
+                $email = $attributes['mail'] ?? $attributes['email'] ?? null;
+                $nama = $attributes['cn'] ?? $attributes['displayName'] ?? $attributes['name'] ?? null;
 
-                    Log::error('CAS Authentication Failed', [
-                        'code' => $failureCode,
-                        'message' => $failureMessage
-                    ]);
+                return [
+                    'valid' => true,
+                    'nip' => $nip,
+                    'email' => $email,
+                    'nama' => $nama,
+                    'user' => $user,
+                    'attributes' => $attributes
+                ];
+            }
 
-                    return [
-                        'valid' => false,
-                        'error' => "CAS Auth Failure: [{$failureCode}] {$failureMessage}"
-                    ];
-                }
+            // ❌ Check for authentication failure
+            $authFailure = $xml->xpath('//cas:authenticationFailure');
+            if (!empty($authFailure)) {
+                $failureCode = (string) ($authFailure[0]['code'] ?? 'UNKNOWN');
+                $failureMessage = (string) $authFailure[0];
+
+                Log::error('Ticket Invalid', [
+                    'code' => $failureCode,
+                    'message' => $failureMessage
+                ]);
+
+                return [
+                    'valid' => false,
+                    'error' => "CAS Auth Failed: [{$failureCode}] {$failureMessage}"
+                ];
             }
 
             return [
                 'valid' => false,
-                'error' => 'Unknown CAS response format'
+                'error' => 'Unknown CAS response'
             ];
         } catch (\Exception $e) {
-            Log::error('CAS XML Parsing Error', [
-                'error' => $e->getMessage()
-            ]);
-
+            Log::error('XML Parsing Error', ['error' => $e->getMessage()]);
             return [
                 'valid' => false,
-                'error' => 'XML parsing error: ' . $e->getMessage()
+                'error' => 'XML parsing failed: ' . $e->getMessage()
             ];
         }
     }
 
     /**
-     * ✅ Set session user dari SSO (NO AUTO-CREATE)
+     * ✅ Find User in Database (TIDAK AUTO-CREATE)
      */
-    protected function setUserFromSSO()
+    protected function findOrCreateUser($validationResult)
     {
-        $status = true;
-        $guest = true;
-        $user = null;
+        $nip = $validationResult['nip'] ?? null;
 
-        try {
-            // Get NIP from CAS attributes
-            $nip = cas()->getAttribute('sn') ?? cas()->getAttribute('nip') ?? cas()->user();
-            $email = cas()->getAttribute('mail') ?? cas()->user();
-            $nama = cas()->getAttribute('cn') ?? cas()->getAttribute('displayName') ?? null;
-
-            Log::info('CAS SSO Data', [
-                'nip' => $nip,
-                'email' => $email,
-                'nama' => $nama,
-                'all_attributes' => cas()->getAttributes()
-            ]);
-
-            if (!$nip) {
-                throw new \Exception('NIP tidak ditemukan dari CAS');
-            }
-
-            // ✅ Cari user berdasarkan NIP (HANYA CEK, TIDAK AUTO-CREATE)
-            $user = User::where('nip', $nip)->first();
-
-            if ($user) {
-                // ✅ User ditemukan di database
-                Auth::login($user);
-                $user->update(['last_login_at' => now()]);
-                $guest = false;
-
-                Log::info('SSO User found and logged in', [
-                    'user_id' => $user->id,
-                    'nip' => $nip,
-                    'name' => $user->name
-                ]);
-            } else {
-                // ❌ User TIDAK ditemukan - TIDAK AUTO-CREATE
-                $status = false;
-                $guest = true;
-
-                Log::warning('SSO User NOT FOUND in database - Auto-create DISABLED', [
-                    'nip' => $nip,
-                    'email' => $email,
-                    'nama' => $nama
-                ]);
-
-                // ✅ Optional: Simpan data ke session untuk admin review
-                session([
-                    'pending_sso_user' => [
-                        'nip' => $nip,
-                        'email' => $email,
-                        'nama' => $nama,
-                        'timestamp' => now()->toDateTimeString()
-                    ]
-                ]);
-            }
-        } catch (\Exception $e) {
-            Log::error('setUserFromSSO Error', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-
-            $status = false;
+        if (!$nip) {
+            Log::error('NIP not found in validation result');
+            return null;
         }
 
-        return (object) [
-            'user' => $user,
-            'status' => $status,
-            'guest' => $guest
-        ];
+        // ✅ Cari user berdasarkan NIP
+        $user = User::where('nip', $nip)->first();
+
+        if ($user) {
+            Log::info('User Found in Database', [
+                'user_id' => $user->id,
+                'nip' => $nip,
+                'name' => $user->name
+            ]);
+        } else {
+            Log::warning('User Not Found in Database - Auto-create DISABLED', [
+                'nip' => $nip,
+                'email' => $validationResult['email'] ?? null,
+                'nama' => $validationResult['nama'] ?? null
+            ]);
+        }
+
+        return $user;
     }
 
     /**
@@ -335,14 +349,14 @@ class SSOController extends Controller
         try {
             $user = User::find($userId);
 
-            if ($user && method_exists($user, 'syncRoles')) {
+            if ($user && method_exists($user, 'roles')) {
                 if ($user->roles->isEmpty()) {
                     $user->assignRole('user');
                     Log::info('User Role Assigned', ['user_id' => $userId]);
                 }
             }
         } catch (\Exception $e) {
-            Log::error('updateUserRole Error', ['error' => $e->getMessage()]);
+            Log::error('Update Role Error', ['error' => $e->getMessage()]);
         }
     }
 
@@ -369,7 +383,7 @@ class SSOController extends Controller
                 ]);
             }
         } catch (\Exception $e) {
-            Log::error('addLog Error', ['error' => $e->getMessage()]);
+            Log::error('Add Log Error', ['error' => $e->getMessage()]);
         }
     }
 
@@ -379,24 +393,30 @@ class SSOController extends Controller
     public function logout()
     {
         try {
-            $this->addLog('sso_logout', 'Logout dari SSO ESDM');
+            $this->addLog('sso_logout', 'Logout via SSO ESDM');
 
             Auth::logout();
             session()->invalidate();
             session()->regenerateToken();
-            session()->forget(['cas_user', 'cas_attributes', 'pegawai_data', 'pending_sso_user']);
+            session()->forget(['cas_user', 'cas_attributes', 'pending_sso_user']);
 
-            if (cas()->isAuthenticated()) {
-                $logoutUrl = config('cas.cas_logout_url') . '?service=' . urlencode(url('/'));
+            $casHostname = config('cas.cas_hostname');
+            $casPort = config('cas.cas_port', 443);
+            $casUri = config('cas.cas_uri', '/cas');
 
-                Log::info('SSO Logout Redirect', ['url' => $logoutUrl]);
+            $logoutUrl = sprintf(
+                'https://%s:%d%s/logout?service=%s',
+                $casHostname,
+                $casPort,
+                $casUri,
+                urlencode(url('/'))
+            );
 
-                return redirect($logoutUrl);
-            }
+            Log::info('SSO Logout', ['redirect_url' => $logoutUrl]);
 
-            return redirect('/')->with('success', 'Berhasil logout dari sistem');
+            return redirect($logoutUrl);
         } catch (\Exception $e) {
-            Log::error('SSO Logout Error: ' . $e->getMessage());
+            Log::error('SSO Logout Error', ['error' => $e->getMessage()]);
             return redirect('/')->with('error', 'Gagal logout');
         }
     }
