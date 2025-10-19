@@ -19,29 +19,29 @@ class SSOController extends Controller
     public function login(Request $request)
     {
         try {
-            // ✅ STEP 1: Check if ticket exists (callback dari CAS)
+            // ✅ Check ticket (callback dari CAS)
             $ticket = $request->input('ticket');
 
             if ($ticket) {
-                Log::info('CAS Callback - Ticket Received', [
-                    'ticket' => $ticket,
-                    'full_url' => $request->fullUrl()
-                ]);
-
-                // ✅ STEP 2: Validate Ticket
+                // Ini adalah callback dari CAS
                 return $this->handleCallback($ticket);
             }
 
-            // ✅ STEP 3: No ticket = Redirect to CAS Login
-            return $this->redirectToCASLogin();
-        } catch (\Exception $e) {
-            Log::error('SSO Login Error', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
+            // ✅ No ticket = Initial request
+            // Redirect ke CAS dengan service URL = route yang sama
+            $serviceUrl = route('login.sso'); // http://127.0.0.1:8000/login/sso
 
-            return redirect('/login')
-                ->with('error', 'Terjadi kesalahan saat login SSO: ' . $e->getMessage());
+            $casLoginUrl = sprintf(
+                'https://%s:%d%s/login?service=%s',
+                config('cas.cas_hostname'),
+                config('cas.cas_port'),
+                config('cas.cas_uri'),
+                urlencode($serviceUrl)
+            );
+
+            return redirect($casLoginUrl);
+        } catch (\Exception $e) {
+            return redirect('/login')->with('error', $e->getMessage());
         }
     }
 
