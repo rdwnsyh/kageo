@@ -13,19 +13,13 @@ use App\Livewire\CategoriesPage;
 use App\Livewire\LoanDetailPage;
 use App\Livewire\Auth\RegisterPage;
 use App\Livewire\KoleksiDetailPage;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\Auth\ResetPasswordPage;
 use App\Livewire\Auth\ForgotPasswordPage;
-use App\Http\Controllers\KoleksiController;
 use App\Livewire\Auth\PasswordExpirationPage;
-use App\Livewire\Auth\SSOLoginPage;
-use App\Http\Controllers\Auth\CASController;
-use App\Http\Controllers\Auth\LoginController;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Auth\SSOController;
 
-// Public Routes - Dapat diakses tanpa login
+// Public Routes
 Route::get('/', HomePage::class)->name('home');
 Route::get('/categories', CategoriesPage::class);
 Route::get('/koleksi', KoleksiPage::class);
@@ -33,19 +27,17 @@ Route::get('/koleksi/{id}', KoleksiDetailPage::class);
 Route::get('/search', SearchPage::class);
 
 // Guest Routes
-Route::middleware('guest')->group(function () { // Jika menggunakan 'guest', pastikan tidak bertabrakan
+Route::middleware('guest')->group(function () {
     Route::get('/register', RegisterPage::class)->name('register');
     Route::get('/forgot', ForgotPasswordPage::class)->name('password.request');
     Route::get('/reset/{token}', ResetPasswordPage::class)->name('password.reset');
     Route::get('/login', LoginPage::class)->name('login');
 });
 
-// SSO Route (PISAHKAN dari guest middleware)
+// ✅ SSO Routes (tanpa logout route, karena handle di Livewire)
 Route::get('/login/sso', [SSOController::class, 'login'])->name('login.sso');
-Route::get('/logout/sso', [SSOController::class, 'logout'])->name('logout.sso');
-Route::post('/logout/sso', [SSOController::class, 'logout'])->name('logout.sso.post');
 
-// Protected Routes - Memerlukan authentication
+// Protected Routes
 Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', CheckoutPage::class)->name('checkout');
     Route::get('/my-loans', MyLoanPage::class)->name('my-loans');

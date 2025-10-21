@@ -25,13 +25,10 @@ class User extends Authenticatable implements FilamentUser
         'name',
         'email',
         'password',
-        'nik',
         'nip',
-        'jabatan',
         'email_verified_at',
         'type',
         'person_id',
-        'unit_kerja_id',
         'foto',
     ];
 
@@ -66,7 +63,6 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        // Adjust this logic based on your requirements
         return $this->hasAnyRole();
     }
 

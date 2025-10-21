@@ -271,8 +271,8 @@ class SSOController extends Controller
                     'attributes' => $attributes
                 ]);
 
-                // Extract NIP, Email, Nama dari attributes
-                $nip = $attributes['sn'] ?? $attributes['nip'] ?? $user;
+                // ✅ Extract NIP HANYA dari 'sn' saja
+                $nip = $attributes['sn'] ?? null;
                 $email = $attributes['mail'] ?? $attributes['email'] ?? null;
                 $nama = $attributes['cn'] ?? $attributes['displayName'] ?? $attributes['name'] ?? null;
 
@@ -395,13 +395,15 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ SSO Logout
+     * ✅ SSO Logout - Redirect Langsung ke CAS Login Page
      */
     public function logout()
     {
         try {
+            // Add log sebelum logout
             $this->addLog('sso_logout', 'Logout via SSO ESDM');
 
+            // Logout user
             Auth::logout();
             session()->invalidate();
             session()->regenerateToken();
@@ -411,17 +413,24 @@ class SSOController extends Controller
             $casPort = config('cas.cas_port', 443);
             $casUri = config('cas.cas_uri', '/cas');
 
-            $logoutUrl = sprintf(
-                'https://%s:%d%s/logout?service=%s',
+            // ✅ Service URL untuk re-login
+            $serviceUrl = route('login.sso');
+
+            // ✅ Langsung redirect ke CAS Login dengan service parameter
+            $casLoginUrl = sprintf(
+                'https://%s:%d%s/login?service=%s',
                 $casHostname,
                 $casPort,
                 $casUri,
-                urlencode(url('/'))
+                urlencode($serviceUrl)
             );
 
-            Log::info('SSO Logout', ['redirect_url' => $logoutUrl]);
+            Log::info('SSO Logout - Redirect to CAS Login', [
+                'service_url' => $serviceUrl,
+                'cas_login_url' => $casLoginUrl
+            ]);
 
-            return redirect($logoutUrl);
+            return redirect($casLoginUrl);
         } catch (\Exception $e) {
             Log::error('SSO Logout Error', ['error' => $e->getMessage()]);
             return redirect('/')->with('error', 'Gagal logout');

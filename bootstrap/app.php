@@ -12,8 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Register middleware alias
         $middleware->alias([
             'cas.auth' => \App\Http\Middleware\CasAuthenticate::class,
+            'filament.sso.logout' => \App\Http\Middleware\FilamentSSOLogout::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

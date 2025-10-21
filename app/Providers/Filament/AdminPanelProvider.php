@@ -1,4 +1,5 @@
 <?php
+// filepath: d:\laragon\www\kageo\app\Providers\Filament\AdminPanelProvider.php
 
 namespace App\Providers\Filament;
 
@@ -44,6 +45,12 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Rmsramos\Activitylog\ActivitylogPlugin;
 use Rmsramos\Activitylog\Resources\ActivitylogResource;
+use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -57,24 +64,24 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('images/kageo.png'))
             ->brandLogoHeight('3rem')
             ->colors([
-                //'danger' => Color::Red,
-                //'gray' => Color::Zinc,
-                //'info' => Color::Blue,
                 'primary' => Color::Indigo,
-                //'success' => Color::Emerald,
-                //'warning' => Color::Orange,
             ])
             ->font('Inter', provider: GoogleFontProvider::class)
             ->darkMode(false)
             ->favicon(asset('images/favicon.ico'))
             ->databaseNotifications()
+
+            // ✅ Render Hook untuk inject SIPEG data
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn() => $this->renderSipegUserInfo()
+            )
+
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([])
-            //->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->widgets([
-                //Widgets\AccountWidget::class,
-                StatsOverview::class,          // Widget pertama                
+                StatsOverview::class,
                 PeminjamanChartWidget::class,
                 PengembalianChartWidget::class,
                 LoanReturnChartWidget::class,
@@ -89,15 +96,13 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                \App\Http\Middleware\FilamentSSOLogout::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
-
             ])
             ->plugins([
-                \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
-            ])
-            ->plugins([
+                FilamentShieldPlugin::make(),
                 ActivitylogPlugin::make(),
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
@@ -112,12 +117,14 @@ class AdminPanelProvider extends PanelProvider
                             ...DataKoleksiResource::getNavigationItems(),
                             ...ViewStorageResource::getNavigationItems(),
                         ]),
-                     NavigationGroup::make('Jenis Koleksi Geologi')
+                    NavigationGroup::make('Jenis Koleksi Geologi')
                         ->items([
                             ...KelompokKoleksiResource::getNavigationItems(),
                             ...JenisKoleksiResource::getNavigationItems(),
                             ...SubJenisKoleksiResource::getNavigationItems(),
-                        ]),
+                        ])
+                        ->collapsible()
+                        ->collapsed(),
                     NavigationGroup::make('Transaksi')
                         ->items([
                             ...LoanResource::getNavigationItems(),
@@ -125,8 +132,6 @@ class AdminPanelProvider extends PanelProvider
                             // ...InboundResource::getNavigationItems(),
                             // ...OutboundResource::getNavigationItems(),
                         ]),
-                    
-                   
                     NavigationGroup::make('Storage Location')
                         ->items([
                             ...StorageResource::getNavigationItems(),
@@ -140,5 +145,78 @@ class AdminPanelProvider extends PanelProvider
                         ]),
                 ]);
             });
+    }
+
+    /**
+     * ✅ Render SIPEG User Info
+     */
+    protected function renderSipegUserInfo(): string
+    {
+        $user = Auth::user();
+
+        // Only for internal users
+        if (!$user || $user->type !== 'internal' || !$user->nip) {
+            return '';
+        }
+
+        $sipegData = $this->getSipegData($user->nip);
+
+        if (!$sipegData) {
+            return '';
+        }
+
+        return view('filament.components.sipeg-user-info', [
+            'sipegData' => $sipegData
+        ])->render();
+    }
+
+    /**
+     * ✅ Get SIPEG Data with Cache
+     */
+    protected function getSipegData(string $nip): ?array
+    {
+        try {
+            return Cache::remember("sipeg_user_menu_{$nip}", now()->addMinutes(10), function () use ($nip) {
+                Log::info('Fetching SIPEG data for user menu', ['nip' => $nip]);
+
+                $response = Http::withHeaders([
+                    'APIKey' => 'SIPEG',
+                    'client-id' => config('services.sipeg.client_id'),
+                    'client-secret' => config('services.sipeg.client_secret'),
+                ])
+                    ->withOptions(['verify' => config('services.sipeg.verify_ssl', false)])
+                    ->timeout(10)
+                    ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', [
+                        'nip' => $nip
+                    ]);
+
+                if (!$response->successful()) {
+                    Log::error('SIPEG API Error', [
+                        'status' => $response->status(),
+                        'body' => $response->body()
+                    ]);
+                    return null;
+                }
+
+                $data = $response->json();
+                $employee = isset($data['data'][0]) ? $data['data'][0] : $data;
+
+                if (!isset($employee['nip'])) {
+                    return null;
+                }
+
+                return [
+                    'kode_org' => $employee['kode_org'] ?? '-',
+                    'jabatan' => $employee['jabatan'] ?? '-',
+                    'es_4' => $employee['es_4'] ?? '-',
+                ];
+            });
+        } catch (\Exception $e) {
+            Log::error('Error loading SIPEG data for user menu', [
+                'error' => $e->getMessage(),
+                'nip' => $nip
+            ]);
+            return null;
+        }
     }
 }
