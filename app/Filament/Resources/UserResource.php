@@ -31,7 +31,7 @@ class UserResource extends Resource
     {
         return $form
             ->schema([
-                // ✅ STEP 1: Pilih Tipe User (Muncul Pertama)
+                // ✅ STEP 1: Pilih Tipe User
                 Forms\Components\Section::make('Pilih Tipe User')
                     ->description('Tentukan apakah user adalah pegawai (internal) atau non pegawai (eksternal)')
                     ->schema([
@@ -50,10 +50,7 @@ class UserResource extends Resource
                                 $set('name', null);
                                 $set('email', null);
                                 $set('nip', null);
-                                $set('nik', null);
-                                $set('jabatan', null);
                                 $set('person_id', null);
-                                $set('unit_kerja_id', null);
                             })
                             ->helperText('⚠️ Pilih tipe user untuk melanjutkan')
                             ->columnSpanFull(),
@@ -157,10 +154,9 @@ class UserResource extends Resource
                                             );
 
                                             $results[$nip] = sprintf(
-                                                '%s - %s (%s)',
+                                                '%s - %s',
                                                 $emp['nama_full'] ?? $emp['nama'] ?? 'Tanpa Nama',
-                                                $nip,
-                                                $emp['jabatan'] ?? 'Tidak ada jabatan'
+                                                $nip
                                             );
                                         }
 
@@ -240,11 +236,8 @@ class UserResource extends Resource
                                     // ✅ Auto-fill form fields
                                     $set('name', $employee['nama_full'] ?? $employee['nama'] ?? '');
                                     $set('nip', $employee['nip'] ?? '');
-                                    $set('nik', $employee['nik'] ?? '');
                                     $set('email', $employee['email'] ?? self::generateEmail($employee));
-                                    $set('jabatan', $employee['jabatan'] ?? '');
                                     $set('person_id', $employee['person_id'] ?? $employee['employee_id'] ?? null);
-                                    $set('unit_kerja_id', $employee['kode_org'] ?? $employee['organization_id'] ?? $employee['unit_id'] ?? null);
                                     $set('foto_sipeg', $employee['foto'] ?? null);
 
                                     $set('sipeg_employee', null);
@@ -283,7 +276,7 @@ class UserResource extends Resource
                                     ]);
                                 }
                             })
-                            ->helperText('💡 Ketik minimal 3 karakter. Contoh: "andhy" (nama) atau "197905" (NIP)')
+                            ->helperText('💡 Ketik minimal 3 karakter.')
                             ->columnSpanFull(),
                     ])
                     ->collapsible()
@@ -293,7 +286,7 @@ class UserResource extends Resource
                         $livewire instanceof CreateRecord && $get('type') === 'internal'
                     ),
 
-                // ✅ STEP 3: Data User (Tampil setelah pilih tipe)
+                // ✅ STEP 3: Data User
                 Forms\Components\Section::make('Data User')
                     ->schema([
                         Forms\Components\TextInput::make('name')
@@ -308,14 +301,6 @@ class UserResource extends Resource
                             ->unique(ignoreRecord: true)
                             ->maxLength(255),
 
-                        Forms\Components\TextInput::make('nik')
-                            ->label('NIK')
-                            ->maxLength(16)
-                            ->placeholder('16 digit NIK')
-                            ->numeric()
-                            ->rules(['nullable', 'digits:16'])
-                            ->unique(ignoreRecord: true),
-
                         // ✅ NIP - Hanya untuk Internal
                         Forms\Components\TextInput::make('nip')
                             ->label('NIP')
@@ -326,22 +311,10 @@ class UserResource extends Resource
                             ->unique(ignoreRecord: true)
                             ->visible(fn(Get $get) => $get('type') === 'internal'),
 
-                        Forms\Components\TextInput::make('jabatan')
-                            ->label('Jabatan')
-                            ->maxLength(255),
-
                         // ✅ Person ID - Hidden tapi tetap save (untuk Internal)
                         Forms\Components\Hidden::make('person_id')
                             ->dehydrated()
                             ->visible(fn(Get $get) => $get('type') === 'internal'),
-
-                        Forms\Components\TextInput::make('unit_kerja_id')
-                            ->label('Unit Kerja ID')
-                            ->maxLength(50)
-                            ->helperText('Kode organisasi dari SIPEG (contoh: 07.01.05)')
-                            ->visible(fn(Get $get) => $get('type') === 'internal'),
-
-                        // ❌ REMOVED: Kontak field
 
                         // ✅ Foto SIPEG URL (Hidden, hanya untuk referensi)
                         Forms\Components\Hidden::make('foto_sipeg')
@@ -364,9 +337,9 @@ class UserResource extends Resource
                             ->columnSpanFull(),
                     ])
                     ->columns(2)
-                    ->visible(fn(Get $get) => filled($get('type'))), // Tampil jika sudah pilih tipe
+                    ->visible(fn(Get $get) => filled($get('type'))),
 
-                // ✅ STEP 4: Authentication (Berbeda untuk Internal & Eksternal)
+                // ✅ STEP 4: Authentication
                 Forms\Components\Section::make('Authentication')
                     ->schema([
                         Forms\Components\DateTimePicker::make('email_verified_at')
@@ -444,26 +417,6 @@ class UserResource extends Resource
                     ->toggleable()
                     ->placeholder('—'),
 
-                Tables\Columns\TextColumn::make('nik')
-                    ->label('NIK')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true)
-                    ->placeholder('—'),
-
-                Tables\Columns\TextColumn::make('jabatan')
-                    ->label('Jabatan')
-                    ->searchable()
-                    ->limit(30)
-                    ->tooltip(function (Tables\Columns\TextColumn $column): ?string {
-                        $state = $column->getState();
-                        if (strlen($state) <= 30) {
-                            return null;
-                        }
-                        return $state;
-                    })
-                    ->toggleable()
-                    ->placeholder('—'),
-
                 Tables\Columns\BadgeColumn::make('type')
                     ->label('Tipe')
                     ->colors([
@@ -476,14 +429,6 @@ class UserResource extends Resource
                     ])
                     ->formatStateUsing(fn(string $state): string => ucfirst($state))
                     ->sortable(),
-
-                Tables\Columns\TextColumn::make('unit_kerja_id')
-                    ->label('Unit Kerja')
-                    ->searchable()
-                    ->toggleable(isToggledHiddenByDefault: true)
-                    ->placeholder('—'),
-
-                // ❌ REMOVED: Kontak column
 
                 Tables\Columns\TextColumn::make('roles.name')
                     ->label('Roles')

@@ -3,6 +3,7 @@
 namespace App\Livewire\Partials;
 
 use App\Helpers\CartManagement;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -13,14 +14,55 @@ class Navbar extends Component
     public function mount()
     {
         $this->total_count = count(CartManagement::getCartItemsFromCookie());
-        //dd($this->total_count);
     }
 
     #[On('update-cart-count')]
     public function updateCartCount($total_count)
     {
         $this->total_count = $total_count;
-        //dd($this->total_count);
+    }
+
+    /**
+     * ✅ Handle Logout - Internal User (SSO)
+     */
+    public function logoutSSO()
+    {
+        $user = Auth::user();
+
+        // Logout user
+        Auth::logout();
+        session()->invalidate();
+        session()->regenerateToken();
+        session()->forget(['cas_user', 'cas_attributes', 'pending_sso_user']);
+
+        // Build CAS Login URL
+        $casHostname = config('cas.cas_hostname');
+        $casPort = config('cas.cas_port', 443);
+        $casUri = config('cas.cas_uri', '/cas');
+        $serviceUrl = route('login.sso');
+
+        $casLoginUrl = sprintf(
+            'https://%s:%d%s/login?service=%s',
+            $casHostname,
+            $casPort,
+            $casUri,
+            urlencode($serviceUrl)
+        );
+
+        // Redirect ke CAS Login
+        return redirect($casLoginUrl);
+    }
+
+    /**
+     * ✅ Handle Logout - External User (Regular)
+     */
+    public function logoutRegular()
+    {
+        Auth::logout();
+        session()->invalidate();
+        session()->regenerateToken();
+
+        return redirect()->route('login')->with('success', 'Logout berhasil');
     }
 
     public function render()

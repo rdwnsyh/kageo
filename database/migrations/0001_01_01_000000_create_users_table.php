@@ -15,14 +15,11 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
-            $table->string('nik', 16)->nullable()->unique();
             $table->string('nip', 18)->nullable()->unique();
-            $table->string('jabatan')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->enum('type', ['internal', 'eksternal'])->default('eksternal');
             $table->unsignedBigInteger('person_id')->nullable()->comment('ID dari SIPEG');
-            $table->string('unit_kerja_id', 50)->nullable();
             $table->string('foto')->nullable();
             $table->rememberToken();
             $table->timestamps();
