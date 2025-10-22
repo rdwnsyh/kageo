@@ -266,15 +266,22 @@ class SSOController extends Controller
                     }
                 }
 
-                Log::info('Ticket Valid - User Authenticated', [
+                Log::info('CAS Attributes Received', [
                     'user' => $user,
                     'attributes' => $attributes
                 ]);
 
-                // ✅ Extract NIP HANYA dari 'sn' saja
-                $nip = $attributes['sn'] ?? null;
-                $email = $attributes['mail'] ?? $attributes['email'] ?? null;
-                $nama = $attributes['cn'] ?? $attributes['displayName'] ?? $attributes['name'] ?? null;
+                // ✅ PERBAIKAN: Extract NIP dengan prioritas yang benar
+                $nip = $this->extractNIP($attributes, $user);
+                $email = $this->extractEmail($attributes);
+                $nama = $this->extractNama($attributes);
+
+                Log::info('Extracted User Data', [
+                    'nip' => $nip,
+                    'email' => $email,
+                    'nama' => $nama,
+                    'raw_user' => $user
+                ]);
 
                 return [
                     'valid' => true,
@@ -317,19 +324,121 @@ class SSOController extends Controller
     }
 
     /**
+     * ✅ Extract NIP dengan Prioritas yang Benar
+     * 
+     * Prioritas:
+     * 1. employeeNumber (field standar untuk NIP)
+     * 2. nip
+     * 3. uid (jika berupa angka)
+     * 4. user (cas:user) jika berupa angka
+     * 5. sn (terakhir, karena bisa jadi email)
+     */
+    protected function extractNIP($attributes, $user = null)
+    {
+        // Priority 1: employeeNumber (most reliable)
+        if (!empty($attributes['employeeNumber']) && is_numeric($attributes['employeeNumber'])) {
+            return $attributes['employeeNumber'];
+        }
+
+        // Priority 2: nip
+        if (!empty($attributes['nip']) && is_numeric($attributes['nip'])) {
+            return $attributes['nip'];
+        }
+
+        // Priority 3: uid (if numeric)
+        if (!empty($attributes['uid']) && is_numeric($attributes['uid'])) {
+            return $attributes['uid'];
+        }
+
+        // Priority 4: cas:user (if numeric and looks like NIP)
+        if ($user && is_numeric($user) && strlen($user) >= 8) {
+            return $user;
+        }
+
+        // Priority 5: Extract from email if format is nip@domain
+        if (!empty($attributes['mail'])) {
+            $emailParts = explode('@', $attributes['mail']);
+            if (is_numeric($emailParts[0])) {
+                return $emailParts[0];
+            }
+        }
+
+        // Priority 6: sn (last resort, could be email)
+        if (!empty($attributes['sn'])) {
+            // Only use if it's numeric
+            if (is_numeric($attributes['sn'])) {
+                return $attributes['sn'];
+            }
+        }
+
+        Log::warning('NIP not found in CAS attributes', [
+            'attributes' => $attributes,
+            'user' => $user
+        ]);
+
+        return null;
+    }
+
+    /**
+     * ✅ Extract Email
+     */
+    protected function extractEmail($attributes)
+    {
+        return $attributes['mail']
+            ?? $attributes['email']
+            ?? $attributes['emailAddress']
+            ?? null;
+    }
+
+    /**
+     * ✅ Extract Nama
+     */
+    protected function extractNama($attributes)
+    {
+        return $attributes['cn']
+            ?? $attributes['displayName']
+            ?? $attributes['name']
+            ?? $attributes['givenName']
+            ?? null;
+    }
+
+    /**
      * ✅ Find User in Database (NO AUTO-CREATE)
      */
     protected function findUserInDatabase($validationResult)
     {
         $nip = $validationResult['nip'] ?? null;
+        $email = $validationResult['email'] ?? null;
 
         if (!$nip) {
-            Log::error('NIP not found in validation result');
+            Log::error('NIP not found in validation result', [
+                'validation_result' => $validationResult
+            ]);
             return null;
         }
 
         // ✅ Cari user berdasarkan NIP
         $user = User::where('nip', $nip)->first();
+
+        // ✅ Fallback: Cari berdasarkan email jika NIP tidak ketemu
+        if (!$user && $email) {
+            $user = User::where('email', $email)
+                ->where('type', 'internal')
+                ->first();
+
+            if ($user) {
+                Log::info('User found by email, updating NIP', [
+                    'user_id' => $user->id,
+                    'old_nip' => $user->nip,
+                    'new_nip' => $nip
+                ]);
+
+                // Update NIP jika belum ada atau berbeda
+                if (empty($user->nip) || $user->nip !== $nip) {
+                    $user->update(['nip' => $nip]);
+                }
+            }
+        }
 
         if ($user) {
             Log::info('User Found in Database', [
@@ -340,7 +449,7 @@ class SSOController extends Controller
         } else {
             Log::warning('User Not Found - Auto-create DISABLED', [
                 'nip' => $nip,
-                'email' => $validationResult['email'] ?? null,
+                'email' => $email,
                 'nama' => $validationResult['nama'] ?? null
             ]);
         }
