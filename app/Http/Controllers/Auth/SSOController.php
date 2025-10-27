@@ -220,7 +220,7 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ Parse CAS Validation XML Response
+     * ✅ Parse CAS Validation XML Response - FIXED VERSION
      */
     protected function parseValidationResponse($xmlResponse)
     {
@@ -237,15 +237,18 @@ class SSOController extends Controller
                 ];
             }
 
-            // Register namespace
+            // ✅ LOG: Raw XML untuk debugging
+            Log::info('Raw XML Response', ['xml' => $xmlResponse]);
+
+            // Get all namespaces
             $namespaces = $xml->getNamespaces(true);
+            Log::info('XML Namespaces', ['namespaces' => $namespaces]);
+
             $casNamespace = $namespaces['cas'] ?? null;
 
             if (!$casNamespace) {
-                return [
-                    'valid' => false,
-                    'error' => 'CAS namespace not found'
-                ];
+                Log::warning('CAS namespace not found, trying fallback');
+                return $this->parseValidationResponseFallback($xmlResponse);
             }
 
             $xml->registerXPathNamespace('cas', $casNamespace);
@@ -254,24 +257,88 @@ class SSOController extends Controller
             $authSuccess = $xml->xpath('//cas:authenticationSuccess');
 
             if (!empty($authSuccess)) {
-                $user = (string) ($xml->xpath('//cas:user')[0] ?? '');
+                // Extract user (cas:user)
+                $userNode = $xml->xpath('//cas:user');
+                $user = (string) ($userNode[0] ?? '');
+
+                Log::info('CAS User Found', ['user' => $user]);
+
+                // ✅ PERBAIKAN: Parse attributes dengan 3 metode berbeda
                 $attributes = [];
 
-                // Parse attributes
-                $attributesNode = $xml->xpath('//cas:attributes')[0] ?? null;
-                if ($attributesNode) {
+                // Method 1: XPath ke cas:attributes lalu loop children dengan namespace
+                $attributesNodes = $xml->xpath('//cas:attributes');
+
+                if (!empty($attributesNodes)) {
+                    $attributesNode = $attributesNodes[0];
+
+                    // Loop children dalam CAS namespace
                     foreach ($attributesNode->children($casNamespace) as $attr) {
                         $attrName = $attr->getName();
-                        $attributes[$attrName] = (string) $attr;
+                        $attrValue = (string) $attr;
+                        $attributes[$attrName] = $attrValue;
+
+                        Log::info('Attribute Found (Method 1)', [
+                            'name' => $attrName,
+                            'value' => $attrValue
+                        ]);
                     }
                 }
 
-                Log::info('CAS Attributes Received', [
-                    'user' => $user,
-                    'attributes' => $attributes
-                ]);
+                // Method 2: Jika Method 1 gagal, parse langsung dari authenticationSuccess
+                if (empty($attributes)) {
+                    Log::warning('Method 1 failed, trying Method 2');
 
-                // ✅ PERBAIKAN: Extract NIP dengan prioritas yang benar
+                    // Loop semua children dari authenticationSuccess
+                    foreach ($authSuccess[0]->children($casNamespace) as $child) {
+                        $childName = $child->getName();
+
+                        // Skip 'user' node
+                        if ($childName === 'user') {
+                            continue;
+                        }
+
+                        // Jika ini node 'attributes'
+                        if ($childName === 'attributes') {
+                            // Loop children dari attributes node
+                            foreach ($child->children($casNamespace) as $attr) {
+                                $attrName = $attr->getName();
+                                $attrValue = (string) $attr;
+                                $attributes[$attrName] = $attrValue;
+
+                                Log::info('Attribute Found (Method 2)', [
+                                    'name' => $attrName,
+                                    'value' => $attrValue
+                                ]);
+                            }
+                        }
+                    }
+                }
+
+                // Method 3: Fallback tanpa namespace (paling agresif)
+                if (empty($attributes)) {
+                    Log::warning('Method 2 failed, trying Method 3 (no namespace)');
+
+                    // Parse semua node yang ada di dalam attributes tanpa peduli namespace
+                    $allAttributes = $xml->xpath('//*[local-name()="attributes"]/*');
+
+                    if ($allAttributes) {
+                        foreach ($allAttributes as $attr) {
+                            $attrName = $attr->getName();
+                            $attrValue = (string) $attr;
+                            $attributes[$attrName] = $attrValue;
+
+                            Log::info('Attribute Found (Method 3)', [
+                                'name' => $attrName,
+                                'value' => $attrValue
+                            ]);
+                        }
+                    }
+                }
+
+                Log::info('Final Parsed Attributes', ['attributes' => $attributes]);
+
+                // ✅ Extract data dengan prioritas yang benar
                 $nip = $this->extractNIP($attributes, $user);
                 $email = $this->extractEmail($attributes);
                 $nama = $this->extractNama($attributes);
@@ -280,7 +347,7 @@ class SSOController extends Controller
                     'nip' => $nip,
                     'email' => $email,
                     'nama' => $nama,
-                    'raw_user' => $user
+                    'user' => $user
                 ]);
 
                 return [
@@ -315,7 +382,10 @@ class SSOController extends Controller
                 'error' => 'Unknown CAS response'
             ];
         } catch (\Exception $e) {
-            Log::error('XML Parsing Error', ['error' => $e->getMessage()]);
+            Log::error('XML Parsing Error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
             return [
                 'valid' => false,
                 'error' => 'XML parsing failed: ' . $e->getMessage()
@@ -324,54 +394,125 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ Extract NIP dengan Prioritas yang Benar
-     * 
-     * Prioritas:
-     * 1. employeeNumber (field standar untuk NIP)
-     * 2. nip
-     * 3. uid (jika berupa angka)
-     * 4. user (cas:user) jika berupa angka
-     * 5. sn (terakhir, karena bisa jadi email)
+     * ✅ Fallback parsing tanpa namespace
+     */
+    protected function parseValidationResponseFallback($xmlResponse)
+    {
+        try {
+            Log::info('Using Fallback XML Parsing');
+
+            $xml = simplexml_load_string($xmlResponse);
+
+            // Parse tanpa namespace menggunakan local-name()
+            $authSuccess = $xml->xpath('//*[local-name()="authenticationSuccess"]');
+
+            if (!empty($authSuccess)) {
+                // Extract user
+                $userNodes = $xml->xpath('//*[local-name()="user"]');
+                $user = (string) ($userNodes[0] ?? '');
+
+                Log::info('User found (fallback)', ['user' => $user]);
+
+                // Extract semua attributes
+                $attributes = [];
+                $attributeNodes = $xml->xpath('//*[local-name()="attributes"]/*');
+
+                if ($attributeNodes) {
+                    foreach ($attributeNodes as $node) {
+                        $nodeName = $node->getName();
+                        $nodeValue = trim((string) $node);
+
+                        $attributes[$nodeName] = $nodeValue;
+
+                        Log::info('Attribute found (fallback)', [
+                            'name' => $nodeName,
+                            'value' => $nodeValue
+                        ]);
+                    }
+                }
+
+                $nip = $this->extractNIP($attributes, $user);
+                $email = $this->extractEmail($attributes);
+                $nama = $this->extractNama($attributes);
+
+                return [
+                    'valid' => true,
+                    'nip' => $nip,
+                    'email' => $email,
+                    'nama' => $nama,
+                    'user' => $user,
+                    'attributes' => $attributes
+                ];
+            }
+
+            return [
+                'valid' => false,
+                'error' => 'Authentication failed (fallback)'
+            ];
+        } catch (\Exception $e) {
+            Log::error('Fallback parsing failed', ['error' => $e->getMessage()]);
+            return [
+                'valid' => false,
+                'error' => 'Fallback parsing failed: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * ✅ Extract NIP - UPDATED berdasarkan XML response Anda
      */
     protected function extractNIP($attributes, $user = null)
     {
-        // Priority 1: employeeNumber (most reliable)
+        // Berdasarkan XML log Anda, NIP ada di field 'sn'
+        // <cas:sn>199312202019022004</cas:sn>
+
+        // Priority 1: sn (paling umum untuk NIP di ESDM CAS)
+        if (!empty($attributes['sn']) && is_numeric($attributes['sn'])) {
+            Log::info('NIP found in sn', ['nip' => $attributes['sn']]);
+            return $attributes['sn'];
+        }
+
+        // Priority 2: description (format: "NIP - Unit")
+        if (!empty($attributes['description'])) {
+            // Format: "199312202019022004 - Pusdatin"
+            $parts = explode(' ', trim($attributes['description']));
+            if (!empty($parts[0]) && is_numeric($parts[0]) && strlen($parts[0]) >= 18) {
+                Log::info('NIP found in description', ['nip' => $parts[0]]);
+                return $parts[0];
+            }
+        }
+
+        // Priority 3: employeeNumber
         if (!empty($attributes['employeeNumber']) && is_numeric($attributes['employeeNumber'])) {
             return $attributes['employeeNumber'];
         }
 
-        // Priority 2: nip
+        // Priority 4: nip
         if (!empty($attributes['nip']) && is_numeric($attributes['nip'])) {
             return $attributes['nip'];
         }
 
-        // Priority 3: uid (if numeric)
+        // Priority 5: uid (if numeric)
         if (!empty($attributes['uid']) && is_numeric($attributes['uid'])) {
             return $attributes['uid'];
         }
 
-        // Priority 4: cas:user (if numeric and looks like NIP)
-        if ($user && is_numeric($user) && strlen($user) >= 8) {
+        // Priority 6: cas:user (if numeric and looks like NIP - 18 digits)
+        if ($user && is_numeric($user) && strlen($user) >= 18) {
+            Log::info('NIP found in cas:user', ['nip' => $user]);
             return $user;
         }
 
-        // Priority 5: Extract from email if format is nip@domain
+        // Priority 7: Extract from mail if format NIP@domain
         if (!empty($attributes['mail'])) {
             $emailParts = explode('@', $attributes['mail']);
-            if (is_numeric($emailParts[0])) {
+            if (is_numeric($emailParts[0]) && strlen($emailParts[0]) >= 18) {
+                Log::info('NIP extracted from mail', ['nip' => $emailParts[0]]);
                 return $emailParts[0];
             }
         }
 
-        // Priority 6: sn (last resort, could be email)
-        if (!empty($attributes['sn'])) {
-            // Only use if it's numeric
-            if (is_numeric($attributes['sn'])) {
-                return $attributes['sn'];
-            }
-        }
-
-        Log::warning('NIP not found in CAS attributes', [
+        Log::warning('NIP not found in any field', [
             'attributes' => $attributes,
             'user' => $user
         ]);
@@ -380,23 +521,26 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ Extract Email
+     * ✅ Extract Email - UPDATED
      */
     protected function extractEmail($attributes)
     {
+        // Priority order berdasarkan XML Anda
         return $attributes['mail']
+            ?? $attributes['zimbraMailDeliveryAddress']
             ?? $attributes['email']
             ?? $attributes['emailAddress']
             ?? null;
     }
 
     /**
-     * ✅ Extract Nama
+     * ✅ Extract Nama - UPDATED
      */
     protected function extractNama($attributes)
     {
-        return $attributes['cn']
-            ?? $attributes['displayName']
+        // Priority: displayName > cn > name > givenName
+        return $attributes['displayName']
+            ?? $attributes['cn']
             ?? $attributes['name']
             ?? $attributes['givenName']
             ?? null;
