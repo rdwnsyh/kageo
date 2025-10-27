@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('nip', 18)->nullable()->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable();
             $table->enum('type', ['internal', 'eksternal'])->default('eksternal');
             $table->unsignedBigInteger('person_id')->nullable()->comment('ID dari SIPEG');
             $table->string('foto')->nullable();

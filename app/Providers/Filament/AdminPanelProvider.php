@@ -9,10 +9,16 @@ use Filament\Widgets;
 use App\Models\DataKoleksi;
 use Filament\PanelProvider;
 use App\Models\JenisKoleksi;
+use Filament\Pages\Dashboard;
 use App\Models\SubJenisKoleksi;
 use Filament\Support\Colors\Color;
+use Illuminate\Support\Facades\DB;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use App\Filament\Pages\LayoutStorage;
-use App\Filament\Resources\DataKoleksiResource;
+use Illuminate\Support\Facades\Cache;
 use App\Filament\Widgets\StatsOverview;
 use App\Filament\Resources\LoanResource;
 use App\Filament\Resources\UserResource;
@@ -22,35 +28,30 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Navigation\NavigationBuilder;
 use App\Filament\Resources\InboundResource;
 use App\Filament\Resources\StorageResource;
+use Rmsramos\Activitylog\ActivitylogPlugin;
 use App\Filament\Resources\OutboundResource;
 use Filament\FontProviders\GoogleFontProvider;
+use App\Filament\Resources\DataKoleksiResource;
+use App\Filament\Resources\ViewStorageResource;
 use App\Filament\Widgets\LoanReturnChartWidget;
 use App\Filament\Widgets\PeminjamanChartWidget;
 use Illuminate\Session\Middleware\StartSession;
 use App\Filament\Resources\JenisKoleksiResource;
-use App\Filament\Resources\KelompokKoleksiResource;
 use App\Filament\Resources\PengembalianResource;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use App\Filament\Widgets\PengembalianChartWidget;
+use App\Filament\Resources\KelompokKoleksiResource;
 use App\Filament\Resources\SubJenisKoleksiResource;
-use App\Filament\Resources\ViewStorageResource;
+use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use BezhanSalleh\FilamentShield\Resources\RoleResource;
+use Rmsramos\Activitylog\Resources\ActivitylogResource;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
-use Rmsramos\Activitylog\ActivitylogPlugin;
-use Rmsramos\Activitylog\Resources\ActivitylogResource;
-use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
-use Filament\View\PanelsRenderHook;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -161,12 +162,16 @@ class AdminPanelProvider extends PanelProvider
 
         $sipegData = $this->getSipegData($user->nip);
 
+        // ✅ Tambah informasi role user
+        $userRole = $this->getUserRole($user);
+
         if (!$sipegData) {
             return '';
         }
 
         return view('vendor.filament-panels.components.sipeg-user-menu-info', [
-            'sipegData' => $sipegData
+            'sipegData' => $sipegData,
+            'userRole' => $userRole // ✅ Pass role ke view
         ])->render();
     }
 
@@ -217,6 +222,52 @@ class AdminPanelProvider extends PanelProvider
                 'nip' => $nip
             ]);
             return null;
+        }
+    }
+
+    /**
+     * ✅ Get User Role - NEW METHOD
+     */
+    protected function getUserRole($user): string
+    {
+        try {
+            // Check if user has roles (Spatie Permission)
+            if (method_exists($user, 'roles')) {
+                $roles = $user->roles->pluck('name')->toArray();
+
+                if (!empty($roles)) {
+                    // Jika ada multiple roles, gabungkan dengan koma
+                    return ucwords(implode(', ', $roles));
+                }
+            }
+
+            // Check if user has getRoleNames() method
+            if (method_exists($user, 'getRoleNames')) {
+                $roleNames = $user->getRoleNames()->toArray();
+                if (!empty($roleNames)) {
+                    return ucwords(implode(', ', $roleNames));
+                }
+            }
+
+            // Fallback: check database langsung
+            $roles = DB::table('model_has_roles')
+                ->join('roles', 'model_has_roles.role_id', '=', 'roles.id')
+                ->where('model_has_roles.model_type', get_class($user))
+                ->where('model_has_roles.model_id', $user->id)
+                ->pluck('roles.name')
+                ->toArray();
+
+            if (!empty($roles)) {
+                return ucwords(implode(', ', $roles));
+            }
+
+            return 'User'; // Default role
+        } catch (\Exception $e) {
+            Log::error('Error getting user role', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage()
+            ]);
+            return 'User';
         }
     }
 }

@@ -55,6 +55,25 @@ class User extends Authenticatable implements FilamentUser
         ];
     }
 
+    // ✅ TAMBAHKAN: Mutator untuk password
+    /**
+     * Set password attribute
+     * User internal tidak perlu password (login via SSO)
+     */
+    public function setPasswordAttribute($value)
+    {
+        // Jika user internal, set password ke null
+        if ($this->type === 'internal') {
+            $this->attributes['password'] = null;
+            return;
+        }
+
+        // Jika user eksternal dan password tidak kosong
+        if (!empty($value)) {
+            $this->attributes['password'] = $value;
+        }
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
