@@ -165,7 +165,7 @@ class AdminPanelProvider extends PanelProvider
             return '';
         }
 
-        return view('filament.components.sipeg-user-info', [
+        return view('filament.components.sipeg-user-menu-info', [
             'sipegData' => $sipegData
         ])->render();
     }
