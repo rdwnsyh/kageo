@@ -6,9 +6,6 @@ return [
     |--------------------------------------------------------------------------
     | CAS Server Configuration - ESDM
     |--------------------------------------------------------------------------
-    | Auto-detect environment:
-    | - Development/Local: ngembangin.esdm.go.id
-    | - Production: auth.esdm.go.id
     */
     'cas_hostname' => env(
         'CAS_HOSTNAME',
@@ -71,7 +68,10 @@ return [
     })()),
 
     'cas_redirect_path' => env('CAS_REDIRECT_PATH', '/admin'),
-    'cas_logout_redirect' => env('CAS_LOGOUT_REDIRECT', env('APP_URL', 'http://127.0.0.1:8000')),
+
+    // ✅ Logout Redirect URLs
+    'cas_logout_redirect' => env('CAS_LOGOUT_REDIRECT', 'https://auth.esdm.go.id/cas/login'),
+    'app_login_url' => env('APP_LOGIN_URL', env('APP_URL') . '/login'),
 
     /*
     |--------------------------------------------------------------------------
