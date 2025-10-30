@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use App\Models\User;
 
 class SSOController extends Controller
@@ -150,11 +151,25 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ Validate Ticket dengan CAS Server
+     * ✅ Validate Ticket dengan CAS Server - UPDATED dengan Ticket Invalidation
      */
     protected function validateTicket($ticket)
     {
         try {
+            // ✅ Check if ticket was already used
+            $cacheKey = 'cas_ticket_' . $ticket;
+
+            if (Cache::has($cacheKey)) {
+                Log::warning('Ticket Already Used', ['ticket' => $ticket]);
+                return [
+                    'valid' => false,
+                    'error' => 'Ticket sudah digunakan. Silakan login ulang.'
+                ];
+            }
+
+            // Mark ticket as used (TTL 60 seconds)
+            Cache::put($cacheKey, true, 60);
+
             $casHostname = config('cas.cas_hostname');
             $casPort = config('cas.cas_port', 443);
             $casUri = config('cas.cas_uri', '/cas');
@@ -185,9 +200,11 @@ class SSOController extends Controller
             ]);
 
             // ✅ Call CAS validation endpoint
-            $response = Http::withOptions([
-                'verify' => false, // Disable SSL verification untuk development
-            ])
+            $httpOptions = config('app.env') === 'production'
+                ? [] // Enable SSL verification in production
+                : ['verify' => false]; // Only disable in development
+
+            $response = Http::withOptions($httpOptions)
                 ->timeout(10)
                 ->get($validationUrl, [
                     'service' => $serviceUrl,
@@ -195,6 +212,9 @@ class SSOController extends Controller
                 ]);
 
             if (!$response->successful()) {
+                // ✅ Clear ticket from cache jika validation gagal
+                Cache::forget($cacheKey);
+
                 return [
                     'valid' => false,
                     'error' => 'HTTP error: ' . $response->status()
@@ -205,12 +225,24 @@ class SSOController extends Controller
             Log::info('CAS Validation Response', ['xml' => $xmlResponse]);
 
             // ✅ Parse XML response
-            return $this->parseValidationResponse($xmlResponse);
+            $result = $this->parseValidationResponse($xmlResponse);
+
+            // ✅ Jika validation gagal, clear ticket cache
+            if (!$result['valid']) {
+                Cache::forget($cacheKey);
+            }
+
+            return $result;
         } catch (\Exception $e) {
             Log::error('Ticket Validation Error', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString()
             ]);
+
+            // ✅ Clear ticket cache on error
+            if (isset($cacheKey)) {
+                Cache::forget($cacheKey);
+            }
 
             return [
                 'valid' => false,
@@ -648,45 +680,147 @@ class SSOController extends Controller
     }
 
     /**
-     * ✅ SSO Logout - Redirect Langsung ke CAS Login Page
+     * ✅ SSO Logout - Conditional berdasarkan User Type
+     * 
+     * User Internal → Single Logout dari CAS (ngembangin/auth.esdm.go.id)
+     * User Eksternal → Regular Logout → Redirect ke /login
      */
     public function logout()
     {
         try {
-            // Add log sebelum logout
-            $this->addLog('sso_logout', 'Logout via SSO ESDM');
+            // Get user sebelum logout
+            $user = Auth::user();
+            $userType = $user ? $user->type : null;
+            $userName = $user ? $user->name : 'Unknown';
+            $userId = $user ? $user->id : null;
 
-            // Logout user
+            Log::info('Logout Initiated', [
+                'user_id' => $userId,
+                'user_name' => $userName,
+                'user_type' => $userType
+            ]);
+
+            // Add log sebelum logout
+            $this->addLog('logout', "User {$userName} logged out (type: {$userType})");
+
+            // Logout user dari aplikasi
             Auth::logout();
             session()->invalidate();
             session()->regenerateToken();
             session()->forget(['cas_user', 'cas_attributes', 'pending_sso_user']);
 
-            $casHostname = config('cas.cas_hostname');
-            $casPort = config('cas.cas_port', 443);
-            $casUri = config('cas.cas_uri', '/cas');
+            // ✅ Clear cache ticket jika ada
+            $this->clearCASTicketCache();
 
-            // ✅ Service URL untuk re-login
-            $serviceUrl = route('login.sso');
-
-            // ✅ Langsung redirect ke CAS Login dengan service parameter
-            $casLoginUrl = sprintf(
-                'https://%s:%d%s/login?service=%s',
-                $casHostname,
-                $casPort,
-                $casUri,
-                urlencode($serviceUrl)
-            );
-
-            Log::info('SSO Logout - Redirect to CAS Login', [
-                'service_url' => $serviceUrl,
-                'cas_login_url' => $casLoginUrl
+            // ✅ Conditional Redirect berdasarkan user type
+            if ($userType === 'internal') {
+                return $this->logoutInternalUser();
+            } else {
+                return $this->logoutExternalUser();
+            }
+        } catch (\Exception $e) {
+            Log::error('Logout Error', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
             ]);
 
-            return redirect($casLoginUrl);
+            // Fallback ke login page KaGeo
+            return redirect('/login')->with('error', 'Gagal logout');
+        }
+    }
+
+    /**
+     * ✅ Logout Internal User (Pegawai ESDM via SSO)
+     * 
+     * Flow (Development - ngembangin.esdm.go.id):
+     * 1. Session KaGeo sudah dihapus
+     * 2. Redirect ke: https://ngembangin.esdm.go.id:443/cas/logout
+     * 3. CAS Server hapus session SSO & tiket
+     * 4. CAS Redirect ke: https://ngembangin.esdm.go.id:443/cas/login?service=...
+     * 
+     * Flow (Production - auth.esdm.go.id):
+     * 1. Session KaGeo sudah dihapus
+     * 2. Redirect ke: https://auth.esdm.go.id:443/cas/logout
+     * 3. CAS Server hapus session SSO & tiket
+     * 4. CAS Redirect ke: https://auth.esdm.go.id:443/cas/login?service=...
+     */
+    protected function logoutInternalUser()
+    {
+        // ✅ CAS Server SAMA dengan environment
+        $casHostname = config('cas.cas_hostname'); // ngembangin.esdm.go.id (dev) / auth.esdm.go.id (prod)
+        $casPort = config('cas.cas_port', 443);
+        $casUri = config('cas.cas_uri', '/cas');
+
+        // ✅ Service URL untuk redirect setelah logout
+        // Akan redirect ke CAS Login dengan parameter service
+        $serviceUrl = route('login.sso');
+
+        // ✅ Build CAS Logout URL
+        // Development: https://ngembangin.esdm.go.id:443/cas/logout?service=http://127.0.0.1:8000/login/sso
+        // Production: https://auth.esdm.go.id:443/cas/logout?service=https://kageo.esdm.go.id/login/sso
+        $casLogoutUrl = sprintf(
+            'https://%s:%d%s/logout?service=%s',
+            $casHostname,
+            $casPort,
+            $casUri,
+            urlencode($serviceUrl)
+        );
+
+        Log::info('Internal User Logout - Single Logout from CAS', [
+            'environment' => config('app.env'),
+            'cas_server' => "{$casHostname}:{$casPort}",
+            'cas_logout_url' => $casLogoutUrl,
+            'service_url' => $serviceUrl,
+            'flow' => [
+                '1. KaGeo logout (session cleared)',
+                "2. Redirect to CAS logout: {$casHostname}/cas/logout",
+                '3. CAS server clears SSO session & ticket',
+                "4. CAS redirects to: {$casHostname}/cas/login?service=..."
+            ]
+        ]);
+
+        return redirect($casLogoutUrl);
+    }
+
+    /**
+     * ✅ Logout External User
+     * 
+     * Flow:
+     * 1. Session KaGeo sudah dihapus
+     * 2. Redirect ke KaGeo Login page
+     */
+    protected function logoutExternalUser()
+    {
+        $loginUrl = config('cas.app_login_url', url('/login'));
+
+        Log::info('External User Logout - Redirect to KaGeo Login', [
+            'redirect_url' => $loginUrl
+        ]);
+
+        return redirect($loginUrl)->with('status', 'Anda telah berhasil logout');
+    }
+
+    /**
+     * ✅ Clear CAS Ticket Cache
+     */
+    protected function clearCASTicketCache()
+    {
+        try {
+            // Clear semua cache yang berhubungan dengan CAS ticket
+            $cacheKeys = [
+                'cas_ticket_*',
+                'sipeg_user_menu_*'
+            ];
+
+            foreach ($cacheKeys as $pattern) {
+                Cache::flush(); // Simple flush, atau gunakan pattern matching jika tersedia
+            }
+
+            Log::info('CAS Ticket Cache Cleared');
         } catch (\Exception $e) {
-            Log::error('SSO Logout Error', ['error' => $e->getMessage()]);
-            return redirect('/')->with('error', 'Gagal logout');
+            Log::error('Error clearing CAS ticket cache', [
+                'error' => $e->getMessage()
+            ]);
         }
     }
 }

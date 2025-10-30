@@ -69,8 +69,7 @@ return [
 
     'cas_redirect_path' => env('CAS_REDIRECT_PATH', '/admin'),
 
-    // ✅ Logout Redirect URLs
-    'cas_logout_redirect' => env('CAS_LOGOUT_REDIRECT', 'https://auth.esdm.go.id/cas/login'),
+    // ✅ URL login KaGeo untuk user eksternal
     'app_login_url' => env('APP_LOGIN_URL', env('APP_URL') . '/login'),
 
     /*
