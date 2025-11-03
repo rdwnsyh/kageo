@@ -62,7 +62,7 @@ class Navbar extends Component
         session()->invalidate();
         session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'Logout berhasil');
+        return redirect()->route('login')->with('success', 'Logout successful');
     }
 
     public function render()

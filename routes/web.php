@@ -25,6 +25,7 @@ Route::get('/categories', CategoriesPage::class);
 Route::get('/koleksi', KoleksiPage::class);
 Route::get('/koleksi/{id}', KoleksiDetailPage::class);
 Route::get('/search', SearchPage::class);
+Route::get('/cart', CartPage::class)->name('cart');
 
 // Guest Routes
 Route::middleware('guest')->group(function () {
@@ -34,10 +35,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', LoginPage::class)->name('login');
 });
 
-// ✅ SSO Routes (tanpa logout route, karena handle di Livewire)
+// SSO Routes
 Route::get('/login/sso', [SSOController::class, 'login'])->name('login.sso');
 
-// Protected Routes
+// Protected Routes - User Eksternal Only
 Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', CheckoutPage::class)->name('checkout');
     Route::get('/my-loans', MyLoanPage::class)->name('my-loans');

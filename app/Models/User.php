@@ -80,9 +80,18 @@ class User extends Authenticatable implements FilamentUser
             ->logOnly(['name', 'email', 'nip', 'type']);
     }
 
+    /**
+     * ✅ UPDATED: Only internal users with roles can access admin panel
+     */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->hasAnyRole();
+        // User eksternal tidak bisa akses panel admin
+        if ($this->type === 'eksternal') {
+            return false;
+        }
+
+        // User internal harus punya role
+        return $this->type === 'internal' && $this->hasAnyRole();
     }
 
     /**

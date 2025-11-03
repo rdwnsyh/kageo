@@ -10,28 +10,38 @@ class LoginPage extends Component
     public $email;
     public $password;
 
-    /**
-     * ✅ Regular email/password login
-     */
-    public function save()
+    protected function rules()
     {
-        $this->validate([
+        return [
             'email' => 'required|email',
             'password' => 'required',
-        ]);
+        ];
+    }
+
+    protected $messages = [
+        'email.required' => 'Email is required.',
+        'email.email' => 'Please enter a valid email address.',
+        'password.required' => 'Password is required.',
+    ];
+
+    public function save()
+    {
+        $this->validate();
 
         if (Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
             session()->regenerate();
 
-            return redirect()->intended('/admin');
+            $user = Auth::user();
+
+            // Redirect berdasarkan user type
+            return $user->type === 'internal'
+                ? redirect()->intended('/admin')
+                : redirect()->intended('/');
         }
 
-        $this->addError('email', 'Invalid credentials');
+        $this->addError('email', 'Invalid email or password.');
     }
 
-    /**
-     * ✅ Redirect to SSO login
-     */
     public function loginWithSSO()
     {
         return redirect()->route('login.sso');
