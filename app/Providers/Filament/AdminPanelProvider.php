@@ -136,13 +136,6 @@ class AdminPanelProvider extends PanelProvider
                 MenuItem::make()
                     ->label(function () {
                         $user = Auth::user();
-                        return 'Role: ' . ($this->getUserRole($user) ?? 'User');
-                    })
-                    ->icon('heroicon-o-shield-check')
-                    ->url('#'),
-                MenuItem::make()
-                    ->label(function () {
-                        $user = Auth::user();
                         if ($user && $user->type === 'internal' && $user->nip) {
                             $sipegData = $this->getSipegData($user->nip);
                             return 'Unit: ' . ($sipegData['kode_org'] ?? '-');
@@ -164,10 +157,6 @@ class AdminPanelProvider extends PanelProvider
                     ->icon('heroicon-o-briefcase')
                     ->visible(fn() => Auth::user()?->type === 'internal')
                     ->url('#'),
-                // MenuItem::make()
-                //     ->label('Profile')
-                //     ->icon('heroicon-o-user-circle')
-                //     ->url('admin/account')
             ])
             ->plugins([
                 FilamentShieldPlugin::make(),
