@@ -241,7 +241,7 @@ class DataKoleksiResource extends Resource
                                 ->live()
                                 ->afterStateUpdated(fn(Set $set) => $set('propinsi', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('kota', null)),
-                            Forms\Components\Select::make('propinsi')
+                            Forms\Components\Select::make('Provinsi')
                                 ->options(fn(Get $get): array => match ($get('pulau')) {
                                     'BALI dan NUSA TENGGARA' => [
                                         'Bali' => 'Bali',
@@ -464,6 +464,12 @@ class DataKoleksiResource extends Resource
                                 })
                                 ->preload()
                                 ->live(),
+                            Forms\Components\TextInput::make('kecamatan')
+                                ->maxLength(255)
+                                ->label('Kecamatan'),
+                            Forms\Components\TextInput::make('desa')
+                                ->maxLength(255)
+                                ->label('Desa/Kelurahan'),
                             Forms\Components\TextInput::make('alamat')
                                 ->maxLength(255)
                                 ->columnSpanFull(),
@@ -650,6 +656,10 @@ class DataKoleksiResource extends Resource
                 Tables\Columns\TextColumn::make('propinsi')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('kota')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('kecamatan')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('desa')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('alamat')
                     ->searchable(),

@@ -38,6 +38,9 @@ Route::middleware('guest')->group(function () {
 // SSO Routes
 Route::get('/login/sso', [SSOController::class, 'login'])->name('login.sso');
 
+// Admin route - redirect to SSO login
+Route::get('/admin/login', [SSOController::class, 'login'])->name('admin.sso.login');
+
 // Protected Routes - User Eksternal Only
 Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', CheckoutPage::class)->name('checkout');

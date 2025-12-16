@@ -42,6 +42,8 @@ class DataKoleksi extends Model implements HasMedia
         'pulau',
         'propinsi',
         'kota',
+        'kecamatan',
+        'desa',
         'alamat',
         'latitude',
         'longitude',

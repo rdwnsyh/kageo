@@ -50,6 +50,7 @@ use BezhanSalleh\FilamentShield\Resources\RoleResource;
 use Rmsramos\Activitylog\Resources\ActivitylogResource;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\MenuItem;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 
@@ -68,7 +69,7 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Indigo,
             ])
             ->font('Inter', provider: GoogleFontProvider::class)
-            ->darkMode(false)
+            ->darkMode(true)
             ->favicon(asset('images/favicon.ico'))
             ->databaseNotifications()
 
@@ -76,6 +77,35 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn() => $this->renderSipegUserInfo()
+            )
+            // ✅ Render Hook untuk custom dark mode sidebar
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn() => '<style>
+                    .dark .fi-sidebar {
+                        background-color: #000000 !important;
+                        border-color: #1f1f1f !important;
+                    }
+                    .dark .fi-sidebar-nav {
+                        background-color: #000000 !important;
+                    }
+                    .dark .fi-sidebar-header {
+                        background-color: #000000 !important;
+                        border-bottom-color: #1f1f1f !important;
+                    }
+                    .dark .fi-sidebar-item {
+                        color: #e5e7eb !important;
+                    }
+                    .dark .fi-sidebar-item:hover {
+                        background-color: #1a1a1a !important;
+                    }
+                    .dark .fi-sidebar-item-active {
+                        background-color: #2a2a2a !important;
+                    }
+                    .dark .fi-sidebar-group-label {
+                        color: #9ca3af !important;
+                    }
+                </style>'
             )
 
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
@@ -101,6 +131,43 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+            ])
+            ->userMenuItems([
+                MenuItem::make()
+                    ->label(function () {
+                        $user = Auth::user();
+                        return 'Role: ' . ($this->getUserRole($user) ?? 'User');
+                    })
+                    ->icon('heroicon-o-shield-check')
+                    ->url('#'),
+                MenuItem::make()
+                    ->label(function () {
+                        $user = Auth::user();
+                        if ($user && $user->type === 'internal' && $user->nip) {
+                            $sipegData = $this->getSipegData($user->nip);
+                            return 'Unit: ' . ($sipegData['kode_org'] ?? '-');
+                        }
+                        return 'Unit: -';
+                    })
+                    ->icon('heroicon-o-building-office')
+                    ->visible(fn() => Auth::user()?->type === 'internal')
+                    ->url('#'),
+                MenuItem::make()
+                    ->label(function () {
+                        $user = Auth::user();
+                        if ($user && $user->type === 'internal' && $user->nip) {
+                            $sipegData = $this->getSipegData($user->nip);
+                            return 'Jabatan: ' . ($sipegData['jabatan'] ?? '-');
+                        }
+                        return 'Jabatan: -';
+                    })
+                    ->icon('heroicon-o-briefcase')
+                    ->visible(fn() => Auth::user()?->type === 'internal')
+                    ->url('#'),
+                // MenuItem::make()
+                //     ->label('Profile')
+                //     ->icon('heroicon-o-user-circle')
+                //     ->url('admin/account')
             ])
             ->plugins([
                 FilamentShieldPlugin::make(),
@@ -169,10 +236,7 @@ class AdminPanelProvider extends PanelProvider
             return '';
         }
 
-        return view('vendor.filament-panels.components.sipeg-user-menu-info', [
-            'sipegData' => $sipegData,
-            'userRole' => $userRole // ✅ Pass role ke view
-        ])->render();
+        return '';
     }
 
     /**
