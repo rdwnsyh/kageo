@@ -33,10 +33,27 @@ class LoginPage extends Component
 
             $user = Auth::user();
 
-            // Redirect berdasarkan user type
-            return $user->type === 'internal'
-                ? redirect()->intended('/admin')
-                : redirect()->intended('/');
+            // ✅ Check permission untuk semua user (internal & eksternal)
+            $permissionCount = $user->getPermissionCount();
+
+            if ($permissionCount === 0) {
+                // User tanpa permission tidak bisa akses admin
+                // Redirect ke home untuk user eksternal
+                if ($user->type === 'eksternal') {
+                    return redirect()->intended('/');
+                }
+
+                // User internal tanpa permission, logout dan tampilkan error
+                Auth::logout();
+                session()->invalidate();
+                session()->regenerateToken();
+
+                $this->addError('email', 'Akun Anda belum memiliki hak akses. Silakan hubungi Administrator.');
+                return;
+            }
+
+            // User dengan permission (internal atau eksternal), redirect ke admin
+            return redirect()->intended('/admin');
         }
 
         $this->addError('email', 'Invalid email or password.');

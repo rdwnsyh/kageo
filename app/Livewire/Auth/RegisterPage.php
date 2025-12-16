@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Rules\ReChaptcha;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
-use Spatie\Permission\Models\Role;
 use Illuminate\Validation\Rules\Password;
 
 class RegisterPage extends Component
@@ -61,19 +60,11 @@ class RegisterPage extends Component
                 'type' => 'eksternal',
             ]);
 
-            // Assign role peneliti
-            $penelitiRole = Role::where('name', 'peneliti')->first();
-
-            if ($penelitiRole) {
-                $user->assignRole($penelitiRole);
-            } else {
-                // Jika role belum ada, buat role baru
-                $penelitiRole = Role::create(['name' => 'peneliti', 'guard_name' => 'web']);
-                $user->assignRole($penelitiRole);
-            }
+            // ✅ User tidak otomatis mendapat role
+            // Admin harus manual assign role dan permission ke user
 
             // Redirect ke login dengan success message
-            session()->flash('success', 'Registration successful! Please login with your credentials.');
+            session()->flash('success', 'Registration successful! Please wait for administrator to activate your account.');
 
             return redirect()->route('login');
         } catch (\Exception $e) {

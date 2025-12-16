@@ -81,17 +81,55 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * ✅ UPDATED: Only internal users with roles can access admin panel
+     * ✅ UPDATED: User dengan permissions dapat access admin panel
+     * Logika: 
+     * - User tanpa role: tidak bisa akses
+     * - User tanpa permission (count = 0): tidak bisa akses
+     * - User dengan permission (count != 0): bisa akses berdasarkan role_has_permissions
+     * 
+     * Note: Baik user internal maupun eksternal bisa akses admin jika punya permission
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        // User eksternal tidak bisa akses panel admin
-        if ($this->type === 'eksternal') {
-            return false;
+        // User harus punya role
+        if (!$this->hasAnyRole()) {
         }
 
-        // User internal harus punya role
-        return $this->type === 'internal' && $this->hasAnyRole();
+        // ✅ Check permission count dari role_has_permissions
+        // Jika permission count = 0, user tidak bisa akses admin panel
+        $permissionCount = $this->getPermissionCount();
+
+        return $permissionCount > 0;
+    }
+
+    /**
+     * ✅ Get total permission count dari role user
+     * Membaca dari role_has_permissions
+     */
+    public function getPermissionCount(): int
+    {
+        try {
+            // Get semua role IDs dari user
+            $roleIds = $this->roles()->pluck('id')->toArray();
+
+            if (empty($roleIds)) {
+                return 0;
+            }
+
+            // Count permission dari role_has_permissions
+            $permissionCount = \Illuminate\Support\Facades\DB::table('role_has_permissions')
+                ->whereIn('role_id', $roleIds)
+                ->distinct()
+                ->count('permission_id');
+
+            return $permissionCount;
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Error getting permission count', [
+                'user_id' => $this->id,
+                'error' => $e->getMessage()
+            ]);
+            return 0;
+        }
     }
 
     /**
