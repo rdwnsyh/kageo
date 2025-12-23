@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\SipegController;
+use App\Http\Controllers\Api\WilayahTestController;
 
 /*
 |--------------------------------------------------------------------------
@@ -18,4 +19,13 @@ Route::group(['as' => 'api.'], function () {
 
   // Route baru untuk get employees by organization code
   Route::get('sipeg/get_employees_by_org', [SipegController::class, 'getEmployeesByOrganization'])->name('pegawai.getEmployeesByOrganization');
+
+  // Test Wilayah API Endpoints
+  Route::prefix('test-wilayah')->group(function () {
+    Route::get('provinsi', [WilayahTestController::class, 'getProvinsi'])->name('wilayah.test.provinsi');
+    Route::get('kota/{provinsi_id}', [WilayahTestController::class, 'getKota'])->name('wilayah.test.kota');
+    Route::get('kecamatan/{kota_id}', [WilayahTestController::class, 'getKecamatan'])->name('wilayah.test.kecamatan');
+    Route::get('desa/{kecamatan_id}', [WilayahTestController::class, 'getDesa'])->name('wilayah.test.desa');
+    Route::get('clear-cache', [WilayahTestController::class, 'clearCache'])->name('wilayah.test.clearCache');
+  });
 });

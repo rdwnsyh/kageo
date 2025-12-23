@@ -45,4 +45,11 @@ return [
         'client_secret' => env('SIPEG_API_SECRET', env('SIPEG_SECRET', '')),
         'api_key' => env('SIPEG_APIKEY', 'SIPEG'),
     ],
+
+    'wilayah' => [
+        'base_url' => env('WILAYAH_API_URL', 'https://apicdev.esdm.go.id/development/dev-sandbox'),
+        'client_id' => env('WILAYAH_CLIENT_ID', ''),
+        'client_secret' => env('WILAYAH_CLIENT_SECRET', ''),
+        'verify_ssl' => env('WILAYAH_VERIFY_SSL', false),
+    ],
 ];
