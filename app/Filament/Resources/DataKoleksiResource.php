@@ -265,8 +265,6 @@ class DataKoleksiResource extends Resource
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('kota', null);
-                                    $set('kecamatan', null);
-                                    $set('desa', null);
                                 }),
                             // ✅ Kota - Dynamic from API based on Provinsi
                             Forms\Components\Select::make('kota')
@@ -283,39 +281,17 @@ class DataKoleksiResource extends Resource
                                 ->searchable()
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
-                                    $set('kecamatan', null);
-                                    $set('desa', null);
+                                    // Reset dependent fields
                                 }),
-                            // ✅ Kecamatan - Dynamic from API based on Kota
-                            Forms\Components\Select::make('kecamatan')
+                            // Kecamatan - Manual input
+                            Forms\Components\TextInput::make('kecamatan')
                                 ->label('Kecamatan')
-                                ->options(function (Get $get) {
-                                    $kotaId = $get('kota');
-                                    if (!$kotaId) {
-                                        return [];
-                                    }
-
-                                    $wilayahService = app(WilayahApiService::class);
-                                    return $wilayahService->getKecamatanByKota($kotaId);
-                                })
-                                ->searchable()
-                                ->live()
-                                ->afterStateUpdated(function (Set $set) {
-                                    $set('desa', null);
-                                }),
-                            // ✅ Desa/Kelurahan - Dynamic from API based on Kecamatan
-                            Forms\Components\Select::make('desa')
+                                ->maxLength(255)
+                                ->nullable(),
+                            // Desa/Kelurahan - Manual input
+                            Forms\Components\TextInput::make('desa')
                                 ->label('Desa/Kelurahan')
-                                ->options(function (Get $get) {
-                                    $kecamatanId = $get('kecamatan');
-                                    if (!$kecamatanId) {
-                                        return [];
-                                    }
-
-                                    $wilayahService = app(WilayahApiService::class);
-                                    return $wilayahService->getDesaByKecamatan($kecamatanId);
-                                })
-                                ->searchable()
+                                ->maxLength(255)
                                 ->nullable(),
                             Forms\Components\TextInput::make('alamat')
                                 ->maxLength(255)
