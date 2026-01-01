@@ -40,8 +40,8 @@ return new class extends Migration
             $table->string('pulau', 25)->nullable();
             $table->string('propinsi', 25)->nullable();
             $table->string('kota', 35)->nullable();
-            $table->string('kecamatan', 50)->nullable();
-            $table->string('desa', 50)->nullable();
+            // $table->string('kecamatan', 50)->nullable();
+            // $table->string('desa', 50)->nullable();
             $table->string('alamat')->nullable();
             $table->string('latitude')->nullable();
             $table->string('longitude')->nullable();

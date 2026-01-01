@@ -250,7 +250,7 @@ class DataKoleksiResource extends Resource
                                     $set('kecamatan', null);
                                     $set('desa', null);
                                 }),
-                            // ✅ Provinsi - Dynamic from API
+                            // ✅ Provinsi - Dynamic from API filtered by Pulau
                             Forms\Components\Select::make('propinsi')
                                 ->label('Provinsi')
                                 ->options(function (Get $get) {
@@ -258,8 +258,31 @@ class DataKoleksiResource extends Resource
                                         return [];
                                     }
 
+                                    $pulau = $get('pulau');
+                                    if (!$pulau) {
+                                        return [];
+                                    }
+
+                                    // Mapping pulau to province code prefixes
+                                    $provinsiPrefixes = match ($pulau) {
+                                        'SUMATERA' => ['11', '12', '13', '14', '15', '16', '17', '18', '19', '21'],
+                                        'JAWA' => ['31', '32', '33', '34', '35', '36'],
+                                        'BALI dan NUSA TENGGARA' => ['51', '52', '53'],
+                                        'KALIMANTAN' => ['61', '62', '63', '64', '65'],
+                                        'SULAWESI' => ['71', '72', '73', '74', '75', '76'],
+                                        'MALUKU dan PAPUA' => ['81', '82', '91', '92', '93', '94', '95', '96'],
+                                        default => [],
+                                    };
+
                                     $wilayahService = app(WilayahApiService::class);
-                                    return $wilayahService->getProvinsi();
+                                    $allProvinsi = $wilayahService->getProvinsi();
+
+                                    // Filter provinces based on selected island
+                                    return collect($allProvinsi)
+                                        ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
+                                            return in_array($kode, $provinsiPrefixes);
+                                        })
+                                        ->toArray();
                                 })
                                 ->searchable()
                                 ->live()
@@ -283,16 +306,6 @@ class DataKoleksiResource extends Resource
                                 ->afterStateUpdated(function (Set $set) {
                                     // Reset dependent fields
                                 }),
-                            // Kecamatan - Manual input
-                            Forms\Components\TextInput::make('kecamatan')
-                                ->label('Kecamatan')
-                                ->maxLength(255)
-                                ->nullable(),
-                            // Desa/Kelurahan - Manual input
-                            Forms\Components\TextInput::make('desa')
-                                ->label('Desa/Kelurahan')
-                                ->maxLength(255)
-                                ->nullable(),
                             Forms\Components\TextInput::make('alamat')
                                 ->maxLength(255)
                                 ->columnSpanFull(),
@@ -479,10 +492,6 @@ class DataKoleksiResource extends Resource
                 Tables\Columns\TextColumn::make('propinsi')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('kota')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('kecamatan')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('desa')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('alamat')
                     ->searchable(),
