@@ -53,6 +53,8 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\MenuItem;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use App\Filament\Pages\Auth\Login;
+use Filament\Http\Responses\Auth\Contracts\LogoutResponse;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -62,7 +64,8 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class)
+            ->loginRouteSlug('login')
             ->brandLogo(asset('images/kageo.png'))
             ->brandLogoHeight('3rem')
             ->colors([
@@ -133,6 +136,16 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->userMenuItems([
+                MenuItem::make()
+                    ->label(function () {
+                        $user = Auth::user();
+                        if ($user) {
+                            return 'Role: ' . $this->getUserRole($user);
+                        }
+                        return 'Role: -';
+                    })
+                    ->icon('heroicon-o-shield-check')
+                    ->url('#'),
                 MenuItem::make()
                     ->label(function () {
                         $user = Auth::user();
