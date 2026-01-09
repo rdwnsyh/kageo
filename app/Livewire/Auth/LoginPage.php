@@ -53,7 +53,7 @@ class LoginPage extends Component
             }
 
             // User dengan permission (internal atau eksternal), redirect ke admin
-            return redirect()->intended('/admin');
+            return redirect()->intended('/kageo/admin');
         }
 
         $this->addError('email', 'Invalid email or password.');
