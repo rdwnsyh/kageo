@@ -146,7 +146,7 @@ class SSOController extends Controller
         ]);
 
         // ✅ Redirect to /admin
-        return redirect('/admin')
+        return redirect('/kageo/admin')
             ->with('success', 'Login berhasil via SSO ESDM');
     }
 

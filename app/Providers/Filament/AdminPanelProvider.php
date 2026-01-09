@@ -63,7 +63,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('/kageo/admin')
             ->login(Login::class)
             ->loginRouteSlug('login')
             ->brandLogo(asset('images/kageo.png'))
