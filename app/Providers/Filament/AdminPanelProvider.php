@@ -55,15 +55,22 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use App\Filament\Pages\Auth\Login;
 use Filament\Http\Responses\Auth\Contracts\LogoutResponse;
+use Filament\Support\Facades\FilamentAsset;
 
 class AdminPanelProvider extends PanelProvider
 {
+    public function boot(): void
+    {
+        // Set asset path prefix
+        FilamentAsset::setBasePath('/kageo');
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
             ->default()
             ->id('admin')
-            ->path('/kageo/admin')
+            ->path('kageo/admin')
             ->login(Login::class)
             ->loginRouteSlug('login')
             ->brandLogo(asset('images/kageo.png'))
