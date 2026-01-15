@@ -25,30 +25,32 @@ class AppServiceProvider extends ServiceProvider
 
    public function boot()
     {
-        // // Force HTTPS hanya kalau ada X-Forwarded-Proto
-        // if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
-        //     URL::forceScheme('https');
-        //     $_SERVER['HTTPS'] = 'on';
-        // }
-        
-        // // Detect base path dari REQUEST_URI (untuk semua environment)
-        // if (!$this->app->runningInConsole()) {
-        //     $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+        // Hanya jalankan kalau bukan CLI
+        if (!$this->app->runningInConsole()) {
             
-        //     // Cek apakah ada /kageo di awal URI
-        //     if (strpos($requestUri, '/kageo') === 0) {
-        //         // Pakai scheme yang sedang digunakan (auto detect http/https)
-        //         $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || 
-        //                 (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
-        //                 ? 'https' : 'http';
-                
-        //         $host = $_SERVER['HTTP_HOST'] ?? '';
-        //         $fullUrl = $scheme . '://' . $host . '/kageo';
-                
-        //         URL::forceRootUrl($fullUrl);
-        //         config(['app.url' => $fullUrl]);
-        //     }
-        // }
+            // 1. Handle HTTPS dari reverse proxy
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
+                    (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+            
+            if ($isHttps) {
+                URL::forceScheme('https');
+            }
+            
+            // 2. Detect base path dari REQUEST_URI
+            $requestUri = $_SERVER['REQUEST_URI'] ?? '';
+            $scheme = $isHttps ? 'https' : 'http';
+            $host = $_SERVER['HTTP_HOST'] ?? '';
+            
+            // Cek kalau ada /kageo di path
+            if (strpos($requestUri, '/kageo') === 0) {
+                $baseUrl = $scheme . '://' . $host . '/kageo';
+                URL::forceRootUrl($baseUrl);
+            } else {
+                // Kalau ga ada /kageo, set URL normal
+                $baseUrl = $scheme . '://' . $host;
+                URL::forceRootUrl($baseUrl);
+            }
+        }
     }
     
 }
