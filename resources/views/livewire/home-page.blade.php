@@ -1,11 +1,11 @@
-<div class="w-full h-screen bg-[url('/public/full_bg.png')] bg-cover py-10 px-4 sm:px-6 lg:px-8 mx-auto relative">
+<div class="w-full h-screen bg-[url('{{ asset('/public/full_bg.png') }')] bg-cover py-10 px-4 sm:px-6 lg:px-8 mx-auto relative">
     <!-- Hero -->
     <div class="relative overflow-hidden">
         <div class="max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-24">
             <div class="text-center">
                 <div class="mb-5">
                     <!-- Gambar yang dipusatkan -->
-                    <img src="/images/kageo.png" alt="Home" class="lg:w-70 lg:h-55 mb-6 mx-auto">
+                    <img src="{{ asset('images/kageo.png') }" alt="Home" class="lg:w-70 lg:h-55 mb-6 mx-auto">
                 </div>
 
                 <div class="mt-7 sm:mt-12 mx-auto max-w-xl relative">
