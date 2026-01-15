@@ -25,23 +25,30 @@ class AppServiceProvider extends ServiceProvider
 
    public function boot()
     {
-        if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
+        // 1. Force HTTPS untuk reverse proxy
+        if (request()->header('X-Forwarded-Proto') === 'https' || 
+            (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) {
             URL::forceScheme('https');
+            $_SERVER['HTTPS'] = 'on';
         }
         
-        if (!$this->app->runningInConsole()) {
-            // Detect base path dari SCRIPT_NAME
-            $scriptName = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
-            $basePath = rtrim(str_replace('/index.php', '', $scriptName), '/');
+        // 2. Auto-detect base path (hanya untuk web request)
+        if (!$this->app->runningInConsole() && request()->getHttpHost()) {
+            // Detect base path dari directory index.php
+            $scriptPath = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
+            $basePath = rtrim(dirname($scriptPath), '/');
             
-            if ($basePath && $basePath !== '') {
-                // Set asset base path
-                config(['app.asset_url' => $basePath]);
-                
-                // Set full URL
-                $url = request()->getScheme() . '://' . request()->getHttpHost() . $basePath;
-                URL::forceRootUrl($url);
-            }
+            // Kalau basePath cuma '/' atau kosong, berarti root
+            $basePath = ($basePath === '/' || $basePath === '\\') ? '' : $basePath;
+            
+            // Build full URL
+            $scheme = request()->getScheme();
+            $host = request()->getHttpHost();
+            $fullUrl = $scheme . '://' . $host . $basePath;
+            
+            // Set ke Laravel
+            URL::forceRootUrl($fullUrl);
+            config(['app.url' => $fullUrl]);
         }
     }
 
