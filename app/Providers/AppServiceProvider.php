@@ -25,30 +25,24 @@ class AppServiceProvider extends ServiceProvider
 
    public function boot()
     {
-        // 1. Force HTTPS untuk reverse proxy
-        if (request()->header('X-Forwarded-Proto') === 'https' || 
-            (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) {
+        // Force HTTPS
+        if (request()->header('X-Forwarded-Proto') === 'https') {
             URL::forceScheme('https');
-            $_SERVER['HTTPS'] = 'on';
         }
         
-        // 2. Auto-detect base path (hanya untuk web request)
-        if (!$this->app->runningInConsole() && request()->getHttpHost()) {
-            // Detect base path dari directory index.php
-            $scriptPath = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
-            $basePath = rtrim(dirname($scriptPath), '/');
+        // Detect base path dari REQUEST_URI
+        if (!$this->app->runningInConsole()) {
+            $requestUri = $_SERVER['REQUEST_URI'] ?? '';
             
-            // Kalau basePath cuma '/' atau kosong, berarti root
-            $basePath = ($basePath === '/' || $basePath === '\\') ? '' : $basePath;
-            
-            // Build full URL
-            $scheme = request()->getScheme();
-            $host = request()->getHttpHost();
-            $fullUrl = $scheme . '://' . $host . $basePath;
-            
-            // Set ke Laravel
-            URL::forceRootUrl($fullUrl);
-            config(['app.url' => $fullUrl]);
+            // Cek apakah ada /kageo di awal URI
+            if (strpos($requestUri, '/kageo') === 0) {
+                $scheme = request()->getScheme();
+                $host = request()->getHttpHost();
+                $fullUrl = $scheme . '://' . $host . '/kageo';
+                
+                URL::forceRootUrl($fullUrl);
+                config(['app.url' => $fullUrl]);
+            }
         }
     }
 
