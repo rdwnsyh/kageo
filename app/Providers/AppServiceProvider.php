@@ -23,25 +23,25 @@ class AppServiceProvider extends ServiceProvider
      */
     // app/Providers/AppServiceProvider.php
 
-    public function boot()
+   public function boot()
     {
-        // Deteksi HTTPS dari reverse proxy
         if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
             URL::forceScheme('https');
-            $_SERVER['HTTPS'] = 'on';
         }
         
-        // Auto detect base URL
         if (!$this->app->runningInConsole()) {
-            $url = request()->getScheme() . '://' . request()->getHttpHost();
+            // Detect base path dari SCRIPT_NAME
+            $scriptName = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
+            $basePath = rtrim(str_replace('/index.php', '', $scriptName), '/');
             
-            // Deteksi sub-path
-            $basePath = rtrim(dirname(request()->getScriptName()), '/');
-            if ($basePath && $basePath !== '/') {
-                $url .= $basePath;
+            if ($basePath && $basePath !== '') {
+                // Set asset base path
+                config(['app.asset_url' => $basePath]);
+                
+                // Set full URL
+                $url = request()->getScheme() . '://' . request()->getHttpHost() . $basePath;
+                URL::forceRootUrl($url);
             }
-            
-            URL::forceRootUrl($url);
         }
     }
 
