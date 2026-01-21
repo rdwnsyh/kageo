@@ -21,10 +21,10 @@ use App\Http\Controllers\Auth\SSOController;
 
 // Public Routes
 Route::get('/', HomePage::class)->name('home');
-Route::get('/categories', CategoriesPage::class);
-Route::get('/koleksi', KoleksiPage::class);
-Route::get('/koleksi/{id}', KoleksiDetailPage::class);
-Route::get('/search', SearchPage::class);
+Route::get('/categories', CategoriesPage::class)->name('categories');
+Route::get('/koleksi', KoleksiPage::class)->name('koleksi');
+Route::get('/koleksi/{id}', KoleksiDetailPage::class)->name('koleksi.show');
+Route::get('/search', SearchPage::class)->name('search');
 Route::get('/cart', CartPage::class)->name('cart');
 
 // Guest Routes
