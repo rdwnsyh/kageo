@@ -6,7 +6,7 @@ use App\Filament\Resources\ViewStorageResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ViewRecord;
 
-class ViewViewStorage extends ViewRecord
+class ViewKategoriBmn extends ViewRecord
 {
     protected static string $resource = ViewStorageResource::class;
 
