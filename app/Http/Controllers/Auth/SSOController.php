@@ -62,8 +62,8 @@ class SSOController extends Controller
         $casPort = config('cas.cas_port', 443);
         $casUri = config('cas.cas_uri', '/cas');
 
-        // ✅ Service URL = route yang sama (/login/sso) - paksa HTTPS
-        $serviceUrl = 'https://ngembangin.esdm.go.id/kageo' . route('login.sso', [], false);
+        // ✅ Service URL = route yang sama (/login/sso)
+        $serviceUrl = route('login.sso');
 
         // Build CAS Login URL
         $casLoginUrl = sprintf(
@@ -146,7 +146,7 @@ class SSOController extends Controller
         ]);
 
         // ✅ Redirect to /admin
-        return redirect('/admin')
+        return redirect('/kageo/admin')
             ->with('success', 'Login berhasil via SSO ESDM');
     }
 
@@ -176,7 +176,7 @@ class SSOController extends Controller
             $casVersion = config('cas.cas_version', '3.0');
 
             // ✅ Service URL untuk validasi (harus sama dengan yang dikirim saat login)
-            $serviceUrl = 'https://ngembangin.esdm.go.id/kageo' . route('login.sso', [], false);
+            $serviceUrl = route('login.sso');
 
             // Pilih validation endpoint berdasarkan CAS version
             $validationEndpoint = match ($casVersion) {

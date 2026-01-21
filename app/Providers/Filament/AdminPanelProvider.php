@@ -63,7 +63,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+        ->path('admin')
             ->login(Login::class)
             ->loginRouteSlug('login')
             ->brandLogo(asset('images/kageo.png'))
@@ -73,6 +73,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->font('Inter', provider: GoogleFontProvider::class)
             ->darkMode(true)
+            ->locale('id')
             ->favicon(asset('images/favicon.ico'))
             ->databaseNotifications()
 
