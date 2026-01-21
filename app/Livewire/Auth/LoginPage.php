@@ -26,6 +26,7 @@ class LoginPage extends Component
 
     public function save()
     {
+        dd('save method called');
         $this->validate();
 
         \Log::info('Login attempt', ['email' => $this->email]);
