@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\ViewStorageResource\Page;
+namespace App\Filament\Resources\ViewStorageResource\Pages;
 
 use App\Filament\Resources\ViewStorageResource;
 use Filament\Actions;
