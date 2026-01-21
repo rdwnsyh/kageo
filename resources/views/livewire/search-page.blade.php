@@ -15,7 +15,7 @@
             <div class="w-full px-3 mb-6 sm:w-1/2 md:w-1/3">
                 <div class="border border-gray-300 dark:border-gray-700">
                     <div class="relative bg-gray-200">
-                        <a href="/koleksi/{{ $koleksi->id }}" class="">
+                        <a href="{{ route('koleksi.show') }}" class="">
                             @if(!empty($koleksi->gambar) && is_array($koleksi->gambar))
                             <img src="{{ url('storage', $koleksi->gambar[0]) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full h-56 mx-auto">
                             @else
