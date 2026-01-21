@@ -20,7 +20,7 @@ use App\Livewire\Auth\PasswordExpirationPage;
 use App\Http\Controllers\Auth\SSOController;
 
 // Public Routes
-Route::get('/kageo', HomePage::class)->name('home');
+Route::get('/', HomePage::class)->name('home');
 Route::get('/categories', CategoriesPage::class)->name('categories');
 Route::get('/koleksi', KoleksiPage::class)->name('koleksi');
 Route::get('/koleksi/{id}', KoleksiDetailPage::class)->name('koleksi.show');
