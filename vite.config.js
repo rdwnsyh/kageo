@@ -2,6 +2,8 @@ import { defineConfig } from 'vite'
 import laravel, { refreshPaths } from 'laravel-vite-plugin'
 
 export default defineConfig({
+    // Base path for production build
+    base: process.env.APP_ENV === 'production' ? '/kageo/' : '/',
     plugins: [
         laravel({
             input: ['resources/css/app.css', 
