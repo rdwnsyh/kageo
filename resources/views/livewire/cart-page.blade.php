@@ -61,7 +61,7 @@
                         <span class="font-semibold">{{ $grand_total }}</span>
                     </div>
                     @if (!empty($cart_items))
-                    <a href="/checkout" class="bg-blue-500 block text-center text-white py-2 px-4 rounded-lg mt-4 w-full hover:bg-blue-600">Checkout</a>
+                    <a href="{{ route('checkout') }}" class="bg-blue-500 block text-center text-white py-2 px-4 rounded-lg mt-4 w-full hover:bg-blue-600">Checkout</a>
                     @endif
                 </div>
             </div>

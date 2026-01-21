@@ -62,8 +62,8 @@ class SSOController extends Controller
         $casPort = config('cas.cas_port', 443);
         $casUri = config('cas.cas_uri', '/cas');
 
-        // ✅ Service URL = route yang sama (/login/sso)
-        $serviceUrl = route('login.sso');
+        // ✅ Service URL = route yang sama (/login/sso) - paksa HTTPS
+        $serviceUrl = secure_url(route('login.sso', [], false));
 
         // Build CAS Login URL
         $casLoginUrl = sprintf(
