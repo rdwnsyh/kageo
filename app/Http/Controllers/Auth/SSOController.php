@@ -63,7 +63,7 @@ class SSOController extends Controller
         $casUri = config('cas.cas_uri', '/cas');
 
         // ✅ Service URL = route yang sama (/login/sso)
-        $serviceUrl = route('login.sso');
+        $serviceUrl = secure_url(route('login.sso', [], false));
 
         // Build CAS Login URL
         $casLoginUrl = sprintf(
@@ -176,7 +176,7 @@ class SSOController extends Controller
             $casVersion = config('cas.cas_version', '3.0');
 
             // ✅ Service URL untuk validasi (harus sama dengan yang dikirim saat login)
-            $serviceUrl = route('login.sso');
+            $serviceUrl = secure_url(route('login.sso', [], false));
 
             // Pilih validation endpoint berdasarkan CAS version
             $validationEndpoint = match ($casVersion) {
@@ -753,7 +753,7 @@ class SSOController extends Controller
 
         // ✅ Service URL untuk redirect setelah logout
         // Akan redirect ke CAS Login dengan parameter service
-        $serviceUrl = route('login.sso');
+        $serviceUrl = secure_url(route('login.sso', [], false));
 
         // ✅ Build CAS Logout URL
         // Development: https://ngembangin.esdm.go.id:443/cas/logout?service=http://127.0.0.1:8000/login/sso
