@@ -28,18 +28,24 @@ class LoginPage extends Component
     {
         $this->validate();
 
+        \Log::info('Login attempt', ['email' => $this->email]);
+
         if (Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
+            \Log::info('Auth successful');
             session()->regenerate();
 
             $user = Auth::user();
 
             // ✅ Check permission untuk semua user (internal & eksternal)
-            $permissionCount = $user->getPermissionCount();
+            $permissionCount = $user->permissions->count();
+
+            \Log::info('Permission count', ['count' => $permissionCount]);
 
             if ($permissionCount === 0) {
                 // User tanpa permission tidak bisa akses admin
                 // Redirect ke home untuk user eksternal
                 if ($user->type === 'eksternal') {
+                    \Log::info('Redirect to home');
                     return redirect()->intended('/');
                 }
 
@@ -53,9 +59,11 @@ class LoginPage extends Component
             }
 
             // User dengan permission (internal atau eksternal), redirect ke admin
-            return redirect()->intended('/kageo/admin');
+            \Log::info('Redirect to admin');
+            return redirect('/kageo/admin');
         }
 
+        \Log::info('Auth failed');
         $this->addError('email', 'Invalid email or password.');
     }
 
