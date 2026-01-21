@@ -63,7 +63,7 @@ class SSOController extends Controller
         $casUri = config('cas.cas_uri', '/cas');
 
         // ✅ Service URL = route yang sama (/login/sso) - paksa HTTPS
-        $serviceUrl = secure_url(route('login.sso', [], false));
+        $serviceUrl = str_replace('http://', 'https://', config('app.url')) . route('login.sso', [], false);
 
         // Build CAS Login URL
         $casLoginUrl = sprintf(
@@ -176,7 +176,7 @@ class SSOController extends Controller
             $casVersion = config('cas.cas_version', '3.0');
 
             // ✅ Service URL untuk validasi (harus sama dengan yang dikirim saat login)
-            $serviceUrl = route('login.sso');
+            $serviceUrl = str_replace('http://', 'https://', config('app.url')) . route('login.sso', [], false);
 
             // Pilih validation endpoint berdasarkan CAS version
             $validationEndpoint = match ($casVersion) {
