@@ -26,10 +26,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Force Livewire asset path
-        Livewire::setScriptRoute(function ($handle) {
-            return \Illuminate\Support\Facades\Route::get('/kageo/livewire/livewire.js', $handle);
-        });
+        //
     }
     
 }
