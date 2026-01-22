@@ -127,11 +127,10 @@ return [
     |
     */
 
-    // 'cookie' => env(
-    //     'SESSION_COOKIE',
-    //     Str::slug(env('APP_NAME', 'laravel'), '_').'_session'
-    // ),
-    'cookie' => 'kageo_session',
+    'cookie' => env(
+        'SESSION_COOKIE',
+        Str::slug(env('APP_NAME', 'laravel'), '_').'_session'
+    ),
 
     /*
     |--------------------------------------------------------------------------
