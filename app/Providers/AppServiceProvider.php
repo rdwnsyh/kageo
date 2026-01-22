@@ -25,23 +25,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Force HTTPS and base path for production deployment
-        if (config('app.env') === 'production') {
-            \Illuminate\Support\Facades\URL::forceScheme('https');
-            
-            // Set base path for subdirectory deployment (e.g., /kageo)
-            $basePath = env('APP_BASE_PATH', '/kageo');
-            if ($basePath && $basePath !== '/') {
-                // Force root URL dengan base path
-                $rootUrl = rtrim(config('app.url'), '/') . $basePath;
-                \Illuminate\Support\Facades\URL::forceRootUrl($rootUrl);
-                
-                // Set request base URL
-                if (isset($_SERVER['REQUEST_URI'])) {
-                    $_SERVER['SCRIPT_NAME'] = $basePath . '/index.php';
-                }
-            }
-        }
+        // Force Livewire asset path
+        Livewire::setScriptRoute(function ($handle) {
+            return \Illuminate\Support\Facades\Route::get('/kageo/livewire/livewire.js', $handle);
+        });
     }
     
 }
