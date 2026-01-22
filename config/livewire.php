@@ -183,4 +183,7 @@ return [
     */
 
     'release_token' => 'a',
+
+    'update_uri' => '/livewire/update',
+    'asset_base_url' => env('ASSET_URL', null),
 ];
