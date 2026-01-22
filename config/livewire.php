@@ -118,19 +118,6 @@ return [
 
     /*
     |---------------------------------------------------------------------------
-    | Asset URL
-    |---------------------------------------------------------------------------
-    |
-    | This value sets the URL for Livewire JavaScript and CSS assets. By default,
-    | Livewire will load from the app's local /vendor/livewire directory. If you
-    | have published Livewire's assets or are using a CDN, you can set this.
-    |
-    */
-
-    'asset_url' => '/kageo',
-
-    /*
-    |---------------------------------------------------------------------------
     | Navigate (SPA mode)
     |---------------------------------------------------------------------------
     |
