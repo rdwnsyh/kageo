@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Filament\Http\Responses\Auth\Contracts\LogoutResponse as LogoutResponseContract;
 use App\Http\Responses\LogoutResponse;
 use Illuminate\Support\Facades\URL;
+use Livewire\Livewire; 
 
 class AppServiceProvider extends ServiceProvider
 {
