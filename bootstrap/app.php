@@ -24,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'filament.sso.logout' => \App\Http\Middleware\FilamentSSOLogout::class,
             'internal' => EnsureUserIsInternal::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'livewire/*'
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
