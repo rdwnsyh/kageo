@@ -15,20 +15,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $parsedUrl = parse_url(URL::current());
-        $host = $parsedUrl['host'] ?? null;
-
-        // Pastikan host ada dan bukan central domain
-        if ($host && ! in_array($host, config('tenancy.central_domains', []))) {
-
-            Livewire::setUpdateRoute(function ($handle) {
-                return Route::post('/livewire/update', $handle)
-                    ->middleware([
-                        'web',
-                        InitializeTenancyByDomain::class,
-                    ]);
-            });
-
+        if($this->app->environment('production')) {
+            URL::forceScheme('https');
         }
     }
 }
