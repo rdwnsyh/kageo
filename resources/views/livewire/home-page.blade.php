@@ -1,4 +1,4 @@
-<div class="w-full h-screen bg-cover py-10 px-4 sm:px-6 lg:px-8 mx-auto relative" style="background-image: url('{{ asset('images/full_bg.png') }}');">
+<div class="w-full h-screen bg-[url('/public/full_bg.png')] bg-cover py-10 px-4 sm:px-6 lg:px-8 mx-auto relative">
     <!-- Hero -->
     <div class="relative overflow-hidden">
         <div class="max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-24">
