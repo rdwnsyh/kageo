@@ -185,5 +185,5 @@ return [
     'release_token' => 'a',
 
     'update_uri' => '/kageo/livewire/update',
-    'asset_url' => 'https://ngembangin.esdm.go.id/kageo'
+    // 'asset_url' => 'https://ngembangin.esdm.go.id/kageo'
 ];
