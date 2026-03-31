@@ -18,5 +18,9 @@ class AppServiceProvider extends ServiceProvider
         Livewire::setUpdateRoute(function ($handle) {
            return Route::post(env('LIVEWIRE_UPDATE_URL'), $handle);
         });
+
+        Livewire::setScriptRoute(function ($handle) {
+            return Route::get('/kageo/livewire/livewire.js', $handle);
+        });
     }
 }
