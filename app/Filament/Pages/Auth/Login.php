@@ -10,14 +10,16 @@ class Login extends BaseLogin
   /**
    * Override mount to redirect to SSO
    */
-  public function mount(): void
-  {
-      if (filament()->auth()->check()) {
-          return redirect()->intended(filament()->getUrl())->send();
-      }
+    public function mount(): void
+    {
+        if (filament()->auth()->check()) {
+            redirect()->intended(filament()->getUrl())->send();
+            return;
+        }
 
-      Log::info('Redirecting to SSO Login from Filament');
+        Log::info('Redirecting to SSO Login from Filament');
 
-      return redirect()->route('login.sso')->send();
-  }
+        redirect()->route('login.sso')->send();
+        return; // ✅ Tambahkan return ini
+    }
 }
