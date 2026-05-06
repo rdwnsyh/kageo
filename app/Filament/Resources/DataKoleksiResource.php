@@ -220,6 +220,7 @@ class DataKoleksiResource extends Resource
                                     'Luar Negeri' => 'Luar Negeri',
                                 ])
                                 ->preload()
+                                ->reactive()
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('pulau', null);
@@ -242,6 +243,7 @@ class DataKoleksiResource extends Resource
                                     default => [],
                                 })
                                 ->preload()
+                                ->reactive()
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('propinsi', null);
