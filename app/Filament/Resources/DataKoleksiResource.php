@@ -278,18 +278,15 @@ class DataKoleksiResource extends Resource
                                     $wilayahService = app(WilayahApiService::class);
                                     $allProvinsi = $wilayahService->getProvinsi();
 
-                                    // Filter provinces based on selected island
                                     return collect($allProvinsi)
                                         ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
                                             return in_array($kode, $provinsiPrefixes);
                                         })
                                         ->toArray();
                                 })
-                                ->preload()
                                 ->reactive()
-                                ->searchable()
                                 ->live()
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri' && $get('pulau'))
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('kota', null);
                                 }),
@@ -305,9 +302,7 @@ class DataKoleksiResource extends Resource
                                     $wilayahService = app(WilayahApiService::class);
                                     return $wilayahService->getKotaByProvinsi($provinsiId);
                                 })
-                                ->preload()
                                 ->reactive()
-                                ->searchable()
                                 ->live()
                                 ->visible(fn(Get $get): bool => (bool) $get('propinsi'))
                                 ->afterStateUpdated(function (Set $set) {
