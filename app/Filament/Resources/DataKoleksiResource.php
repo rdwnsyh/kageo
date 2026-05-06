@@ -283,6 +283,7 @@ class DataKoleksiResource extends Resource
                                         })
                                         ->toArray();
                                 })
+                                ->reactive()
                                 ->searchable()
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
@@ -300,6 +301,7 @@ class DataKoleksiResource extends Resource
                                     $wilayahService = app(WilayahApiService::class);
                                     return $wilayahService->getKotaByProvinsi($provinsiId);
                                 })
+                                ->reactive()
                                 ->searchable()
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
