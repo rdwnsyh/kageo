@@ -497,8 +497,7 @@ class DataKoleksiResource extends Resource
                 Tables\Columns\TextColumn::make('latitude'),
                 Tables\Columns\TextColumn::make('longitude'),
                 Tables\Columns\TextColumn::make('elevasi'),
-                Tables\Columns\TextColumn::make('peta')
-                    ->searchable(),
+                Tables\Columns\TextColumn::make('peta'),
                 Tables\Columns\TextColumn::make('skala'),
                 Tables\Columns\TextColumn::make('lembar_peta_geologi'),
                 Tables\Columns\TextColumn::make('cara_perolehan'),
