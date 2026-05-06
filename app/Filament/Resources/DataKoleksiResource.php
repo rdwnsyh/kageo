@@ -232,12 +232,13 @@ class DataKoleksiResource extends Resource
                             Forms\Components\Select::make('pulau')
                                 ->options(fn(Get $get): array => match ($get('ditemukan')) {
                                     'Dalam Negeri' => [
-                                        'BALI dan NUSA TENGGARA' => 'BALI dan NUSA TENGGARA',
-                                        'JAWA' => 'JAWA',
-                                        'KALIMANTAN' => 'KALIMANTAN',
-                                        'MALUKU dan PAPUA' => 'MALUKU dan PAPUA',
-                                        'SULAWESI' => 'SULAWESI',
                                         'SUMATERA' => 'SUMATERA',
+                                        'JAWA dan MADURA' => 'JAWA dan MADURA',
+                                        'NUSA TENGGARA dan TIMOR' => 'NUSA TENGGARA dan TIMOR',
+                                        'KALIMANTAN' => 'KALIMANTAN',
+                                        'SULAWESI' => 'SULAWESI',
+                                        'MALUKU' => 'MALUKU',
+                                        'IRIAN' => 'IRIAN',
                                     ],
                                     default => [],
                                 })
@@ -265,11 +266,12 @@ class DataKoleksiResource extends Resource
                                     // Mapping pulau to province code prefixes
                                     $provinsiPrefixes = match ($pulau) {
                                         'SUMATERA' => ['11', '12', '13', '14', '15', '16', '17', '18', '19', '21'],
-                                        'JAWA' => ['31', '32', '33', '34', '35', '36'],
-                                        'BALI dan NUSA TENGGARA' => ['51', '52', '53'],
+                                        'JAWA dan MADURA' => ['31', '32', '33', '34', '35', '36'],
+                                        'NUSA TENGGARA dan TIMOR' => ['51', '52', '53'],
                                         'KALIMANTAN' => ['61', '62', '63', '64', '65'],
                                         'SULAWESI' => ['71', '72', '73', '74', '75', '76'],
-                                        'MALUKU dan PAPUA' => ['81', '82', '91', '92', '93', '94', '95', '96'],
+                                        'MALUKU' => ['81', '82'],
+                                        'IRIAN' => ['91', '92', '93', '94', '95', '96'],
                                         default => [],
                                     };
 
