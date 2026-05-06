@@ -220,7 +220,6 @@ class DataKoleksiResource extends Resource
                                     'Luar Negeri' => 'Luar Negeri',
                                 ])
                                 ->preload()
-                                ->reactive()
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('pulau', null);
@@ -243,7 +242,6 @@ class DataKoleksiResource extends Resource
                                     default => [],
                                 })
                                 ->preload()
-                                ->reactive()
                                 ->live()
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('propinsi', null);
@@ -278,15 +276,15 @@ class DataKoleksiResource extends Resource
                                     $wilayahService = app(WilayahApiService::class);
                                     $allProvinsi = $wilayahService->getProvinsi();
 
+                                    // Filter provinces based on selected island
                                     return collect($allProvinsi)
                                         ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
                                             return in_array($kode, $provinsiPrefixes);
                                         })
                                         ->toArray();
                                 })
-                                ->reactive()
+                                ->searchable()
                                 ->live()
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('kota', null);
                                 }),
@@ -302,9 +300,8 @@ class DataKoleksiResource extends Resource
                                     $wilayahService = app(WilayahApiService::class);
                                     return $wilayahService->getKotaByProvinsi($provinsiId);
                                 })
-                                ->reactive()
+                                ->searchable()
                                 ->live()
-                                ->visible(fn(Get $get): bool => (bool) $get('propinsi'))
                                 ->afterStateUpdated(function (Set $set) {
                                     // Reset dependent fields
                                 }),
