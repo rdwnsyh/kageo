@@ -539,8 +539,7 @@ class DataKoleksiResource extends Resource
                     ->label('Export CSV')
                     ->icon('heroicon-m-arrow-up-tray')
                     ->button()
-                    ->color('primary')
-                    ->disk('exports'),
+                    ->color('primary'),
             ])
             ->actions([
                 Tables\Actions\ActionGroup::make([
@@ -554,8 +553,7 @@ class DataKoleksiResource extends Resource
                         ->label('Export CSV')
                         ->icon('heroicon-m-arrow-up-tray')
                         ->button()
-                        ->exporter(DataKoleksiExporter::class)
-                        ->disk('exports'),
+                        ->exporter(DataKoleksiExporter::class),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
