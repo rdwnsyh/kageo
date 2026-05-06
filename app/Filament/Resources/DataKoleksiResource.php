@@ -285,9 +285,11 @@ class DataKoleksiResource extends Resource
                                         })
                                         ->toArray();
                                 })
+                                ->preload()
                                 ->reactive()
                                 ->searchable()
                                 ->live()
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri' && $get('pulau'))
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('kota', null);
                                 }),
@@ -303,9 +305,11 @@ class DataKoleksiResource extends Resource
                                     $wilayahService = app(WilayahApiService::class);
                                     return $wilayahService->getKotaByProvinsi($provinsiId);
                                 })
+                                ->preload()
                                 ->reactive()
                                 ->searchable()
                                 ->live()
+                                ->visible(fn(Get $get): bool => (bool) $get('propinsi'))
                                 ->afterStateUpdated(function (Set $set) {
                                     // Reset dependent fields
                                 }),
