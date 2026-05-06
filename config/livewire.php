@@ -186,4 +186,5 @@ return [
 
     'update_uri' => '/kageo/livewire/update',
     // 'asset_url' => 'https://ngembangin.esdm.go.id/kageo'
+    'upload_url' => '/kageo/livewire/upload-file'
 ];

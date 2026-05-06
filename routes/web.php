@@ -31,7 +31,7 @@ Route::get('/cart', CartPage::class)->name('cart');
 Route::middleware('guest')->group(function () {
     Route::get('/register', RegisterPage::class)->name('register');
     Route::get('/forgot', ForgotPasswordPage::class)->name('password.request');
-    Route::get('/reset/{token}', ResetPasswordPage::class)->name('password.reset');
+    Route::get('/reset/{token}', xResetPasswordPage::class)->name('password.reset');
     Route::get('/login', LoginPage::class)->name('login');
 });
 
@@ -55,3 +55,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/password/expired/update', [PasswordExpirationPage::class, 'save'])
         ->name('password.expired.update');
 });
+
+
+// Livewire upload route with kageo prefix
+Route::post('/kageo/livewire/upload-file', [\Livewire\Features\SupportFileUploads\FileUploadController::class, 'handle'])
+    ->middleware(['web'])
+    ->name('kageo.livewire.upload-file');
