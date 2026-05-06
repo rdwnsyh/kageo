@@ -34,7 +34,6 @@ use Illuminate\Support\Collection;
 use Filament\Tables\Actions\ExportAction;
 use Filament\Tables\Actions\ExportBulkAction;
 use Filament\Tables\Actions\ImportAction;
-use phpDocumentor\Reflection\PseudoTypes\False_;
 
 class DataKoleksiResource extends Resource
 {
@@ -455,17 +454,17 @@ class DataKoleksiResource extends Resource
                 Tables\Columns\TextColumn::make('satuan')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('kelompok_koleksi.name')
-                    ->numeric(),
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('jenis_koleksi.nama_jenis_koleksi')
-                    ->numeric(),
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('sub_jenis_koleksi.nama_subjenis_koleksi')
-                    ->numeric(),
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('kode_koleksi'),
                 Tables\Columns\TextColumn::make('storage.nama')
-                    ->numeric()
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('lantai.nama')
-                    ->numeric()
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_lajur')
                     ->numeric()
@@ -540,7 +539,8 @@ class DataKoleksiResource extends Resource
                     ->label('Export CSV')
                     ->icon('heroicon-m-arrow-up-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->disk('exports'),
             ])
             ->actions([
                 Tables\Actions\ActionGroup::make([
@@ -554,7 +554,8 @@ class DataKoleksiResource extends Resource
                         ->label('Export CSV')
                         ->icon('heroicon-m-arrow-up-tray')
                         ->button()
-                        ->exporter(DataKoleksiExporter::class),
+                        ->exporter(DataKoleksiExporter::class)
+                        ->disk('exports'),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
