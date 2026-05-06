@@ -78,51 +78,60 @@ class WilayahApiService
    */
   public function getProvinsi(): array
   {
-    return Cache::remember('wilayah_provinsi', now()->addDays(30), function () {
-      try {
-        Log::info('Fetching all provinces from API');
+    $cacheKey = 'wilayah_provinsi';
+    $cached = Cache::get($cacheKey);
 
-        $allProvinces = [];
-        $page = 1;
-        $maxPage = 10; // API has 38 provinces, should fit in ~4 pages
+    if (is_array($cached) && count($cached) > 0) {
+      return $cached;
+    }
 
-        do {
-          $data = $this->makeRequest('/data-wilayah/provinsi', ['page' => $page]);
+    try {
+      Log::info('Fetching all provinces from API');
 
-          if (!$data || !isset($data['data'])) {
-            break;
+      $allProvinces = [];
+      $page = 1;
+      $maxPage = 10; // API has 38 provinces, should fit in ~4 pages
+
+      do {
+        $data = $this->makeRequest('/data-wilayah/provinsi', ['page' => $page]);
+
+        if (!$data || !isset($data['data'])) {
+          break;
+        }
+
+        foreach ($data['data'] as $item) {
+          $kode = $item['kode'] ?? $item['id'] ?? null;
+          $nama = $item['nama'] ?? '';
+
+          if ($kode && $nama) {
+            $allProvinces[$kode] = strtoupper($nama);
           }
+        }
 
-          foreach ($data['data'] as $item) {
-            $kode = $item['kode'] ?? $item['id'] ?? null;
-            $nama = $item['nama'] ?? '';
+        // Check pagination
+        $hasMore = isset($data['meta']['current_page'])
+          && isset($data['meta']['last_page'])
+          && $data['meta']['current_page'] < $data['meta']['last_page'];
 
-            if ($kode && $nama) {
-              $allProvinces[$kode] = strtoupper($nama);
-            }
-          }
+        if (!$hasMore || $page >= $maxPage) {
+          break;
+        }
 
-          // Check pagination
-          $hasMore = isset($data['meta']['current_page'])
-            && isset($data['meta']['last_page'])
-            && $data['meta']['current_page'] < $data['meta']['last_page'];
+        $page++;
+      } while (true);
 
-          if (!$hasMore || $page >= $maxPage) {
-            break;
-          }
-
-          $page++;
-        } while (true);
-
-        Log::info('Provinces fetched', ['count' => count($allProvinces)]);
-        return $allProvinces;
-      } catch (\Exception $e) {
-        Log::error('Error fetching provinsi', [
-          'error' => $e->getMessage()
-        ]);
-        return [];
+      if (!empty($allProvinces)) {
+        Cache::put($cacheKey, $allProvinces, now()->addDays(30));
       }
-    });
+
+      Log::info('Provinces fetched', ['count' => count($allProvinces)]);
+      return $allProvinces;
+    } catch (\Exception $e) {
+      Log::error('Error fetching provinsi', [
+        'error' => $e->getMessage()
+      ]);
+      return [];
+    }
   }
 
   /**
@@ -138,97 +147,106 @@ class WilayahApiService
       return [];
     }
 
-    return Cache::remember("wilayah_kota_{$provinsiId}", now()->addDays(30), function () use ($provinsiId) {
-      try {
-        Log::info('Fetching cities for province', ['provinsi_id' => $provinsiId]);
+    $cacheKey = "wilayah_kota_{$provinsiId}";
+    $cached = Cache::get($cacheKey);
 
-        $cities = [];
-        $page = 1;
-        $maxPage = 100; // Safety limit
-        $noMatchPages = 0; // Track pages with no matches
-        $consecutiveErrors = 0; // Track consecutive errors
-        $maxConsecutiveErrors = 5; // Allow 5 consecutive errors before giving up
+    if (is_array($cached) && count($cached) > 0) {
+      return $cached;
+    }
 
-        do {
-          $data = $this->makeRequest('/data-wilayah/kab-kota', ['page' => $page], 5); // Increase retry to 5
+    try {
+      Log::info('Fetching cities for province', ['provinsi_id' => $provinsiId]);
 
-          // If request failed after all retries
-          if (!$data || !isset($data['data'])) {
-            $consecutiveErrors++;
+      $cities = [];
+      $page = 1;
+      $maxPage = 100; // Safety limit
+      $noMatchPages = 0; // Track pages with no matches
+      $consecutiveErrors = 0; // Track consecutive errors
+      $maxConsecutiveErrors = 5; // Allow 5 consecutive errors before giving up
 
-            Log::warning('Failed to fetch kota page', [
+      do {
+        $data = $this->makeRequest('/data-wilayah/kab-kota', ['page' => $page], 5); // Increase retry to 5
+
+        // If request failed after all retries
+        if (!$data || !isset($data['data'])) {
+          $consecutiveErrors++;
+
+          Log::warning('Failed to fetch kota page', [
+            'provinsi_id' => $provinsiId,
+            'page' => $page,
+            'consecutive_errors' => $consecutiveErrors
+          ]);
+
+          // If too many consecutive errors, stop
+          if ($consecutiveErrors >= $maxConsecutiveErrors) {
+            Log::warning('Too many consecutive errors, stopping kota fetch', [
               'provinsi_id' => $provinsiId,
-              'page' => $page,
-              'consecutive_errors' => $consecutiveErrors
+              'collected' => count($cities)
             ]);
-
-            // If too many consecutive errors, stop
-            if ($consecutiveErrors >= $maxConsecutiveErrors) {
-              Log::warning('Too many consecutive errors, stopping kota fetch', [
-                'provinsi_id' => $provinsiId,
-                'collected' => count($cities)
-              ]);
-              break;
-            }
-
-            // Skip this page and try next one
-            $page++;
-            continue;
-          }
-
-          // Reset error counter on success
-          $consecutiveErrors = 0;
-
-          $foundInPage = 0;
-          foreach ($data['data'] as $item) {
-            $kode = $item['kode'] ?? '';
-            $nama = $item['nama'] ?? '';
-
-            // Filter by province prefix (e.g., "32.01" starts with "32")
-            if ($kode && str_starts_with($kode, $provinsiId . '.')) {
-              $cities[$kode] = strtoupper($nama);
-              $foundInPage++;
-            }
-          }
-
-          // If no matches found in this page
-          if ($foundInPage === 0) {
-            $noMatchPages++;
-            // If we already have data and found no matches in 5 consecutive pages, stop
-            if (count($cities) > 0 && $noMatchPages >= 5) {
-              break;
-            }
-          } else {
-            $noMatchPages = 0; // Reset counter
-          }
-
-          // Check pagination
-          $hasMore = isset($data['meta']['current_page'])
-            && isset($data['meta']['last_page'])
-            && $data['meta']['current_page'] < $data['meta']['last_page'];
-
-          if (!$hasMore || $page >= $maxPage) {
             break;
           }
 
+          // Skip this page and try next one
           $page++;
-          usleep(200000); // Add 200ms delay between requests to avoid overwhelming API
-        } while (true);
+          continue;
+        }
 
-        Log::info('Cities fetched for province', [
-          'provinsi_id' => $provinsiId,
-          'count' => count($cities)
-        ]);
+        // Reset error counter on success
+        $consecutiveErrors = 0;
 
-        return $cities;
-      } catch (\Exception $e) {
-        Log::error('Error fetching kota', [
-          'provinsi_id' => $provinsiId,
-          'error' => $e->getMessage()
-        ]);
-        return [];
+        $foundInPage = 0;
+        foreach ($data['data'] as $item) {
+          $kode = $item['kode'] ?? '';
+          $nama = $item['nama'] ?? '';
+
+          // Filter by province prefix (e.g., "32.01" starts with "32")
+          if ($kode && str_starts_with($kode, $provinsiId . '.')) {
+            $cities[$kode] = strtoupper($nama);
+            $foundInPage++;
+          }
+        }
+
+        // If no matches found in this page
+        if ($foundInPage === 0) {
+          $noMatchPages++;
+          // If we already have data and found no matches in 5 consecutive pages, stop
+          if (count($cities) > 0 && $noMatchPages >= 5) {
+            break;
+          }
+        } else {
+          $noMatchPages = 0; // Reset counter
+        }
+
+        // Check pagination
+        $hasMore = isset($data['meta']['current_page'])
+          && isset($data['meta']['last_page'])
+          && $data['meta']['current_page'] < $data['meta']['last_page'];
+
+        if (!$hasMore || $page >= $maxPage) {
+          break;
+        }
+
+        $page++;
+        usleep(200000); // Add 200ms delay between requests to avoid overwhelming API
+      } while (true);
+
+      if (!empty($cities)) {
+        Cache::put($cacheKey, $cities, now()->addDays(30));
       }
-    });
+
+      Log::info('Cities fetched for province', [
+        'provinsi_id' => $provinsiId,
+        'count' => count($cities)
+      ]);
+
+      return $cities;
+    } catch (\Exception $e) {
+      Log::error('Error fetching kota', [
+        'provinsi_id' => $provinsiId,
+        'error' => $e->getMessage()
+      ]);
+      return [];
+    }
   }
 
   /**
@@ -244,90 +262,99 @@ class WilayahApiService
       return [];
     }
 
-    return Cache::remember("wilayah_kec_{$kotaId}", now()->addDays(30), function () use ($kotaId) {
-      try {
-        Log::info('Fetching districts for city', ['kota_id' => $kotaId]);
+    $cacheKey = "wilayah_kec_{$kotaId}";
+    $cached = Cache::get($cacheKey);
 
-        $districts = [];
-        $page = 1;
-        $maxPage = 150; // Safety limit
-        $noMatchPages = 0;
-        $consecutiveErrors = 0;
-        $maxConsecutiveErrors = 5;
+    if (is_array($cached) && count($cached) > 0) {
+      return $cached;
+    }
 
-        do {
-          $data = $this->makeRequest('/data-wilayah/kecamatan', ['page' => $page], 5);
+    try {
+      Log::info('Fetching districts for city', ['kota_id' => $kotaId]);
 
-          if (!$data || !isset($data['data'])) {
-            $consecutiveErrors++;
+      $districts = [];
+      $page = 1;
+      $maxPage = 150; // Safety limit
+      $noMatchPages = 0;
+      $consecutiveErrors = 0;
+      $maxConsecutiveErrors = 5;
 
-            Log::warning('Failed to fetch kecamatan page', [
+      do {
+        $data = $this->makeRequest('/data-wilayah/kecamatan', ['page' => $page], 5);
+
+        if (!$data || !isset($data['data'])) {
+          $consecutiveErrors++;
+
+          Log::warning('Failed to fetch kecamatan page', [
+            'kota_id' => $kotaId,
+            'page' => $page,
+            'consecutive_errors' => $consecutiveErrors
+          ]);
+
+          if ($consecutiveErrors >= $maxConsecutiveErrors) {
+            Log::warning('Too many consecutive errors, stopping kecamatan fetch', [
               'kota_id' => $kotaId,
-              'page' => $page,
-              'consecutive_errors' => $consecutiveErrors
+              'collected' => count($districts)
             ]);
-
-            if ($consecutiveErrors >= $maxConsecutiveErrors) {
-              Log::warning('Too many consecutive errors, stopping kecamatan fetch', [
-                'kota_id' => $kotaId,
-                'collected' => count($districts)
-              ]);
-              break;
-            }
-
-            $page++;
-            continue;
-          }
-
-          $consecutiveErrors = 0;
-
-          $foundInPage = 0;
-          foreach ($data['data'] as $item) {
-            $kode = $item['kode'] ?? '';
-            $nama = $item['nama'] ?? '';
-
-            // Filter by city prefix (e.g., "32.01.01" starts with "32.01")
-            if ($kode && str_starts_with($kode, $kotaId . '.')) {
-              $districts[$kode] = strtoupper($nama);
-              $foundInPage++;
-            }
-          }
-
-          if ($foundInPage === 0) {
-            $noMatchPages++;
-            if (count($districts) > 0 && $noMatchPages >= 5) {
-              break;
-            }
-          } else {
-            $noMatchPages = 0;
-          }
-
-          $hasMore = isset($data['meta']['current_page'])
-            && isset($data['meta']['last_page'])
-            && $data['meta']['current_page'] < $data['meta']['last_page'];
-
-          if (!$hasMore || $page >= $maxPage) {
             break;
           }
 
           $page++;
-          usleep(200000);
-        } while (true);
+          continue;
+        }
 
-        Log::info('Districts fetched for city', [
-          'kota_id' => $kotaId,
-          'count' => count($districts)
-        ]);
+        $consecutiveErrors = 0;
 
-        return $districts;
-      } catch (\Exception $e) {
-        Log::error('Error fetching kecamatan', [
-          'kota_id' => $kotaId,
-          'error' => $e->getMessage()
-        ]);
-        return [];
+        $foundInPage = 0;
+        foreach ($data['data'] as $item) {
+          $kode = $item['kode'] ?? '';
+          $nama = $item['nama'] ?? '';
+
+          // Filter by city prefix (e.g., "32.01.01" starts with "32.01")
+          if ($kode && str_starts_with($kode, $kotaId . '.')) {
+            $districts[$kode] = strtoupper($nama);
+            $foundInPage++;
+          }
+        }
+
+        if ($foundInPage === 0) {
+          $noMatchPages++;
+          if (count($districts) > 0 && $noMatchPages >= 5) {
+            break;
+          }
+        } else {
+          $noMatchPages = 0;
+        }
+
+        $hasMore = isset($data['meta']['current_page'])
+          && isset($data['meta']['last_page'])
+          && $data['meta']['current_page'] < $data['meta']['last_page'];
+
+        if (!$hasMore || $page >= $maxPage) {
+          break;
+        }
+
+        $page++;
+        usleep(200000);
+      } while (true);
+
+      if (!empty($districts)) {
+        Cache::put($cacheKey, $districts, now()->addDays(30));
       }
-    });
+
+      Log::info('Districts fetched for city', [
+        'kota_id' => $kotaId,
+        'count' => count($districts)
+      ]);
+
+      return $districts;
+    } catch (\Exception $e) {
+      Log::error('Error fetching kecamatan', [
+        'kota_id' => $kotaId,
+        'error' => $e->getMessage()
+      ]);
+      return [];
+    }
   }
 
   /**
@@ -343,90 +370,99 @@ class WilayahApiService
       return [];
     }
 
-    return Cache::remember("wilayah_desa_{$kecamatanId}", now()->addDays(30), function () use ($kecamatanId) {
-      try {
-        Log::info('Fetching villages for district', ['kecamatan_id' => $kecamatanId]);
+    $cacheKey = "wilayah_desa_{$kecamatanId}";
+    $cached = Cache::get($cacheKey);
 
-        $villages = [];
-        $page = 1;
-        $maxPage = 200; // Safety limit
-        $noMatchPages = 0;
-        $consecutiveErrors = 0;
-        $maxConsecutiveErrors = 5;
+    if (is_array($cached) && count($cached) > 0) {
+      return $cached;
+    }
 
-        do {
-          $data = $this->makeRequest('/data-wilayah/kelurahan', ['page' => $page], 5);
+    try {
+      Log::info('Fetching villages for district', ['kecamatan_id' => $kecamatanId]);
 
-          if (!$data || !isset($data['data'])) {
-            $consecutiveErrors++;
+      $villages = [];
+      $page = 1;
+      $maxPage = 200; // Safety limit
+      $noMatchPages = 0;
+      $consecutiveErrors = 0;
+      $maxConsecutiveErrors = 5;
 
-            Log::warning('Failed to fetch desa page', [
+      do {
+        $data = $this->makeRequest('/data-wilayah/kelurahan', ['page' => $page], 5);
+
+        if (!$data || !isset($data['data'])) {
+          $consecutiveErrors++;
+
+          Log::warning('Failed to fetch desa page', [
+            'kecamatan_id' => $kecamatanId,
+            'page' => $page,
+            'consecutive_errors' => $consecutiveErrors
+          ]);
+
+          if ($consecutiveErrors >= $maxConsecutiveErrors) {
+            Log::warning('Too many consecutive errors, stopping desa fetch', [
               'kecamatan_id' => $kecamatanId,
-              'page' => $page,
-              'consecutive_errors' => $consecutiveErrors
+              'collected' => count($villages)
             ]);
-
-            if ($consecutiveErrors >= $maxConsecutiveErrors) {
-              Log::warning('Too many consecutive errors, stopping desa fetch', [
-                'kecamatan_id' => $kecamatanId,
-                'collected' => count($villages)
-              ]);
-              break;
-            }
-
-            $page++;
-            continue;
-          }
-
-          $consecutiveErrors = 0;
-
-          $foundInPage = 0;
-          foreach ($data['data'] as $item) {
-            $kode = $item['kode'] ?? '';
-            $nama = $item['nama'] ?? '';
-
-            // Filter by district prefix (e.g., "32.01.01.2001" starts with "32.01.01")
-            if ($kode && str_starts_with($kode, $kecamatanId . '.')) {
-              $villages[$kode] = strtoupper($nama);
-              $foundInPage++;
-            }
-          }
-
-          if ($foundInPage === 0) {
-            $noMatchPages++;
-            if (count($villages) > 0 && $noMatchPages >= 5) {
-              break;
-            }
-          } else {
-            $noMatchPages = 0;
-          }
-
-          $hasMore = isset($data['meta']['current_page'])
-            && isset($data['meta']['last_page'])
-            && $data['meta']['current_page'] < $data['meta']['last_page'];
-
-          if (!$hasMore || $page >= $maxPage) {
             break;
           }
 
           $page++;
-          usleep(200000);
-        } while (true);
+          continue;
+        }
 
-        Log::info('Villages fetched for district', [
-          'kecamatan_id' => $kecamatanId,
-          'count' => count($villages)
-        ]);
+        $consecutiveErrors = 0;
 
-        return $villages;
-      } catch (\Exception $e) {
-        Log::error('Error fetching desa', [
-          'kecamatan_id' => $kecamatanId,
-          'error' => $e->getMessage()
-        ]);
-        return [];
+        $foundInPage = 0;
+        foreach ($data['data'] as $item) {
+          $kode = $item['kode'] ?? '';
+          $nama = $item['nama'] ?? '';
+
+          // Filter by district prefix (e.g., "32.01.01.2001" starts with "32.01.01")
+          if ($kode && str_starts_with($kode, $kecamatanId . '.')) {
+            $villages[$kode] = strtoupper($nama);
+            $foundInPage++;
+          }
+        }
+
+        if ($foundInPage === 0) {
+          $noMatchPages++;
+          if (count($villages) > 0 && $noMatchPages >= 5) {
+            break;
+          }
+        } else {
+          $noMatchPages = 0;
+        }
+
+        $hasMore = isset($data['meta']['current_page'])
+          && isset($data['meta']['last_page'])
+          && $data['meta']['current_page'] < $data['meta']['last_page'];
+
+        if (!$hasMore || $page >= $maxPage) {
+          break;
+        }
+
+        $page++;
+        usleep(200000);
+      } while (true);
+
+      if (!empty($villages)) {
+        Cache::put($cacheKey, $villages, now()->addDays(30));
       }
-    });
+
+      Log::info('Villages fetched for district', [
+        'kecamatan_id' => $kecamatanId,
+        'count' => count($villages)
+      ]);
+
+      return $villages;
+    } catch (\Exception $e) {
+      Log::error('Error fetching desa', [
+        'kecamatan_id' => $kecamatanId,
+        'error' => $e->getMessage()
+      ]);
+      return [];
+    }
   }
 
   /**
