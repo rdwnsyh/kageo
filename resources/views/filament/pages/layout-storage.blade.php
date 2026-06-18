@@ -27,12 +27,12 @@
     </div>
 
     <!-- Kotak-Kotak untuk No Laci -->
-    <div id="no-laci-container" class="grid grid-cols-4 gap-4 mt-4 hidden">
+    <div id="no-laci-container" class="grid-cols-4 gap-4 mt-4 hidden">
         <!-- Data akan di-load dengan AJAX -->
     </div>
 
     <!-- Kotak-Kotak untuk No Slot -->
-    <div id="no-slot-container" class="grid grid-cols-4 gap-4 mt-4 hidden">
+    <div id="no-slot-container" class="grid-cols-4 gap-4 mt-4 hidden">
         <!-- Data akan di-load dengan AJAX -->
     </div>
 
@@ -67,6 +67,7 @@
             .then(data => {
                 const laciContainer = document.getElementById('no-laci-container');
                 laciContainer.classList.remove('hidden');
+                laciContainer.classList.add('grid');
                 laciContainer.innerHTML = '';
                 data.forEach(laci => {
                     laciContainer.innerHTML += `<div class="p-4 bg-green-100 rounded-md shadow-md hover:bg-green-200 cursor-pointer" onclick="loadNoSlot(${laci.id})">No Laci: ${laci.no_laci}</div>`;
@@ -81,6 +82,7 @@
             .then(data => {
                 const slotContainer = document.getElementById('no-slot-container');
                 slotContainer.classList.remove('hidden');
+                slotContainer.classList.add('grid');
                 slotContainer.innerHTML = '';
                 data.forEach(slot => {
                     slotContainer.innerHTML += `<div class="p-4 bg-yellow-100 rounded-md shadow-md hover:bg-yellow-200 cursor-pointer" onclick="loadNamaKoleksi(${slot.id})">No Slot: ${slot.no_slot}</div>`;
