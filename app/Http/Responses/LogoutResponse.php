@@ -9,6 +9,9 @@ class LogoutResponse implements Contractable
 {
   public function toResponse($request): RedirectResponse
   {
+    if (app()->environment('local')) {
+      return redirect()->route('filament.admin.auth.login');
+    }
     // Redirect to SSO login instead of default login route
     return redirect()->route('login.sso');
   }

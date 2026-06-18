@@ -12,6 +12,10 @@ class Login extends BaseLogin
             return;
         }
 
+        if (app()->environment('local')) {
+            return;
+        }
+
         Log::info('Redirecting to SSO Login from Filament');
         $this->redirect(route('login.sso'));
     }

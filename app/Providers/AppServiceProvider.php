@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Livewire::setUpdateRoute(function ($handle) {
-           return Route::post(env('LIVEWIRE_UPDATE_URL'), $handle);
+           return Route::post(env('LIVEWIRE_UPDATE_URL'), $handle)->middleware(['web']);
         });
 
         Livewire::setScriptRoute(function ($handle) {
