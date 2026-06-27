@@ -98,7 +98,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         }
 
         // User harus punya role
-        if (!$this->hasAnyRole()) {
+        if ($this->roles->isEmpty()) {
             return false;
         }
 
@@ -163,13 +163,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return $this->roles->pluck('name')->toArray();
     }
 
-    /**
-     * Check if user has any role
-     */
-    public function hasAnyRole(): bool
-    {
-        return $this->roles->isNotEmpty();
-    }
+
 
     /**
      * Get foto URL
