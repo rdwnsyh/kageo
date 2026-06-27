@@ -3,6 +3,13 @@
         <div class="px-4 py-4 mx-auto max-w-7xl lg:py-6 md:px-6">
             <div class="flex flex-wrap mb-24 -mx-3">
                 <div class="w-full pr-2 lg:w-1/4 lg:block">
+                    <!-- Search Input -->
+                    <div class="p-4 mb-5 bg-white border border-gray-200 dark:border-gray-900 dark:bg-gray-900">
+                        <h2 class="text-2xl font-bold dark:text-gray-400"> Cari Koleksi</h2>
+                        <div class="w-16 pb-2 mb-6 border-b border-rose-600 dark:border-gray-400"></div>
+                        <input type="text" wire:model.live="search" placeholder="Masukkan kata kunci..." class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-rose-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                    </div>
+
                     <div class="p-4 mb-5 bg-white border border-gray-200 dark:border-gray-900 dark:bg-gray-900">
                         <h2 class="text-2xl font-bold dark:text-gray-400"> Kelompok Koleksi</h2>
                         <div class="w-16 pb-2 mb-6 border-b border-rose-600 dark:border-gray-400"></div>

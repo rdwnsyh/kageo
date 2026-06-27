@@ -164,4 +164,29 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Memperbarui metode `canAccessPanel()` pada [User.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Models/User.php) untuk secara eksplisit menolak akses masuk (mengembalikan `false`) jika pengguna teridentifikasi memiliki peran `Peminjam` atau `Pengunjung`.
   - Hal ini menjamin kedua peran tersebut ditolak secara aman dan diarahkan ke **Error Page 404** saat mencoba mengakses URL admin panel.
 
+---
+
+## 12. Modul: Frontend -> Navigasi & Halaman Pencarian (Koleksi & Kategori)
+* **No. Baris CSV**: N/A (Temuan Tambahan Selama Pengujian / Frontend UAT)
+* **Fitur**: Halaman Pencarian & Tautan Kategori Koleksi
+* **Deskripsi Masalah**:
+  1. Klik kelompok koleksi (kategori) pada halaman `/categories` menuju ke `/kageo/koleksi?...` yang menghasilkan error 404 karena prefiks `/kageo/` tidak valid di lingkungan lokal.
+  2. Melakukan pencarian di halaman `/search` menghasilkan error 500 (`UrlGenerationException`) karena tautan detail koleksi kekurangan parameter `id`.
+* **Solusi (Telah Diperbaiki)**:
+  - Mengubah tautan di [categories-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/categories-page.blade.php) menggunakan helper dynamic route: `{{ route('koleksi') }}?selected_kelompok_koleksi[0]={{ $kelompok_koleksi->id }}`.
+  - Memperbaiki tautan di [search-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/search-page.blade.php) dengan melewatkan parameter ID secara dinamis: `{{ route('koleksi.show', $koleksi->id) }}`.
+
+---
+
+## 13. Modul: Frontend -> Fitur Pencarian pada Halaman Koleksi
+* **No. Baris CSV**: N/A (Permintaan Peningkatan Fitur / Feature Request)
+* **Fitur**: Pencarian Koleksi di Halaman Utama Koleksi
+* **Deskripsi Masalah**: Halaman utama Koleksi (`/koleksi`) hanya memiliki filter berdasarkan checkbox kategori kelompok koleksi, dan tidak memiliki kolom pencarian kata kunci yang fleksibel untuk mencari nama atau detail koleksi secara instan.
+* **Solusi (Telah Diperbaiki)**:
+  - Menambahkan properti `$search` di Livewire component [KoleksiPage.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Livewire/KoleksiPage.php).
+  - Menyisipkan input teks pencarian reaktif `Cari Koleksi` di sidebar kiri [koleksi-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/koleksi-page.blade.php).
+  - Mengimplementasikan pencarian dinamis (real-time filtering) pada database berdasarkan nama, nomor registrasi, nomor inventaris, atau deskripsi koleksi saat pengguna mengetik kata kunci.
+
+
+
 

@@ -14,6 +14,11 @@ class SearchPage extends Component
     #[Url]
     public $q = '';
 
+    public function updatingQ()
+    {
+        $this->resetPage();
+    }
+
     public function render()
     {
         $koleksiQuery = DataKoleksi::query();

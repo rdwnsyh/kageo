@@ -118,3 +118,26 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Kolom **Latitude** dan **Longitude** menampilkan contoh format desimal, dan **Elevasi** menampilkan suffix `mdpl` serta helper text satuan meter.
   - Tombol **Kembali** di kanan atas halaman pembuatan/pengubahan/detail berfungsi dengan baik dan mengarahkan pengguna kembali ke halaman utama tabel index masing-masing modul.
 
+### 9. Pengujian Frontend -> Tautan Kategori & Pencarian Koleksi (Telah Diperbaiki)
+* **Langkah**:
+  1. Buka halaman utama frontend dan navigasikan ke menu **Kategori** (`/categories`).
+  2. Klik salah satu kelompok koleksi (kategori) yang tampil di layar (misal: *Batuan & Mineral*).
+  3. Buka menu **Koleksi** atau langsung buka halaman pencarian (`/search`).
+  4. Masukkan kata kunci pencarian (misal: *batu* atau *fosil*) pada kolom pencarian.
+  5. Setelah hasil pencarian muncul, klik gambar koleksi tersebut untuk membuka halaman detail.
+* **Hasil yang Diharapkan**:
+  - Mengeklik kategori pada langkah 2 akan berhasil mengarahkan ke halaman `/koleksi?selected_kelompok_koleksi[0]=...` (tanpa error 404) dan menampilkan daftar koleksi yang terfilter.
+  - Halaman pencarian dapat memproses kata kunci dan menampilkan hasil tanpa memicu error `UrlGenerationException` (Internal Server Error).
+  - Ketika gambar hasil pencarian diklik, halaman detail koleksi terbit dengan sukses menampilkan detail barang geologi terkait.
+
+### 10. Pengujian Pencarian Halaman Koleksi (Peningkatan Fitur)
+* **Langkah**:
+  1. Navigasikan ke halaman **Koleksi** (`/koleksi`).
+  2. Perhatikan kolom input baru **Cari Koleksi** pada bagian sidebar sebelah kiri di atas daftar kelompok koleksi.
+  3. Masukkan kata kunci pencarian (misal: *andesit* atau *trilobite*).
+* **Hasil yang Diharapkan**:
+  - Halaman secara reaktif (real-time tanpa reload) memfilter daftar koleksi di sebelah kanan sesuai dengan kata kunci nama, nomor registrasi, nomor inventaris, atau deskripsi yang diinputkan.
+  - Halaman pagination otomatis disesuaikan (reset ke halaman 1) saat pencarian baru dilakukan.
+
+
+
