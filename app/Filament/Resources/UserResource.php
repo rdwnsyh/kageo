@@ -330,9 +330,9 @@ class UserResource extends Resource
                             ->circleCropper()
                             ->helperText(
                                 fn(Get $get) =>
-                                $get('type') === 'internal'
-                                    ? 'Upload foto baru atau kosongkan'
-                                    : 'Upload foto profil'
+                                ($get('type') === 'internal'
+                                    ? 'Upload foto baru atau kosongkan. '
+                                    : 'Upload foto profil. ') . 'Format: JPG, JPEG, PNG. Maksimal: 2MB.'
                             )
                             ->columnSpanFull(),
                     ])

@@ -39,7 +39,9 @@ class KelompokKoleksiResource extends Resource
                     ->nullable()
                     ->downloadable()
                     ->directory('jenis')
-                    ->disk('public'),
+                    ->disk('public')
+                    ->maxSize(2048)
+                    ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB.'),
             ]);
     }
 

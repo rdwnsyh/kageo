@@ -1,0 +1,106 @@
+# Panduan Pengujian Manual UAT KaGeo
+
+Panduan ini dibuat untuk membantu Anda melakukan pengujian manual atas perbaikan-perbaikan **NOK** yang telah selesai diimplementasikan.
+
+---
+
+## Akun Pengujian yang Tersedia
+Gunakan akun-akun berikut untuk melakukan pengujian berdasarkan peran masing-masing:
+1. **Peran: Administrator**
+   - Email: `admin@kageo.id`
+   - Password: `password` (atau sesuai konfigurasi yang ada)
+2. **Peran: Admin Koleksi**
+   - Email: `adminkoleksi@kageo.id`
+   - Password: `password`
+3. **Peran: Data Entry**
+   - Email: `dataentry@kageo.id`
+   - Password: `password`
+4. **Peran: Peminjam**
+   - Email: `peminjam@kageo.id`
+   - Password: `password`
+5. **Peran: Auditor**
+   - Email: `auditor@kageo.id`
+   - Password: `password`
+
+---
+
+## Data Uji yang Tersedia di Database
+Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencarian/filter:
+
+1. **Master Data Koleksi (Temuan Luar Negeri)**:
+   - **MGB00000091**: *Fosil Trilobite Luar Negeri* (Eropa / Jerman / Berlin)
+   - **MGB00000092**: *Garnet Schist* (Amerika Utara / California / Los Angeles)
+   - **MGB00000093**: *Batu Obsidian Hutan Hitam* (Eropa / Baden-Wuerttemberg / Freiburg)
+
+2. **Data Transaksi Dummy**:
+   - **Peminjaman (Loans)**: Terdapat 10 data dummy dengan format nomor `LO-[User ID]-[Sequence]` yang didistribusikan secara rata ke semua status (*Baru*, *Diproses*, *Disetujui*, *Ditolak*, *Dikembalikan*).
+   - **Pengembalian (Returns)**: Terdapat 2 data pengembalian dummy dengan format nomor `RT-[User ID]-[Sequence]` (berpasangan dengan peminjaman berstatus *Dikembalikan*).
+
+---
+
+## Skenario Pengujian
+
+### 1. Pengujian Lokasi Temuan "Luar Negeri"
+* **Langkah**:
+  1. Masuk sebagai **Administrator** atau **Data Entry**.
+  2. Buka menu **Master Data -> Data Koleksi**.
+  3. Pilih tombol **New Data Koleksi**.
+  4. Lanjutkan ke langkah **Lokasi Temuan**.
+  5. Pada kolom **Ditemukan**, pilih opsi **Luar Negeri**.
+* **Hasil yang Diharapkan**:
+  - Pilihan dropdown dinamis Indonesia (Pulau, Provinsi, Kota/Kabupaten) disembunyikan.
+  - Tiga input teks baru otomatis muncul: **Negara/Benua**, **Provinsi / Negara Bagian**, dan **Kota**.
+  - Masukkan data uji (misal: *Asia*, *Selangor*, *Kuala Lumpur*) lalu simpan data. Data tersimpan dengan sukses.
+
+### 2. Pengujian Batasan Validasi File & Helper Text
+* **Langkah**:
+  1. Buka formulir pembuatan/pengubahan data pada menu:
+     - **Master Data -> Data Koleksi** (Langkah: Gambar/Audio/Video).
+     - **Jenis Koleksi Geologi -> Kelompok Koleksi** (Field: Gambar).
+     - **Transaksi -> Peminjaman** (Field: KTP dan Surat).
+     - **User Management -> Users** (Field: Upload Foto Profil).
+* **Hasil yang Diharapkan**:
+  - Terdapat petunjuk berupa **helper text** di bawah kolom unggahan berkas yang menampilkan tipe format berkas yang diperbolehkan dan batasan ukuran maksimal (misal: *Maksimal: 2MB*).
+  - Jika Anda mengunggah berkas yang melebihi ukuran maksimal atau formatnya tidak sesuai, sistem akan menampilkan validasi penolakan.
+
+### 3. Pengujian Pencarian & Filter Master Data
+* **Langkah**:
+  1. Masuk ke halaman **Master Data -> Lihat Data Storage**.
+  2. Masukkan kata kunci pencarian di kolom pencarian tabel.
+  3. Uji filter dengan kriteria "Non Storage".
+* **Hasil yang Diharapkan**:
+  - Fitur pencarian kata kunci berjalan lancar tanpa memicu error 500.
+  - Indikator filter di atas tabel menampilkan tulisan *"Lokasi mengandung: [Kata Kunci]"* dengan benar saat filter Non-Storage aktif.
+
+### 4. Pengujian Pencarian Transaksi Peminjaman
+* **Langkah**:
+  1. Buka menu **Transaksi -> Peminjaman**.
+  2. Pada bilah pencarian tabel, masukkan nama peminjam yang sudah terdaftar (misal: *Peminjam* atau *Tri*).
+* **Hasil yang Diharapkan**:
+  - Tabel memfilter dan hanya memunculkan data peminjaman yang dilakukan oleh nama pengguna tersebut.
+
+### 5. Pengujian Kekuatan Password & Email Verifikasi
+* **Langkah**:
+  1. Masuk ke menu **User Management -> Users**.
+  2. Tambahkan User Baru dengan tipe **Eksternal**.
+  3. Masukkan password yang lemah atau kurang dari 16 karakter (misal: *123456*). Coba simpan.
+  4. Perbaiki password menjadi 16 karakter atau lebih dengan kombinasi huruf besar, kecil, angka, dan simbol (misal: *KaGeo#2026!SystemSecure*). Simpan.
+  5. Ubah (Edit) data user eksternal tersebut, lalu masukkan password baru yang kurang dari 12 karakter. Coba simpan.
+* **Hasil yang Diharapkan**:
+  - Pembuatan user baru akan ditolak jika password kurang dari 16 karakter atau tidak memenuhi kompleksitas.
+  - Pembaruan (Edit) user akan ditolak jika password diisi kurang dari 12 karakter atau tidak memenuhi kompleksitas.
+  - Setelah user eksternal berhasil dibuat, notifikasi email verifikasi secara otomatis terkirim.
+
+### 6. Pengujian Halaman Peran (Roles)
+* **Langkah**:
+  1. Buka menu **User Management -> Roles**.
+* **Hasil yang Diharapkan**:
+  - Tombol **Columns** di kanan atas tabel muncul dan berfungsi untuk memilih visibilitas kolom.
+  - Terdapat ikon tombol **View** (mata) di baris setiap peran untuk melihat detail hak akses peran tersebut.
+
+### 7. Pengujian Hak Akses Halaman (403 Forbidden)
+* **Langkah**:
+  1. Berikan hak akses terbatas kepada salah satu peran (misal peran baru).
+  2. Masuk ke panel menggunakan akun dengan peran tersebut.
+* **Hasil yang Diharapkan**:
+  - Halaman yang diizinkan dapat dibuka dengan lancar tanpa terhalang error 403 Forbidden.
