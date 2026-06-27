@@ -139,5 +139,15 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Halaman secara reaktif (real-time tanpa reload) memfilter daftar koleksi di sebelah kanan sesuai dengan kata kunci nama, nomor registrasi, nomor inventaris, atau deskripsi yang diinputkan.
   - Halaman pagination otomatis disesuaikan (reset ke halaman 1) saat pencarian baru dilakukan.
 
+### 11. Pengujian Pencarian Halaman Beranda (Home Page)
+* **Langkah**:
+  1. Navigasikan ke halaman utama / beranda (`/`).
+  2. Pada input pencarian di bagian tengah hero section, masukkan kata kunci pencarian (misal: *Obsidian* atau *Garnet*).
+  3. Tekan tombol cari (ikon kaca pembesar) atau tekan Enter.
+* **Hasil yang Diharapkan**:
+  - Halaman otomatis dialihkan (redirect) ke halaman utama Koleksi dengan URL `http://127.0.0.1:8000/koleksi?search=[Kata Kunci]`.
+  - Halaman `/koleksi` memuat hasil pencarian yang sesuai dengan kata kunci tersebut secara tepat di dalam daftar koleksi.
+
+
 
 

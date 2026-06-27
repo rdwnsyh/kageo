@@ -187,6 +187,17 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Menyisipkan input teks pencarian reaktif `Cari Koleksi` di sidebar kiri [koleksi-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/koleksi-page.blade.php).
   - Mengimplementasikan pencarian dinamis (real-time filtering) pada database berdasarkan nama, nomor registrasi, nomor inventaris, atau deskripsi koleksi saat pengguna mengetik kata kunci.
 
+---
+
+## 14. Modul: Frontend -> Pencarian Halaman Beranda (Home Page Search)
+* **No. Baris CSV**: N/A (Permintaan Peningkatan Fitur / Feature Request)
+* **Fitur**: Pencarian di Halaman Beranda
+* **Deskripsi Masalah**: Kolom pencarian di halaman beranda (`/`) sebelumnya mengarahkan pengguna ke halaman `/search`, padahal diharapkan pencarian langsung diarahkan ke halaman utama Koleksi (`/koleksi`) yang filternya lebih lengkap.
+* **Solusi (Telah Diperbaiki)**:
+  - Mengubah action formulir pada [home-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/home-page.blade.php) agar mengarah ke `{{ route('koleksi') }}`.
+  - Menyelaraskan nama parameter input pencarian dari `q` menjadi `search` agar reaktif dibaca oleh parameter URL komponen `KoleksiPage`.
+
+
 
 
 
