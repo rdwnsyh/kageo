@@ -9,4 +9,12 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
+
+    protected function afterCreate(): void
+    {
+        $user = $this->record;
+        if ($user->type === 'eksternal' && !$user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
+        }
+    }
 }

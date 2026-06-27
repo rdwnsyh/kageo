@@ -17,4 +17,12 @@ class EditUser extends EditRecord
             Actions\DeleteAction::make(),
         ];
     }
+
+    protected function afterSave(): void
+    {
+        $user = $this->record;
+        if ($user->type === 'eksternal' && !$user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
+        }
+    }
 }

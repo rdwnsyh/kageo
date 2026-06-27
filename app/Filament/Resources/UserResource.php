@@ -357,9 +357,25 @@ class UserResource extends Resource
                                 fn($livewire, Get $get): bool =>
                                 $livewire instanceof CreateRecord && $get('type') === 'eksternal'
                             )
+                            ->rules(fn ($livewire) => [
+                                $livewire instanceof CreateRecord ? 'min:16' : 'min:12',
+                                'regex:/[a-z]/',
+                                'regex:/[A-Z]/',
+                                'regex:/[0-9]/',
+                                'regex:/[^A-Za-z0-9]/',
+                            ])
+                            ->validationMessages([
+                                'min' => fn ($livewire) => $livewire instanceof CreateRecord ? 'Password minimal 16 karakter.' : 'Password minimal 12 karakter.',
+                                'regex' => 'Password harus terdiri dari kombinasi huruf besar, huruf kecil, angka, dan simbol.',
+                            ])
                             ->maxLength(255)
                             ->revealable()
-                            ->helperText('Minimal 8 karakter. User internal tidak perlu password (login via SSO).')
+                            ->helperText(
+                                fn ($livewire) =>
+                                $livewire instanceof CreateRecord
+                                    ? 'Minimal 16 karakter dengan kombinasi huruf besar, kecil, angka, dan simbol.'
+                                    : 'Kosongkan jika tidak ingin mengubah. Jika diubah, minimal 12 karakter dengan kombinasi huruf besar, kecil, angka, dan simbol.'
+                            )
                             ->visible(fn(Get $get) => $get('type') === 'eksternal'),
 
                         Forms\Components\Select::make('roles')

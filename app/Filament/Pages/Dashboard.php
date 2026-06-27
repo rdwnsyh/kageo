@@ -18,6 +18,10 @@ class Dashboard extends BaseDashboard
         $user = auth()->user();
 
         if ($user) {
+            if ($user->hasAnyRole(['super_admin', 'Administrator'])) {
+                return;
+            }
+
             if ($user->hasRole('Auditor')) {
                 redirect('/admin/activitylogs');
                 return;

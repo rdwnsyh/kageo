@@ -78,7 +78,9 @@ class LoanResource extends Resource
                                 ->downloadable()
                                 ->directory('ktp')
                                 ->required()
-                                ->disk('public'),
+                                ->disk('public')
+                                ->maxSize(2048)
+                                ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB.'),
                             Forms\Components\FileUpload::make('surat')
                                 ->acceptedFileTypes(['application/pdf'])
                                 ->previewable(true)
@@ -86,7 +88,9 @@ class LoanResource extends Resource
                                 ->downloadable()
                                 ->directory('surat')
                                 ->disk('public')
-                                ->required(),
+                                ->required()
+                                ->maxSize(2048)
+                                ->helperText('Format: PDF. Maksimal: 2MB.'),
                             Forms\Components\Select::make('status')
                                 ->options([
                                     'Baru' => LoanStatusEnum::Baru->value,
@@ -172,7 +176,7 @@ class LoanResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
-                    ->numeric()
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('number')
                     ->searchable(),

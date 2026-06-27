@@ -1,0 +1,403 @@
+USER ACCEPTANCE TESTING,,,,,,,,
+Project Name,,Kageo,,,,,,
+User,,Administrator,,,,,,
+Module,,,,,,,,
+Testing Start Date,,,,,,,,
+Testing End Date,,,,,,,,
+,,,,,,,,
+No,Module,Test Name,URL,Action,Expected Results,Actual Results,Status,Notes
+1,Login,Akses Halaman Login,https://ngembangin.esdm.go.id/kageo/login,Akses Url Website,Menampilkan Halaman Login Kageo,,OK,
+,,,,"Lakukan pengisian data :
+a. Email Akun Kageo
+b. Password Akun Kageo",,,OK,
+,,,,Pilih tombol Masuk,Menampilkan halaman Dashboard,,OK,
+,,Akses Halaman Login SSO ESDM,https://ngembangin.esdm.go.id/kageo/login/sso,Akses Url Website,Menampilkan Halaman Login SSO ESDM,,OK,
+,,,,"Lakukan pengisian data :
+a. Email ESDM
+b. Password Email ESDM",,,OK,
+,,,,Pilih tombol Masuk,Menampilkan halaman Dashboard,,OK,
+2,Dashboard,Akses lihat dan tutup data grafik,https://ngembangin.esdm.go.id/kageo/admin,"Pilih ikon ""checkbox"" Peminjaman",Menampilkan grafik Peminjaman,,OK,
+,,,,"Pilih ""check"" Pengembalian",Menampilkan grafik Pengembalian,,OK,
+,,,,"Pilih ""check"" Peminjaman pada ""pie chart""",Menampilkan grafik pengembalian,,NOK,tidak bisa di uncheck
+,,,,"Pilih ""check"" Pengembalian pada ""pie chart""",Menampilkan grafik peminjaman,,NOK,tidak bisa di uncheck
+3,Master Data->Data Koleksi,Melihat data koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-koleksi,Pilih data koleksi,Menampilkan daftar data koleksi,,OK,
+,,,,Saring data koleksi berdasar kelompok koleksi,Menampilkan data sesuai sesuai kategori yang dipilih,,OK,
+,,,,Masukkan kata Pencarian berdasarkan kata kunci,Menampilkan data sesuai sesuai kategori yang dicari,,OK,
+,,,,Pilih tombol New Data Koleksi,Menampilkan halaman tambah data koleksi,,OK,
+,,Menampilkan detail data koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-koleksi/(index),Pilih Menu Data Koleksi,Menampilkan halaman berisi informasi koleksi museum,,OK,
+,,,,Pilih tombol Next,"Menampilkan sub-halaman:
+a. Halaman 01 (Informasi BMN & Koleksi
+b. Halaman 02 (Tempat Penyimpanan)
+c. Halaman 03 (Lokasi Temuan)
+d. Halaman 04 (Gambar/Audio/Video)",,OK,
+,,Menambahkan data koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-koleksi/create,"Lakukan pengisian data Informasi BMN & Koleksi :
+a. Kelompok Koleksi
+b. Kategori BMN
+c. NUP BMN
+d. No registrasi
+e. No inventaris
+f. No awal 
+g. Satuan
+h. Jenis Koleksi
+i. Sub jenis koleksi
+j. Kode koleksi
+k. Kondisi
+l. Nama koleksi
+m. Nama formasi
+n. Umur geologi
+o. Deskripsi geologi     ",Data berhasil disimpan sementara di Halaman Informasi BMN & Koleksi,,OK,berikan keterangan  satuan untuk umur   dan inputan angka lainnya
+,,,,"Lakukan pengisian data Tempat Penyimpanan:
+a. Ruang penyimpanan:
+        1. Storage:
+                a). No. Storage
+                b). No. Lantai
+                c). No. Lajur
+                d). No. Lemari
+                e). No. Laci
+                f). No. Slot
+        2. Non-Storage:
+                a). Lokasi",Data berhasil disimpan sementara di Halaman Tempat Penyimpanan,,OK,
+,,,,"Lakukan pengisian data Lokasi Temuan:
+a. Ditemukan
+b. Pulau
+c. Propinsi
+d. Kota
+e. Alamat
+f. Latitude
+g. Longitude
+h. Elevasi
+i. Skala
+j. Lembar Peta Geologi
+k. Cara Perolehan
+l. Tahun Perolehan
+m. Kolektor
+n. Kepemilikan Awal
+o. Publikasi
+p. URL
+q. Determinator
+r. keterangan
+s. Status Koleksi",Data berhasil disimpan sementara di Halaman Lokasi Temuan,,NOK,"ketika pilih luar negeri, pilihan lainnya tidak keluar"
+,,,,"Lakukan pengisian data Gambar/Audio/Video:
+a. Tarik dan lepas file atau Klik Browse Gambar
+b. Tarik dan lepas file atau Klik Browse Audio
+c. Tarik dan lepas file atau Klik Browse Video
+d. Tarik dan lepas file atau Klik Browse Document",Data berhasil disimpan sementara di Halaman Gambar/Audio/Video,,NOK,"1. tidak bisa upload, muncul pesan error
+2. berikan batasan dan keterangan tipe dan ukuran maksimal"
+,,,,Pilih tombol Simpan,Berhasil menambahkan data koleksi,,OK,
+,,,,Pilih tombol Create & Create Another,Berhasil menambahkan dan membuat data koleksi baru,,,
+,,Mengubah Data Koleksi,"https://ngembangin.esdm.go.id/kageo/admin/data-koleksi/(index)/edit
+","Lakukan pengubahan data Informasi BMN & Koleksi :
+a. Kelompok Koleksi
+b. Kategori BMN
+c. NJP BMN
+d. No registrasi
+e. No inventaris
+f. No awal 
+g. Satuan
+h. Jenis Koleksi
+i. Sub jenis koleksi
+j. Kode koleksi
+k. Kondisi
+l. Nama koleksi
+m. Nama formasi
+n. Umur geologi
+o. Deskripsi geologi     
+","Data berhasil diubah dan disimpan sementara di Halaman Informasi BMN & Koleksi
+",,OK,berikan keterangan  satuan untuk umur   dan inputan angka lainnya
+,,,,"Lakukan pengubahan data Tempat Penyimpanan:
+a. Ruang penyimpanan:
+        1. Storage:
+                a). No. Storage
+                b). No. Lantai
+                c). No. Lajur
+                d). No. Lemari
+                e). No. Laci
+                f). No. Slot
+        2. Non-Storage:
+                a). Lokasi
+","Data berhasil diubah dan disimpan sementara di Halaman Tempat Penyimpanan
+
+",,OK,
+,,,,"Lakukan pengubahan data Lokasi Temuan:
+a. Ditemukan
+b. Pulau
+c. Propinsi
+d. Kota
+e. Alamat
+f. Latitude
+g. Longitude
+h. Elevasi
+i. Skala
+j. Lembar Peta Geologi
+k. Cara Perolehan
+l. Tahun Perolehan
+m. Kolektor
+n. Kepemilikan Awal
+o. Publikasi
+p. URL
+q. Determinator
+r. keterangan
+s. Status Koleksi","Data berhasil diubah dan disimpan sementara di Halaman Lokasi Temuan
+
+",,NOK,"ketika pilih luar negeri, pilihan lainnya tidak keluar"
+,,,,"Lakukan pengubahan data Gambar/Audio/Video:
+a. Tarik dan lepas file atau Klik Browse Gambar
+b. Tarik dan lepas file atau Klik Browse Audio
+c. Tarik dan lepas file atau Klik Browse Video
+d. Tarik dan lepas file atau Klik Browse Document","Data berhasil diubah dan disimpan sementara di Halaman Gambar/Audio/Video
+
+",,NOK,"1. tidak bisa upload, muncul pesan error
+2. berikan batasan dan keterangan tipe dan ukuran maksimal"
+,,,,Pilih tombol Save Changes,Data Koleksi berhasil diubah,,OK,
+,,,,Pilih tombol View,Menampilkan perubahan data koleksi,,OK,tambahkan tombol back atau cancel untuk kembali ke menu sebelumnya
+,,,,Pilih tombol Delete,Menghapus data koleksi,,OK,
+,,Mengimpor Data Koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-koleksi,Unggah dokumen CSV,CSV berhasil diunggah,,NOK,upload gagal
+,,,,Pilih tombol Import,Data berhasil ditambahkan dari dokumen CSV yang diunggah,,NOK,
+,,Mengekspor Data Koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-koleksi,Pilih ekport CSV dan tentukan kolomnya,Data  berhasil dieksport,,NOK,
+,,,,Pilih tombol Export,Data berhasil diunduh,,NOK,file tidak terdownload
+,,,,Pilih index item dan pilih tombol Bulk actions,Berhasil mengekspor index item yang dipilih,,NOK,
+4,Master Data->Lihat Data Storage,Menyaring tampilan data berdasarkan Kriteria,https://ngembangin.esdm.go.id/kageo/admin/lihat-data-storage,Lakukan pencarian data dengan pilih opsi jenis ruang penyimpanan,Berhasil menampilkan data sesuai kriteria saringan yang diberikan,,NOK,tidak bisa menemukan lokasi non storage
+,,,,Pilih Reset pada halaman untuk mereset hasil saringan,Menampilkan ulang data sesuai kriteria saringan,,OK,
+,,Pencarian Data dengan kata kunci,,Ketik kata kunci,Berhasil menampilkan data sesuai kata kunci,,NOK,internal server error 500
+,,pengurutan Data berdasar waktu dibuat,,"pilih garis tiga di sebelah kolom pencarian:
+a. pilih checkbox created at
+b. pilih checkbox Updated at",Berhasil menampilkan data sesuai kriteria saringan yang diberikan,,OK,
+5,Jenis Koleksi Geologi->Kelompok Koleksi,Melihat data kelompok koleksi,https://ngembangin.esdm.go.id/kageo/admin/kelompok-koleksis,Pilih Menu Kelompok Koleksi,Menampilkan data kelompok koleksi,,OK,
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,OK,
+,,,,Pilih tombol New kelompok koleksi,Menampilkan halaman tambah Kelompok Koleksi,,OK,
+,,,,Pilih tombol View,Menampilkan detail Data Kelompok Koleksi,,OK,
+,,"Menghapus Item dengan ""checkbox""",,Pilih Bulk Action ,Menghapus data koleksi yang ditandai,,OK,
+,,Menambahkan Data Kelompok Koleksi,https://ngembangin.esdm.go.id/kageo/admin/kelompok-koleksis/create,"Lakukan pengisian data:
+a. Name
+b. Kategori BMN
+c. Tarik dan Lepas atau Pilih Gambar",Berhasil menambahkan Data Kelompok Koleksi,,NOK,gagal upload gambar (screenshot 2)
+,,,,Pilih Create & create another,Berhasil menambahkan data dan memuat halaman,,OK,
+,,,,,,,,
+,,,,,,,,
+,,Mengubah Data Kelompok Koleksi,https://ngembangin.esdm.go.id/kageo/admin/kelompok-koleksis/(index)/edit,Pilih tombol Edit,Menampilkan halaman Edit Kelompok Koleksi,,OK,
+,,,,"Lakukan pengubahan data:
+a. Name
+b. Kategori BMN
+c. Tarik dan Lepas atau Pilih Gambar",Data Kelompok Koleksi berhasil diubah,,NOK,gagal upload gambar (screenshot 2)
+,,,,Pilih tombol Save Changes,Berhasil mengubah data Kelompok Koleksi,,OK,
+,,,,Pilih tombol View,Menampilkan detail Data Kelompok Koleksi,,OK,
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,OK,
+,,,,Pilih tombol Delete,Berhasil menghapus data Kelompok Koleksi,,OK,
+6,Jenis Koleksi Geologi-> Jenis Koleksi,Melihat data jenis koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-jenis-koleksi,Pilih Menu Jenis Koleksi,Menampilkan data Jenis koleksi,,OK,
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,OK,
+,,,,Pilih tombol New Jenis koleksi,Menampilkan halaman tambah Jenis Koleksi,,OK,
+,,,,Pilih tombol View,Menampilkan detail Data Jenis Koleksi,,OK,
+,,"Menghapus Item dengan ""checkbox""",,Pilih Bulk Action ,Menghapus data Jenis koleksi yang ditandai,,OK,
+,,Menambahkan Data Jenis Koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-jenis-koleksi/create,"Lakukan pengisian data jenis koleksi:
+a. Pilih kelompok koleksi
+b. Nama jenis koleksi",Berhasil menambahkan Data Jenis Koleksi,,OK,tambahkan button cancel
+,,,,Lakukan Pengisian Data dan Pilih Create & create another,Berhasil menambahkan data dan memuat halaman baru,,OK,
+,,Mengubah Data Jenis Koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-jenis-koleksi/(index)/edit,Pilih tombol Edit,Menampilkan halaman Edit Jenis Koleksi,,OK,
+,,,,"Lakukan pengubahan data jenis koleksi:
+a. Pilih kelompok koleksi
+b. Nama jenis koleksi",Data Jenis Koleksi berhasil diubah,,OK,
+,,,,Pilih tombol Save Changes,Berhasil mengubah data Jenis Koleksi,,OK,
+,,,,Pilih tombol View,Menampilkan detail data jenis Koleksi,,OK,tambahkan tombol close atau back
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,OK,
+,,,,Pilih tombol Delete,Berhasil menghapus data jenis koleksi,,OK,
+7,jenis koleksi geologi-> sub jenis koleksi,Melihat data Sub Jenis Koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-sub-jenis-koleksi,Pilih Menu Sub Jenis Koleksi,Menampilkan data Sub Jenis koleksi,,OK,
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,OK,
+,,,,Pilih tombol New Sub Jenis koleksi,Menampilkan halaman tambah Sub Jenis Koleksi,,OK,
+,,,,Pilih tombol View,Menampilkan detail Data Sub Jenis Koleksi,,OK,tambahkan tombol close atau back
+,,,,Pilih Bulk Action ,Menghapus data Sub Jenis koleksi yang ditandai,,OK,
+,,Menambahkan Data Sub Jenis Koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-sub-jenis-koleksi/create,"Lakukan pengisian data sub jenis koleksi:
+a. Pilih kelompok koleksi
+b. Pilih Jenis Koleksi
+c. Nama subjenis koleksi
+d. Kode",Data berhasil tersimpan ke dalam sistem,,OK,
+,,,,Pilih Create,Berhasil menambahkan data,,OK,
+,,,,Pilih Create & create another,Berhasil menambahkan data dan memuat halaman baru,,OK,
+,,,,Pilih Cancel,Berhasil kembali ke halaman awal,,OK,
+,,Mengubah Data subJenis Koleksi,https://ngembangin.esdm.go.id/kageo/admin/data-sub-jenis-koleksi/(index)/edit,"Lakukan pengubahan data:
+a. Kelompok Koleksi
+b. Jenis Koleksi
+c. Nama subjenis koleksi
+d. Kode",Data berhasil tersimpan didalam kolom,,OK,
+,,,,Pilih tombol Save Changes,Berhasil mengubah data Sub Jenis Koleksi,,OK,
+,,,,Pilih tombol View,Menampilkan detail Data Sub Jenis Koleksi,,OK,
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,OK,
+,,,,Pilih tombol Delete,Berhasil menghapus data Sub Jenis Koleksi,,OK,
+8,Transaksi -> peminjaman,Melihat data Peminjaman,https://ngembangin.esdm.go.id/kageo/admin/data-peminjaman,Pilih Menu Peminjaman,Menampilkan data Peminjaman,,OK,
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,NOK,"pencarian gagal, data tidak muncul"
+,,,,Pilih tombol New,Menampilkan halaman tambah data Peminjaman,,OK,
+,,,,Pilih tombol Dropdown,Menampilkan pilihan opsi Status,,OK,
+,,,,Pilih tombol Columns,Menampilkan data yang sesuai pilihan,,OK,
+,,,,Pilih Bulk Action ,Menghapus data Peminjaman yang ditandai,,OK,
+,,Menambahkan Data Peminjaman,https://ngembangin.esdm.go.id/kageo/admin/data-peminjaman/create,"Lakukan pengisian data peminjaman:
+a. Nomor Peminjaman
+b. Peminjam
+c. Tanggal Peminjaman
+d. Tanggal Mulai
+e. Tanggal Selesai
+f. Deskripsi
+g. KTP
+h. Surat
+i. Status
+j. Notes
+k. No. Inventaris
+l. Jumlah Barang
+m. Nama Koleksi
+n. Status Koleksi",Data berhasil tersimpan ke dalam Kolom,,NOK,"1. berikan batasan dan keterangan untuk tipe dan ukuran file yg bisa diupload
+2. gagal upload gambar dan documen"
+,,,,Pilih Next,menampilkan Kolom pengisian berikutnya,,NOK,tidak bisa lanjut karena gagal upload ktp dan surat
+,,,,Pilih Create,Berhasil menambahkan data,,NOK,tidak bisa create karena gagal upload ktp dan surat
+,,,,Pilih Create & create another,Berhasil menambahkan data dan memuat halaman baru,,NOK,tidak bisa create karena gagal upload ktp dan surat
+,,,,Pilih Cancel,Berhasil kembali ke halaman awal,,OK,
+,,Mengubah Data peminjaman,https://ngembangin.esdm.go.id/kageo/admin/data-peminjaman/edit,"Lakukan pengubahan data peminjaman:
+a. Nomor Peminjaman
+b. Peminjam
+c. Tanggal Peminjaman
+d. Tanggal Mulai
+e. Tanggal Selesai
+f. Deskripsi
+g. KTP
+h. Surat
+i. Status
+j. Notes
+k. No. Inventaris
+l. Jumlah Barang
+m. Nama Koleksi
+n. Status Koleksi",Data berhasil tersimpan didalam kolom,,NOK,"1. berikan batasan dan keterangan untuk tipe dan ukuran file yg bisa diupload
+2. gagal upload gambar dan documen"
+,,,,Pilih tombol Save Changes,Berhasil mengubah data peminjaman,,OK,
+,,,,Pilih tombol View,Menampilkan detail data peminjaman,,OK,
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,OK,
+,,,,Pilih tombol Delete,Berhasil menghapus data peminjaman,,,
+9,Transaksi-> pengembalian,Melihat data Pengembalian,https://ngembangin.esdm.go.id/kageo/admin/data-pengembalian,Pilih Menu Pengembalian,Menampilkan data Pengembalian,,NOK,blm bisa dicoba karena blm bisa input
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,NOK,blm bisa dicoba karena blm bisa input
+,,,,Pilih tombol New Pengembalian,Menampilkan halaman tambah data Pengembalian,,OK,
+,,,,Pilih tombol Columns,Menampilkan data yang sesuai pilihan,,NOK,blm bisa dicoba karena blm bisa input
+,,,,Pilih Bulk Action ,Menghapus data Peminjaman yang ditandai,,NOK,blm bisa dicoba karena blm bisa input
+,,Menambahkan Data Peminjaman,https://ngembangin.esdm.go.id/kageo/admin/data-peminjaman/create,"Lakukan pengisian data pengembalian:
+a. Nomor pengembalian
+b. Nomor peminjaman
+c. Tanggal selesai
+d. Nama Peminjam
+e. Tanggal peminjaman
+f. Tanggal pengembalian
+g. Surat
+h. Notes
+i. Nama Koleksi
+j. Jumlah Barang
+k. No. Inventaris
+l. Kondisi",Data berhasil tersimpan ke dalam kolom,,NOK,Upload surat gagal
+,,,,Pilih Next,menampilkan Kolom pengisian berikutnya,,NOK,tidak bisa next karena surat mandatory
+,,,,Pilih Create,Berhasil menambahkan data,,NOK,tidak bisa create karena surat mandatory
+,,,,Pilih Create & create another,Berhasil menambahkan data dan memuat halaman baru,,NOK,tidak bisa create karena surat mandatory
+,,,,Pilih Cancel,Berhasil kembali ke halaman awal,,OK,
+,,Detail data Pengembalian,https://ngembangin.esdm.go.id/kageo/admin/data-pengembalian/(index),Pilih data Pengembalian,Menampilkan detail data Pengembalian sesuai yang dipilih,,NOK,blm bisa dicoba karena blm bisa input
+,,,,Pilih tombol Edit,Menampilkan halaman Edit data Pengembalian,,NOK,blm bisa dicoba karena blm bisa input
+,,Mengubah Data pengembalian,https://ngembangin.esdm.go.id/kageo/admin/data-pengembalian/edit/(index),"Lakukan pengubahan data pengembalian:
+a. Nomor pengembalian
+b. Nomor peminjaman
+c. Tanggal selesai
+d. Nama Peminjam
+e. Tanggal peminjaman
+f. Tanggal pengembalian
+g. Surat
+h. Notes
+i. Nama Koleksi
+j. Jumlah Barang
+k. No. Inventaris
+l. Kondisi",Data berhasil tersimpan ke dalam kolom,,NOK,blm bisa dicoba karena blm bisa input
+,,,,Pilih tombol Save Changes,Berhasil mengubah data pengembalian,,NOK,blm bisa dicoba karena blm bisa input
+,,,,Pilih tombol View,Menampilkan detail data pengembalian sesuai yang dipilih,,NOK,blm bisa dicoba karena blm bisa input
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,NOK,blm bisa dicoba karena blm bisa input
+,,,,Pilih tombol Delete,Berhasil menghapus data pengembalian,,NOK,blm bisa dicoba karena blm bisa input
+10,Storage Location -> Data Storage,Melihat data Storage,https://ngembangin.esdm.go.id/kageo/admin/data-storages,Pilih Menu Data Storage,Menampilkan data Storage,,OK,
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,OK,
+,,,,Pilih tombol New Data Storage,Menampilkan halaman tambah data storage,,OK,
+,,,,Pilih tombol Columns,Menampilkan data yang sesuai pilihan,,OK,
+,,,,Pilih Bulk Action ,Menghapus data storage yang ditandai,,OK,
+,,Menambahkan Data Peminjaman,https://ngembangin.esdm.go.id/kageo/admin/data-storages/create,"Lakukan pengisian data storage:
+a. Nama",Data berhasil tersimpan ke dalam kolom,,OK,
+,,,,Pilih Create,Berhasil menambahkan data,,OK,
+,,,,Pilih Create & create another,Berhasil menambahkan data dan memuat halaman baru,,OK,
+,,,,Pilih Cancel,Berhasil kembali ke halaman awal,,OK,
+,,Detail data Storage,https://ngembangin.esdm.go.id/kageo/admin/data-storages/(index),Pilih data Storage,Menampilkan detail data storage sesuai yang dipilih,,OK,
+,,,,Pilih tombol Edit,Menampilkan halaman Edit data storage,,OK,
+,,Mengubah data storage,https://ngembangin.esdm.go.id/kageo/admin/data-storages/(index)/edit,"Lakukan pengubahan data storage:
+a. Nama",Data berhasil tersimpan ke dalam kolom,,OK,
+,,,,Pilih tombol Save Changes,Berhasil mengubah data pengembalian,,OK,
+,,,,Pilih tombol View,Menampilkan detail data storage sesuai yang dipilih,,OK,tambahkan tombol close atau back
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,OK,
+,,,,Pilih tombol Delete,Berhasil menghapus data Storage,,OK,
+11,Storage Location -> Data Lantai,Melihat data lantai,https://ngembangin.esdm.go.id/kageo/admin/data-lantai,Pilih Menu Data Storage,Menampilkan data lantai,,OK,
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,OK,
+,,,,Pilih tombol New Data Lantai,Menampilkan halaman tambah data lantai,,OK,
+,,,,Pilih tombol Columns,Menampilkan data yang sesuai pilihan,,OK,
+,,,,Pilih Bulk Action ,Menghapus data lantai yang ditandai,,OK,
+,,Menambahkan data lantai,https://ngembangin.esdm.go.id/kageo/admin/data-lantai/create  ,"Lakukan pengubahan data storage:
+a. Storage
+b. Nama",Data berhasil tersimpan ke dalam kolom,,OK,
+,,,,Pilih Create,Berhasil menambahkan data,,OK,
+,,,,Pilih Create & create another,Berhasil menambahkan data dan memuat halaman baru,,OK,
+,,,,Pilih Cancel,Berhasil kembali ke halaman awal,,OK,
+,,Detail data lantai,https://ngembangin.esdm.go.id/kageo/admin/data-lantai/(index),Pilih data lantai,Menampilkan detail data Pengembalian sesuai yang dipilih,,OK,
+,,,,Pilih tombol Edit,Menampilkan halaman Edit data lantai,,OK,
+,,Mengubah data lantai,https://ngembangin.esdm.go.id/kageo/admin/data-lantai/(index)/edit,"Lakukan pengubahan data lantai:
+a. Storage
+b. Nama",Data berhasil tersimpan ke dalam kolom,,OK,
+,,,,Pilih tombol Save Changes,Berhasil mengubah data lantai,,OK,
+,,,,Pilih tombol View,Menampilkan detail data lantai sesuai yang dipilih,,OK,tambahkan tombol close atau back
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,OK,
+,,,,Pilih tombol Delete,Berhasil menghapus data lantai,,OK,
+12,User Management -> Users,Melihat Data User,https://ngembangin.esdm.go.id/kageo/admin/data-users,Pilih Menu User,Menampilkan Data User,,OK,
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,OK,
+,,,,Pilih tombol New User,Menampilkan halaman tambah data User,,OK,
+,,,,Pilih tombol Columns,Menampilkan data yang sesuai pilihan,,OK,
+,,,,Pilih tombol Export CSV,,,NOK,
+,,Menambahkan Data Users,https://ngembangin.esdm.go.id/kageo/admin/data-users/create,"Lakukan pengisian data:
+a. Name
+b. Email
+c. Email verified at
+d. Password
+e. Roles",Data berhasil tersimpan ke dalam kolom,,NOK,"1. tidak bisa upload photo
+2. tidak ada verifikasi terkirim ke email
+3. Password minimal 16 karakter terdiri dari kombinasi Huruf besar, kecil,angka dan symbol"
+,,,,Pilih Create,Berhasil menambahkan data,,OK,
+,,,,Pilih Create & create another,Berhasil menambahkan data dan memuat halaman baru,,OK,
+,,,,Pilih Cancel,Berhasil kembali ke halaman awal,,OK,
+,,Mengubah Data Users,https://ngembangin.esdm.go.id/kageo/admin/data-users/(index)/edit,"Lakukan pengubahan data:
+a. Name
+b. Email
+c. Email verified at
+d. Password
+e. Roles",Data berhasil tersimpan ke dalam kolom,,NOK,"1. tidak bisa upload photo
+2. tidak ada verifikasi terkirim ke email
+3. Password minimal 12 karakter terdiri dari kombinasi Huruf besar, kecil,angka dan symbol"
+,,,,Pilih tombol Save Changes,Berhasil mengubah data user,,OK,
+,,,,Pilih tombol View,Menampilkan detail data user sesuai yang dipilih,,OK,tambahkan tombol cancel
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,OK,
+,,,,Pilih tombol Delete,Berhasil menghapus data lantai,,OK,
+,,Eksport data user,https://ngembangin.esdm.go.id/kageo/admin/data-users ,Pilih tombol Eksport CSV dan pilih kolom yang ingin di eksport,Berhasil membuat CSV dari data user,,NOK,export tidak berjalan
+13,User Management -> Roles,Melihat Data Roles,https://ngembangin.esdm.go.id/kageo/admin/shield/roles,Pilih Menu Roles,Menampilkan Data Roles,,OK,
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,OK,
+,,,,Pilih tombol New Roles,Menampilkan halaman tambah data Roles,,OK,
+,,,,Pilih tombol Columns,Menampilkan data yang sesuai pilihan,,NOK,tidak ada tombol columns
+,,,,Pilih Bulk Action ,Menghapus data Peminjaman yang ditandai,,OK,
+,,Menambah Data Roles,https://ngembangin.esdm.go.id/kageo/admin/shield/roles/create,"Lakukan pengisian data:
+a. Name
+b. Guard Name                
+c. Permissions
+d. Update at",Data berhasil tersimpan didalam kolom,,NOK,user yang sudah diberikan role view tetap tidak bisa membuka halaman(muncul error 403 forbiden server) screenshot 9
+,,,,Pilih Create,Berhasil menambahkan data,,OK,
+,,,,Pilih Create & create another,Berhasil menambahkan data dan memuat halaman baru,,OK,
+,,,,Pilih Cancel,Berhasil kembali ke halaman awal,,OK,
+,,Mengubah Data Users,https://ngembangin.esdm.go.id/kageo/admin/shield/roles/(index)/edit,"Lakukan pengubahan data:
+a. Name
+b. Guard Name                
+c. Permissions
+d. Update at",Data berhasil tersimpan ke dalam kolom,,OK,
+,,,,Pilih tombol Save Changes,Berhasil mengubah data role,,OK,
+,,,,Pilih tombol View,Menampilkan detail data role sesuai yang dipilih,,NOK,tidak ada tombol View
+,,,,Pilih tombol Cancel,Berhasil kembali ke halaman awal,,OK,
+,,,,Pilih tombol Delete,Berhasil menghapus data lantai,,OK,
+14,User Management -> Activity Logs,Melihat Data Activity Logs,https://ngembangin.esdm.go.id/kageo/admin/acitivy-log,Pilih Menu Activity Logs,Menampilkan Data Activity Roles,,NOK,"log yg tercatat seharusnya tidak terbatas pada data pengguna, tanggal, aktivitas, asal IP, hostname komputer, dan informasi peramban, tetapi juga jika terdapat perubahan atas data, proses verifikasi, tolak, terima, valid, tidak valid, dan sertakan pula perubahan detil atas data semula dan menjadi."
+,,,,Ketik kata kunci pencarian,Menampilkan Data sesuai kata kunci yang dimasukan,,OK,
+,,,,Pilih tombol Columns,Menampilkan data yang sesuai pilihan,,OK,

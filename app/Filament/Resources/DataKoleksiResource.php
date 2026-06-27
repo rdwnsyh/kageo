@@ -227,6 +227,9 @@ class DataKoleksiResource extends Resource
                                     $set('kota', null);
                                     $set('kecamatan', null);
                                     $set('desa', null);
+                                    $set('pulau_luar', null);
+                                    $set('propinsi_luar', null);
+                                    $set('kota_luar', null);
                                 })
                                 ->required(),
                             Forms\Components\Select::make('pulau')
@@ -244,6 +247,7 @@ class DataKoleksiResource extends Resource
                                 })
                                 ->preload()
                                 ->live()
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('propinsi', null);
                                     $set('kota', null);
@@ -287,6 +291,7 @@ class DataKoleksiResource extends Resource
                                 })
                                 ->searchable()
                                 ->live()
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('kota', null);
                                 }),
@@ -294,6 +299,9 @@ class DataKoleksiResource extends Resource
                             Forms\Components\Select::make('kota')
                                 ->label('Kota/Kabupaten')
                                 ->options(function (Get $get) {
+                                    if ($get('ditemukan') !== 'Dalam Negeri') {
+                                        return [];
+                                    }
                                     $provinsiId = $get('propinsi');
                                     if (!$provinsiId) {
                                         return [];
@@ -304,9 +312,27 @@ class DataKoleksiResource extends Resource
                                 })
                                 ->searchable()
                                 ->live()
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
                                 ->afterStateUpdated(function (Set $set) {
                                     // Reset dependent fields
                                 }),
+                            
+                            // ✅ Luar Negeri Fields
+                            Forms\Components\TextInput::make('pulau_luar')
+                                ->label('Negara/Benua')
+                                ->maxLength(25)
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
+                                ->dehydrated(false),
+                            Forms\Components\TextInput::make('propinsi_luar')
+                                ->label('Provinsi / Negara Bagian')
+                                ->maxLength(25)
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
+                                ->dehydrated(false),
+                            Forms\Components\TextInput::make('kota_luar')
+                                ->label('Kota')
+                                ->maxLength(35)
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
+                                ->dehydrated(false),
                             Forms\Components\TextInput::make('alamat')
                                 ->maxLength(255)
                                 ->columnSpanFull(),
@@ -411,19 +437,22 @@ class DataKoleksiResource extends Resource
                                 ->maxSize(2048) // 2MB limit
                                 ->openable()
                                 ->nullable()
-                                ->disk('public'),
+                                ->disk('public')
+                                ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB per file.'),
                             Forms\Components\FileUpload::make('audio')
                                 ->directory('audio')
                                 ->maxSize(5120) // 5MB limit
                                 ->nullable()
-                                ->disk('public'),
+                                ->disk('public')
+                                ->helperText('Format: MP3, WAV, M4A. Maksimal: 5MB.'),
                             Forms\Components\FileUpload::make('video')
                                 ->directory('video')
                                 ->maxSize(10240) // 10MB limit
                                 ->openable()
                                 ->nullable()
                                 ->downloadable()
-                                ->disk('public'),
+                                ->disk('public')
+                                ->helperText('Format: MP4, MOV, AVI. Maksimal: 10MB.'),
                             Forms\Components\FileUpload::make('document')
                                 ->directory('document')
                                 ->maxSize(2048) // 2MB limit
@@ -431,7 +460,8 @@ class DataKoleksiResource extends Resource
                                 ->nullable()
                                 ->downloadable()
                                 ->acceptedFileTypes(['application/pdf'])
-                                ->disk('public'),
+                                ->disk('public')
+                                ->helperText('Format: PDF. Maksimal: 2MB.'),
                         ])->columns(2),
                 ])->columnSpanFull(),
             ]);

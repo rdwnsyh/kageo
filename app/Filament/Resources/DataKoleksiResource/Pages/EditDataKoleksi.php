@@ -35,4 +35,24 @@ class EditDataKoleksi extends EditRecord
             $this->record->lokasi = null;
         }
     }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (($data['ditemukan'] ?? '') === 'Luar Negeri') {
+            $data['pulau'] = $data['pulau_luar'] ?? null;
+            $data['propinsi'] = $data['propinsi_luar'] ?? null;
+            $data['kota'] = $data['kota_luar'] ?? null;
+        }
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        if (($data['ditemukan'] ?? '') === 'Luar Negeri') {
+            $data['pulau_luar'] = $data['pulau'] ?? null;
+            $data['propinsi_luar'] = $data['propinsi'] ?? null;
+            $data['kota_luar'] = $data['kota'] ?? null;
+        }
+        return $data;
+    }
 }

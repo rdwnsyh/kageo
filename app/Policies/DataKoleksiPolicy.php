@@ -10,12 +10,20 @@ class DataKoleksiPolicy
 {
     use HandlesAuthorization;
 
+    protected function isStorageContext(): bool
+    {
+        return request()->is('*/lihat-data-storage*') || request()->routeIs('filament.admin.resources.lihat-data-storage.*');
+    }
+
     /**
      * Determine whether the user can view any models.
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('view_any_view::storage');
+        if ($this->isStorageContext()) {
+            return $user->can('view_any_view::storage');
+        }
+        return $user->can('view_any_data::koleksi');
     }
 
     /**
@@ -23,7 +31,10 @@ class DataKoleksiPolicy
      */
     public function view(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('view_view::storage');
+        if ($this->isStorageContext()) {
+            return $user->can('view_view::storage');
+        }
+        return $user->can('view_data::koleksi');
     }
 
     /**
@@ -31,7 +42,10 @@ class DataKoleksiPolicy
      */
     public function create(User $user): bool
     {
-        return $user->can('create_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('create_data::koleksi');
     }
 
     /**
@@ -39,7 +53,10 @@ class DataKoleksiPolicy
      */
     public function update(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('update_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('update_data::koleksi');
     }
 
     /**
@@ -47,7 +64,10 @@ class DataKoleksiPolicy
      */
     public function delete(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('delete_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('delete_data::koleksi');
     }
 
     /**
@@ -55,7 +75,10 @@ class DataKoleksiPolicy
      */
     public function deleteAny(User $user): bool
     {
-        return $user->can('delete_any_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('delete_any_data::koleksi');
     }
 
     /**
@@ -63,7 +86,10 @@ class DataKoleksiPolicy
      */
     public function forceDelete(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('force_delete_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('force_delete_data::koleksi');
     }
 
     /**
@@ -71,7 +97,10 @@ class DataKoleksiPolicy
      */
     public function forceDeleteAny(User $user): bool
     {
-        return $user->can('force_delete_any_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('force_delete_any_data::koleksi');
     }
 
     /**
@@ -79,7 +108,10 @@ class DataKoleksiPolicy
      */
     public function restore(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('restore_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('restore_data::koleksi');
     }
 
     /**
@@ -87,7 +119,10 @@ class DataKoleksiPolicy
      */
     public function restoreAny(User $user): bool
     {
-        return $user->can('restore_any_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('restore_any_data::koleksi');
     }
 
     /**
@@ -95,7 +130,10 @@ class DataKoleksiPolicy
      */
     public function replicate(User $user, DataKoleksi $dataKoleksi): bool
     {
-        return $user->can('replicate_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('replicate_data::koleksi');
     }
 
     /**
@@ -103,6 +141,9 @@ class DataKoleksiPolicy
      */
     public function reorder(User $user): bool
     {
-        return $user->can('reorder_view::storage');
+        if ($this->isStorageContext()) {
+            return false;
+        }
+        return $user->can('reorder_data::koleksi');
     }
 }

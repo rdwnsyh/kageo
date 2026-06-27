@@ -1,0 +1,143 @@
+# Daftar Temuan NOK - User Acceptance Testing (UAT) KaGeo
+
+Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan dari Form UAT Kageo 3 - Administrator.csv](file:///Users/arifintajul4/Projects/koleksi-mg/Salinan%20dari%20Form%20UAT%20Kageo%203%20-%20Administrator.csv), dikelompokkan berdasarkan modul aplikasi.
+
+---
+
+## 1. Modul: Dashboard
+* **No. Baris CSV**: 21 & 22
+* **Fitur**: Akses lihat dan tutup data grafik (Pie Chart/Doughnut)
+* **Deskripsi Masalah**: 
+  - Saat memilih/uncheck "Peminjaman" pada pie chart, chart menampilkan grafik pengembalian, namun tidak bisa di-uncheck kembali.
+  - Saat memilih/uncheck "Pengembalian" pada pie chart, chart menampilkan grafik peminjaman, namun tidak bisa di-uncheck kembali.
+* **Penyebab**: Segment legend pada Chart.js bertipe doughnut/pie di Filament memiliki batasan interaksi bawaan, atau diperlukan penyesuaian dataset agar peminjaman dan pengembalian lebih responsif dan dapat difilter secara independen.
+
+---
+
+## 2. Modul: Master Data -> Data Koleksi
+* **No. Baris CSV**: 79 & 142
+* **Fitur**: Tambah/Ubah Data Koleksi (Lokasi Temuan)
+* **Deskripsi Masalah**: Ketika memilih opsi "Luar Negeri" pada kolom "Ditemukan", pilihan input wilayah lainnya (seperti negara/benua, provinsi luar, kota luar) tidak muncul atau tidak dapat diisi secara manual.
+* **Penyebab**: Kolom provinsi dan kota saat ini terkunci menggunakan opsi dropdown dinamis dari API Wilayah Indonesia (yang hanya berlaku jika ditemukan di "Dalam Negeri").
+* **Rencana Solusi**: Menampilkan input teks biasa (`TextInput`) untuk `pulau` (Negara/Benua), `propinsi`, dan `kota` jika "Luar Negeri" dipilih, dan menyembunyikan dropdown wilayah dinamis Indonesia.
+
+* **No. Baris CSV**: 84 & 149
+* **Fitur**: Tambah/Ubah Data Koleksi (Media)
+* **Deskripsi Masalah**: Gagal mengunggah gambar/audio/video/dokumen (muncul pesan error) dan tidak ada petunjuk batasan tipe serta ukuran file maksimal.
+* **Penyebab**: Masalah konfigurasi symlink storage local atau direktori temporary Livewire (`livewire-tmp`) yang tidak memiliki hak akses tulis yang tepat. Batasan validasi ukuran dan tipe belum ditampilkan dengan jelas di UI helper text.
+* **Rencana Solusi**: Memberikan helper text tipe dan ukuran maksimal di form, dan memperbaiki hak akses/direktori upload di lokal.
+
+* **No. Baris CSV**: 154 - 155
+* **Fitur**: Impor Data Koleksi
+* **Deskripsi Masalah**: Proses impor data dari CSV gagal atau tidak berjalan.
+* **Penyebab**:
+  1. Driver antrean (`QUEUE_CONNECTION`) di `.env` diatur ke `database` tetapi worker antrean (`php artisan queue:work`) tidak dijalankan di lokal, sehingga proses impor tertahan selamanya di tabel `jobs`.
+  2. Kolom `kolektor` pada `DataKoleksiImporter` diatur sebagai `required` padahal di database bersifat `nullable`, sehingga baris CSV tanpa kolektor akan gagal diimpor.
+* **Rencana Solusi**: Mengubah `kolektor` menjadi `nullable` di importer, dan menyarankan perubahan `QUEUE_CONNECTION=sync` untuk lokal.
+
+* **No. Baris CSV**: 156 - 158
+* **Fitur**: Ekspor Data Koleksi (Tunggal & Massal/Bulk)
+* **Deskripsi Masalah**: Ekspor data ke CSV tidak berjalan dan file tidak terunduh.
+* **Penyebab**: Masalah antrean (`QUEUE_CONNECTION=database`) yang sama seperti proses impor.
+
+---
+
+## 3. Modul: Master Data -> Lihat Data Storage
+* **No. Baris CSV**: 159
+* **Fitur**: Filter data storage (Saringan Kriteria)
+* **Deskripsi Masalah**: Tidak bisa menemukan lokasi "Non Storage" saat menyaring data.
+* **Penyebab**: Bug penamaan variabel di indikator filter `ViewStorageResource.php`. Mengakses `$data['lokasi']` padahal input form bernama `lokasi_search`.
+* **Rencana Solusi**: Memperbaiki indikator filter agar membaca `$data['lokasi_search']`.
+
+* **No. Baris CSV**: 161
+* **Fitur**: Pencarian data dengan kata kunci
+* **Deskripsi Masalah**: Muncul error 500 (Internal Server Error) saat melakukan pencarian kata kunci.
+* **Penyebab**: Di `ViewStorageResource.php` tabel, kolom `peta` ditandai sebagai `searchable()`, namun kolom `peta` tidak ada di tabel database `data_koleksis`.
+* **Rencana Solusi**: Menghapus kolom `peta` dari daftar kolom pencarian tabel.
+
+---
+
+## 4. Modul: Jenis Koleksi Geologi -> Kelompok Koleksi
+* **No. Baris CSV**: 173 & 181
+* **Fitur**: Tambah/Ubah Data Kelompok Koleksi
+* **Deskripsi Masalah**: Gagal mengunggah gambar kelompok koleksi.
+* **Penyebab**: Masalah permission penulisan storage/antrean file upload temporary Livewire di server/lokal.
+
+---
+
+## 5. Modul: Transaksi -> Peminjaman
+* **No. Baris CSV**: 226
+* **Fitur**: Pencarian Data Peminjaman
+* **Deskripsi Masalah**: Pencarian gagal, data tidak muncul saat mencari berdasarkan nama peminjam.
+* **Penyebab**: Kolom `user.name` (Peminjam) di tabel `LoanResource` belum diatur sebagai `searchable()`.
+* **Rencana Solusi**: Menambahkan `->searchable()` pada kolom `user.name` di `LoanResource.php`.
+
+* **No. Baris CSV**: 245 - 249 & 265 - 266
+* **Fitur**: Tambah/Ubah Data Peminjaman
+* **Deskripsi Masalah**: Gagal mengunggah KTP/Surat sehingga tidak bisa melanjutkan ke langkah berikutnya (wizard terhambat).
+* **Penyebab**: Masalah permission storage local dan ketiadaan petunjuk batas ukuran/format file.
+* **Rencana Solusi**: Menambahkan batasan validasi dan helper text yang jelas pada field upload KTP dan Surat.
+
+---
+
+## 6. Modul: Transaksi -> Pengembalian
+* **No. Baris CSV**: 271, 272, 274, 275, 293, 294, 307 - 311
+* **Fitur**: Pengujian Halaman Pengembalian
+* **Deskripsi Masalah**: Status NOK karena "belum bisa dicoba karena belum bisa input data peminjaman" (tergantung pada kegagalan upload KTP/Surat peminjaman).
+* **Rencana Solusi**: Diatasi otomatis setelah perbaikan upload file pada transaksi peminjaman selesai.
+
+* **No. Baris CSV**: 288
+* **Fitur**: Unggah Surat Pengembalian
+* **Deskripsi Masalah**: Gagal mengunggah surat pengembalian.
+* **Penyebab**: Masalah permission storage local yang sama.
+
+---
+
+## 7. Modul: User Management -> Users
+* **No. Baris CSV**: 360 - 362 & 371 - 373
+* **Fitur**: Tambah/Ubah User (Password & Otorisasi)
+* **Deskripsi Masalah**:
+  1. Tidak bisa unggah foto profil user.
+  2. Tidak ada email verifikasi yang dikirimkan setelah pembuatan/pembaruan user.
+  3. Kebutuhan validasi password:
+     - Saat registrasi baru (Create): minimal 16 karakter, kombinasi huruf besar, kecil, angka, dan simbol.
+     - Saat ubah data (Edit/Update): minimal 12 karakter, kombinasi huruf besar, kecil, angka, dan simbol.
+* **Rencana Solusi**:
+  - Menambahkan implementasi `MustVerifyEmail` pada model `User` dan mengirimkan email verifikasi setelah pembuatan/pembaruan user eksternal.
+  - Menerapkan aturan validasi password menggunakan regex dinamis di `UserResource.php`.
+
+* **No. Baris CSV**: 354 & 378
+* **Fitur**: Ekspor Data User ke CSV
+* **Deskripsi Masalah**: Ekspor tidak berjalan.
+* **Penyebab**: Masalah antrean queue local.
+
+---
+
+## 8. Modul: User Management -> Roles
+* **No. Baris CSV**: 382
+* **Fitur**: Tampilan Kolom di Tabel Roles
+* **Deskripsi Masalah**: Tidak ada tombol columns untuk memilih kolom tabel.
+* **Penyebab**: Resource `RoleResource` bawaan package (Shield) belum dipublikasikan sehingga kolomnya tidak diatur agar `toggleable()`.
+* **Rencana Solusi**: Mengubah kolom di `RoleResource` (yang baru dipublikasikan) menjadi `toggleable()`.
+
+* **No. Baris CSV**: 388
+* **Fitur**: Hak Akses Role
+* **Deskripsi Masalah**: User yang sudah diberikan role view tetap tidak bisa membuka halaman (403 Forbidden).
+* **Penyebab**:
+  - Model `DataKoleksi` digunakan oleh dua resource (`DataKoleksiResource` untuk CRUD koleksi dan `ViewStorageResource` untuk lihat storage).
+  - Kebijakan `DataKoleksiPolicy.php` saat ini hanya mengevaluasi izin `'view::storage'`, sehingga pengguna dengan hak akses CRUD (`data::koleksi`) ditolak masuk.
+* **Rencana Solusi**: Memperbarui `DataKoleksiPolicy.php` agar secara dinamis membedakan pengecekan izin berdasarkan URL/rute request (jika mengakses `lihat-data-storage` gunakan izin `view::storage`, jika lainnya gunakan `data::koleksi`).
+
+* **No. Baris CSV**: 398
+* **Fitur**: Detail Role
+* **Deskripsi Masalah**: Tidak ada tombol "View" untuk melihat detail data role.
+* **Rencana Solusi**: Menambahkan `Tables\Actions\ViewAction::make()` ke dalam `RoleResource.php` yang telah dipublikasikan.
+
+---
+
+## 9. Modul: User Management -> Activity Logs
+* **No. Baris CSV**: 401
+* **Fitur**: Detail Log Aktivitas
+* **Deskripsi Masalah**: Log yang tercatat tidak menampilkan perubahan data secara detail (sebelum vs sesudah) untuk verifikasi, tolak, terima, valid, dan tidak valid.
+* **Penyebab**: Model `Loan` (Peminjaman) dan `Pengembalian` belum dikonfigurasi untuk mencatat aktivitas log melalui Spatie Activitylog.
+* **Rencana Solusi**: Menambahkan trait `LogsActivity` ke model `Loan` dan `Pengembalian` dengan opsi `logAll()`, `logOnlyDirty()`, dan `dontSubmitEmptyLogs()`.

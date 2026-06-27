@@ -575,10 +575,9 @@ class ViewStorageResource extends Resource
                 Tables\Columns\TextColumn::make('latitude'),
                 Tables\Columns\TextColumn::make('longitude'),
                 Tables\Columns\TextColumn::make('elevasi'),
-                Tables\Columns\TextColumn::make('peta')
-                    ->searchable(),
                 Tables\Columns\TextColumn::make('skala'),
-                Tables\Columns\TextColumn::make('lembar_peta'),
+                Tables\Columns\TextColumn::make('lembar_peta_geologi')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('cara_perolehan'),
                 Tables\Columns\TextColumn::make('tahun_perolehan'),
                 Tables\Columns\TextColumn::make('kolektor')
@@ -713,7 +712,7 @@ class ViewStorageResource extends Resource
                                 return $label;
                             }
                             if ($data['ruang_penyimpanan'] === 'Non Storage' && !empty($data['lokasi_search'])) {
-                                return 'Lokasi mengandung: ' . $data['lokasi'];
+                                return 'Lokasi mengandung: ' . $data['lokasi_search'];
                             }
                             return 'Ruang: ' . $data['ruang_penyimpanan'];
                         }

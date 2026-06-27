@@ -46,7 +46,7 @@ use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use BezhanSalleh\FilamentShield\Resources\RoleResource;
+use App\Filament\Resources\Shield\RoleResource;
 use Rmsramos\Activitylog\Resources\ActivitylogResource;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -180,7 +180,9 @@ class AdminPanelProvider extends PanelProvider
                 return $builder->groups([
                     NavigationGroup::make()
                         ->items([
-                            ...(auth()->user()?->hasAnyRole(['Auditor', 'Data Entry', 'Admin Koleksi']) ? [] : Dashboard::getNavigationItems()),
+                            ...(auth()->user()?->hasAnyRole(['super_admin', 'Administrator'])
+                                ? Dashboard::getNavigationItems()
+                                : (auth()->user()?->hasAnyRole(['Auditor', 'Data Entry', 'Admin Koleksi']) ? [] : Dashboard::getNavigationItems())),
                         ]),
                     NavigationGroup::make('Master Data')
                         ->items([

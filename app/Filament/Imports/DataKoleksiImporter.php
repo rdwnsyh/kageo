@@ -56,7 +56,7 @@ class DataKoleksiImporter extends Importer
             ImportColumn::make('lembar_peta')->rules(['nullable', 'max:50']),
             ImportColumn::make('cara_perolehan')->rules(['nullable']),
             ImportColumn::make('tahun_perolehan')->rules(['nullable']),
-            ImportColumn::make('kolektor')->rules(['required', 'max:50']),
+            ImportColumn::make('kolektor')->rules(['nullable', 'max:50']),
             ImportColumn::make('kepemilikan_awal')->rules(['nullable', 'max:50']),
             ImportColumn::make('publikasi')->rules(['nullable']),
             ImportColumn::make('url')->rules(['nullable', 'max:255']),
