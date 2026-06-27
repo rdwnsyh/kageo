@@ -56,10 +56,23 @@
 
                         <!-- Buttons -->
                         <div class="flex flex-wrap items-center gap-3">
-                            <button wire:click='addToCart({{ $koleksi->id }})' class="w-auto py-2 bg-blue-500 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-700">
-                                <span wire:loading.remove wire:target='addToCart({{ $koleksi->id }})'>Tambah ke Keranjang</span>
-                                <span wire:loading wire:target='addToCart({{ $koleksi->id }})'>Tambah...</span>
-                            </button>
+                            @auth
+                                @if(auth()->user()->hasRole('Pengunjung'))
+                                    <button disabled class="w-auto py-2 bg-gray-400 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 cursor-not-allowed">
+                                        Pengunjung Tidak Dapat Meminjam
+                                    </button>
+                                @else
+                                    <button wire:click='addToCart({{ $koleksi->id }})' class="w-auto py-2 bg-blue-500 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-700">
+                                        <span wire:loading.remove wire:target='addToCart({{ $koleksi->id }})'>Tambah ke Keranjang</span>
+                                        <span wire:loading wire:target='addToCart({{ $koleksi->id }})'>Tambah...</span>
+                                    </button>
+                                @endif
+                            @else
+                                <button wire:click='addToCart({{ $koleksi->id }})' class="w-auto py-2 bg-blue-500 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-700">
+                                    <span wire:loading.remove wire:target='addToCart({{ $koleksi->id }})'>Tambah ke Keranjang</span>
+                                    <span wire:loading wire:target='addToCart({{ $koleksi->id }})'>Tambah...</span>
+                                </button>
+                            @endauth
                             @if (!empty($koleksi->audio))
                             <button onclick="window.open('{{ url('/storage/'.$koleksi->audio) }}', '_blank')" class="w-auto py-2 bg-blue-500 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-700">
                                 Audio

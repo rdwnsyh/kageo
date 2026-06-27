@@ -604,4 +604,64 @@ class DataKoleksiResource extends Resource
             'edit' => Pages\EditDataKoleksi::route('/{record}/edit'),
         ];
     }
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('view_any_data::koleksi') ?? false;
+    }
+
+    public static function canView($record): bool
+    {
+        return auth()->user()?->can('view_data::koleksi') ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return auth()->user()?->can('create_data::koleksi') ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()?->can('update_data::koleksi') ?? false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return auth()->user()?->can('delete_data::koleksi') ?? false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return auth()->user()?->can('delete_any_data::koleksi') ?? false;
+    }
+
+    public static function canReplicate($record): bool
+    {
+        return auth()->user()?->can('replicate_data::koleksi') ?? false;
+    }
+
+    public static function canReorder(): bool
+    {
+        return auth()->user()?->can('reorder_data::koleksi') ?? false;
+    }
+
+    public static function canRestore($record): bool
+    {
+        return auth()->user()?->can('restore_data::koleksi') ?? false;
+    }
+
+    public static function canRestoreAny(): bool
+    {
+        return auth()->user()?->can('restore_any_data::koleksi') ?? false;
+    }
+
+    public static function canForceDelete($record): bool
+    {
+        return auth()->user()?->can('force_delete_data::koleksi') ?? false;
+    }
+
+    public static function canForceDeleteAny(): bool
+    {
+        return auth()->user()?->can('force_delete_any_data::koleksi') ?? false;
+    }
 }

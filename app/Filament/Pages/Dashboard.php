@@ -13,6 +13,23 @@ class Dashboard extends BaseDashboard
 {
     use BaseDashboard\Concerns\HasFiltersForm;
 
+    public function mount(): void
+    {
+        $user = auth()->user();
+
+        if ($user) {
+            if ($user->hasRole('Auditor')) {
+                redirect('/admin/activitylogs');
+                return;
+            }
+
+            if ($user->hasAnyRole(['Admin Koleksi', 'Data Entry'])) {
+                redirect('/admin/data-koleksi');
+                return;
+            }
+        }
+    }
+
     public function filtersForm(Form $form): Form
     {
         return $form

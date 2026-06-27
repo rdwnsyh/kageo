@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(prepend: [
             \App\Http\Middleware\ForceBasePath::class,
         ]);
+        $middleware->web(append: [
+            \App\Http\Middleware\FrontendAccessControl::class,
+        ]);
         $middleware->alias([
             'cas.auth' => \App\Http\Middleware\CasAuthenticate::class,
             'filament.sso.logout' => \App\Http\Middleware\FilamentSSOLogout::class,
@@ -29,5 +32,17 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (\Illuminate\Auth\Access\AuthorizationException $e, \Illuminate\Http\Request $request) {
+            if ($request->is('admin*') || $request->is('kageo/admin*')) {
+                abort(404);
+            }
+        });
+
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() === 403) {
+                if ($request->is('admin*') || $request->is('kageo/admin*')) {
+                    abort(404);
+                }
+            }
+        });
     })->create();

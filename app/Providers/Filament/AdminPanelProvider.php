@@ -180,38 +180,38 @@ class AdminPanelProvider extends PanelProvider
                 return $builder->groups([
                     NavigationGroup::make()
                         ->items([
-                            ...Dashboard::getNavigationItems(),
+                            ...(auth()->user()?->hasAnyRole(['Auditor', 'Data Entry', 'Admin Koleksi']) ? [] : Dashboard::getNavigationItems()),
                         ]),
                     NavigationGroup::make('Master Data')
                         ->items([
-                            ...DataKoleksiResource::getNavigationItems(),
-                            ...ViewStorageResource::getNavigationItems(),
+                            ...(DataKoleksiResource::canViewAny() ? DataKoleksiResource::getNavigationItems() : []),
+                            ...(ViewStorageResource::canViewAny() ? ViewStorageResource::getNavigationItems() : []),
                         ]),
                     NavigationGroup::make('Jenis Koleksi Geologi')
                         ->items([
-                            ...KelompokKoleksiResource::getNavigationItems(),
-                            ...JenisKoleksiResource::getNavigationItems(),
-                            ...SubJenisKoleksiResource::getNavigationItems(),
+                            ...(KelompokKoleksiResource::canViewAny() ? KelompokKoleksiResource::getNavigationItems() : []),
+                            ...(JenisKoleksiResource::canViewAny() ? JenisKoleksiResource::getNavigationItems() : []),
+                            ...(SubJenisKoleksiResource::canViewAny() ? SubJenisKoleksiResource::getNavigationItems() : []),
                         ])
                         ->collapsible()
                         ->collapsed(),
                     NavigationGroup::make('Transaksi')
                         ->items([
-                            ...LoanResource::getNavigationItems(),
-                            ...PengembalianResource::getNavigationItems(),
+                            ...(LoanResource::canViewAny() ? LoanResource::getNavigationItems() : []),
+                            ...(PengembalianResource::canViewAny() ? PengembalianResource::getNavigationItems() : []),
                             // ...InboundResource::getNavigationItems(),
                             // ...OutboundResource::getNavigationItems(),
                         ]),
                     NavigationGroup::make('Storage Location')
                         ->items([
-                            ...StorageResource::getNavigationItems(),
-                            ...LantaiResource::getNavigationItems(),
+                            ...(StorageResource::canViewAny() ? StorageResource::getNavigationItems() : []),
+                            ...(LantaiResource::canViewAny() ? LantaiResource::getNavigationItems() : []),
                         ]),
                     NavigationGroup::make('User Management')
                         ->items([
-                            ...UserResource::getNavigationItems(),
-                            ...RoleResource::getNavigationItems(),
-                            ...ActivitylogResource::getNavigationItems(),
+                            ...(UserResource::canViewAny() ? UserResource::getNavigationItems() : []),
+                            ...(RoleResource::canViewAny() ? RoleResource::getNavigationItems() : []),
+                            ...(ActivitylogResource::canViewAny() ? ActivitylogResource::getNavigationItems() : []),
                         ]),
                 ]);
             });

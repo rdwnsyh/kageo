@@ -746,6 +746,12 @@ class SSOController extends Controller
      */
     protected function logoutInternalUser()
     {
+        // Skip CAS redirect on local development
+        if (config('app.env') === 'local') {
+            Log::info('Local environment detected, skipping CAS logout redirect.');
+            return redirect('/login')->with('status', 'Anda telah berhasil logout');
+        }
+
         // ✅ CAS Server SAMA dengan environment
         $casHostname = config('cas.cas_hostname'); // ngembangin.esdm.go.id (dev) / auth.esdm.go.id (prod)
         $casPort = config('cas.cas_port', 443);

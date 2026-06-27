@@ -35,6 +35,11 @@ class Navbar extends Component
         session()->regenerateToken();
         session()->forget(['cas_user', 'cas_attributes', 'pending_sso_user']);
 
+        // Skip CAS redirect on local development
+        if (config('app.env') === 'local') {
+            return redirect()->route('login')->with('success', 'Logout successful');
+        }
+
         // Build CAS Login URL
         $casHostname = config('cas.cas_hostname');
         $casPort = config('cas.cas_port', 443);

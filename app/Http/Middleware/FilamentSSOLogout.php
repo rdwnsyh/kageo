@@ -48,6 +48,12 @@ class FilamentSSOLogout
                     'user_name' => $userName
                 ]);
 
+                // ✅ Skip CAS redirect on local development
+                if (config('app.env') === 'local') {
+                    Log::info('Local environment detected, skipping CAS logout redirect.');
+                    return redirect()->route('login')->with('success', 'Logout successful');
+                }
+
                 // ✅ Build CAS Logout URL (ke server yang SAMA dengan environment)
                 $casHostname = config('cas.cas_hostname'); // ngembangin/auth.esdm.go.id
                 $casPort = config('cas.cas_port', 443);

@@ -61,7 +61,15 @@
                         <span class="font-semibold">{{ $grand_total }}</span>
                     </div>
                     @if (!empty($cart_items))
-                    <a href="{{ route('checkout') }}" class="bg-blue-500 block text-center text-white py-2 px-4 rounded-lg mt-4 w-full hover:bg-blue-600">Checkout</a>
+                        @auth
+                            @if(auth()->user()->hasAnyRole(['Peminjam', 'Administrator']))
+                                <a href="{{ route('checkout') }}" class="bg-blue-500 block text-center text-white py-2 px-4 rounded-lg mt-4 w-full hover:bg-blue-600">Checkout</a>
+                            @else
+                                <button class="bg-gray-400 block text-center text-white py-2 px-4 rounded-lg mt-4 w-full cursor-not-allowed" disabled>Anda tidak memiliki akses untuk melakukan peminjaman</button>
+                            @endif
+                        @else
+                            <a href="{{ route('checkout') }}" class="bg-blue-500 block text-center text-white py-2 px-4 rounded-lg mt-4 w-full hover:bg-blue-600">Checkout</a>
+                        @endauth
                     @endif
                 </div>
             </div>

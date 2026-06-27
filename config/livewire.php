@@ -184,7 +184,7 @@ return [
 
     'release_token' => 'a',
 
-    'update_uri' => '/kageo/livewire/update',
+    'update_uri' => env('APP_ENV') === 'local' ? '/livewire/update' : '/kageo/livewire/update',
     // 'asset_url' => 'https://ngembangin.esdm.go.id/kageo'
-    'upload_url' => '/livewire/upload-file'
+    'upload_url' => env('APP_ENV') === 'local' ? '/livewire/upload-file' : '/kageo/livewire/upload-file'
 ];
