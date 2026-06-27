@@ -197,6 +197,39 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Mengubah action formulir pada [home-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/home-page.blade.php) agar mengarah ke `{{ route('koleksi') }}`.
   - Menyelaraskan nama parameter input pencarian dari `q` menjadi `search` agar reaktif dibaca oleh parameter URL komponen `KoleksiPage`.
 
+---
+
+## 15. Modul: Frontend -> Tombol Reset Filter & Pencarian
+* **No. Baris CSV**: N/A (Permintaan Peningkatan Fitur / Feature Request)
+* **Fitur**: Reset Pencarian & Filter pada Halaman Koleksi
+* **Deskripsi Masalah**: Ketika pengguna sudah memasukkan kata kunci pencarian dan mencentang beberapa filter kategori, tidak ada cara instan untuk membersihkan (reset) semua pilihan tersebut selain dengan menghapus teks secara manual atau memuat ulang halaman.
+* **Solusi (Telah Diperbaiki)**:
+  - Menambahkan metode `resetFilters()` pada [KoleksiPage.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Livewire/KoleksiPage.php) untuk mengosongkan properti `selected_kelompok_koleksi` dan `search` sekaligus menyetel ulang halaman paginasi.
+  - Menyisipkan tombol **"Reset Filter & Pencarian"** di bagian bawah sidebar [koleksi-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/koleksi-page.blade.php) agar pengguna dapat membersihkan state pencarian/kategori dalam satu klik.
+
+---
+
+## 16. Modul: Frontend -> Sidebar Sticky (Koleksi & Kategori)
+* **No. Baris CSV**: N/A (Permintaan Peningkatan UX / UX Improvement)
+* **Fitur**: Sidebar Sticky pada Halaman Koleksi
+* **Deskripsi Masalah**: Ketika pengguna melakukan scroll ke bawah pada halaman Koleksi yang memiliki daftar barang panjang, panel pencarian dan filter kategori di sebelah kiri ikut tergulung ke atas dan hilang dari pandangan, sehingga menyulitkan akses cepat.
+* **Solusi (Telah Diperbaiki)**:
+  - Menerapkan kelas utility Tailwind `lg:sticky lg:top-24 lg:self-start` pada container sidebar kiri di [koleksi-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/koleksi-page.blade.php).
+  - Hal ini membuat panel filter tetap mengambang di atas secara statis mengikuti gulungan scroll pada layar berukuran besar (desktop/tablet).
+
+---
+
+## 17. Modul: Frontend -> Spacing Spasi Atas Halaman Koleksi (Top Padding Spacing)
+* **No. Baris CSV**: N/A (Permintaan Peningkatan UI / UI Spacing Adjustment)
+* **Fitur**: Spasi Layout Halaman Koleksi
+* **Deskripsi Masalah**: Spasi kosong (padding atas) di halaman Koleksi terlalu besar/lebar dari batas wajar, menyebabkan halaman bergeser terlalu jauh ke bawah.
+* **Solusi (Telah Diperbaiki)**:
+  - Mengurangi top padding (`py-10`) pada pembungkus luar dan kontainer section di [koleksi-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/koleksi-page.blade.php).
+  - Menyetel top padding yang lebih kecil (`pt-2` dan `pt-4`) agar konten tampil lebih rapat ke navigasi header secara proporsional.
+
+
+
+
 
 
 

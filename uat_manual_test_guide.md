@@ -148,6 +148,33 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Halaman otomatis dialihkan (redirect) ke halaman utama Koleksi dengan URL `http://127.0.0.1:8000/koleksi?search=[Kata Kunci]`.
   - Halaman `/koleksi` memuat hasil pencarian yang sesuai dengan kata kunci tersebut secara tepat di dalam daftar koleksi.
 
+### 12. Pengujian Tombol Reset Filter & Pencarian (Peningkatan Fitur)
+* **Langkah**:
+  1. Navigasikan ke halaman **Koleksi** (`/koleksi`).
+  2. Centang beberapa kategori kelompok koleksi dan masukkan kata kunci pada kolom pencarian.
+  3. Perhatikan tombol baru **"Reset Filter & Pencarian"** di bawah daftar kategori.
+  4. Klik tombol tersebut.
+* **Hasil yang Diharapkan**:
+  - Kolom input pencarian otomatis dibersihkan.
+  - Semua centang kategori dikosongkan.
+  - Daftar koleksi kembali menampilkan seluruh data secara default dan halaman paginasi kembali ke halaman 1.
+
+### 13. Pengujian Sidebar Sticky (Peningkatan Fitur)
+* **Langkah**:
+  1. Navigasikan ke halaman **Koleksi** (`/koleksi`).
+  2. Lakukan scroll halaman ke bawah untuk melihat daftar koleksi yang panjang.
+* **Hasil yang Diharapkan**:
+  - Panel sidebar pencarian dan kelompok koleksi di sebelah kiri tetap menempel (sticky) di posisi atas layar saat Anda melakukan scroll ke bawah, sehingga memudahkan akses filter kapan saja.
+
+### 14. Pengujian Spasi (Padding) Atas Halaman Koleksi (Peningkatan UI)
+* **Langkah**:
+  1. Navigasikan ke halaman **Koleksi** (`/koleksi`).
+  2. Perhatikan jarak/spasi kosong antara batas bawah header navigasi dengan batas atas panel pencarian/daftar koleksi.
+* **Hasil yang Diharapkan**:
+  - Jarak spasi kosong atas tampil lebih rapat (compact), proporsional, dan rapi, tanpa ada kekosongan putih yang terlalu lebar.
+
+
+
 
 
 

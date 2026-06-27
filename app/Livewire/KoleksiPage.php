@@ -36,6 +36,12 @@ class KoleksiPage extends Component
         $this->resetPage();
     }
 
+    public function resetFilters()
+    {
+        $this->reset(['selected_kelompok_koleksi', 'search']);
+        $this->resetPage();
+    }
+
     public function addToCart($koleksi_id)
     {
         $total_count = CartManagement::addItemToCart($koleksi_id);

@@ -1,8 +1,8 @@
-<div class="w-full max-w-[85rem] py-10 px-4 sm:px-6 lg:px-8 mx-auto">
-    <section class="py-10 bg-gray-50 font-poppins dark:bg-gray-800 rounded-lg">
-        <div class="px-4 py-4 mx-auto max-w-7xl lg:py-6 md:px-6">
+<div class="w-full max-w-[85rem] pt-2 pb-10 px-4 sm:px-6 lg:px-8 mx-auto">
+    <section class="pt-4 pb-10 bg-gray-50 font-poppins dark:bg-gray-800 rounded-lg">
+        <div class="px-4 pt-2 pb-4 mx-auto max-w-7xl lg:py-6 md:px-6">
             <div class="flex flex-wrap mb-24 -mx-3">
-                <div class="w-full pr-2 lg:w-1/4 lg:block">
+                <div class="w-full pr-2 lg:w-1/4 lg:block lg:sticky lg:top-24 lg:self-start">
                     <!-- Search Input -->
                     <div class="p-4 mb-5 bg-white border border-gray-200 dark:border-gray-900 dark:bg-gray-900">
                         <h2 class="text-2xl font-bold dark:text-gray-400"> Cari Koleksi</h2>
@@ -25,6 +25,11 @@
 
                         </ul>
 
+                        <div class="mt-4 border-t border-gray-200 dark:border-gray-700 pt-4">
+                            <button wire:click="resetFilters" class="w-full py-2 px-3 bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-700 rounded-lg text-sm font-semibold transition duration-200">
+                                Reset Filter & Pencarian
+                            </button>
+                        </div>
                     </div>
 
                 </div>
