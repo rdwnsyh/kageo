@@ -74,7 +74,8 @@ class DataKoleksiResource extends Resource
                                 ->label('Kategori BMN'),
                             Forms\Components\TextInput::make('nup_bmn')
                                 ->label('NUP BMN')
-                                ->numeric(),
+                                ->numeric()
+                                ->helperText('Nomor Urut Pendaftaran BMN (Hanya angka).'),
                             Forms\Components\TextInput::make('no_registrasi')
                                 ->required()
                                 ->unique(ignoreRecord: true)
@@ -134,7 +135,8 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('nama_formasi')
                                 ->maxLength(50),
                             Forms\Components\TextInput::make('umur_geologi')
-                                ->maxLength(25),
+                                ->maxLength(25)
+                                ->helperText('Contoh satuan: Juta Tahun Lalu (Jtl) / M.a.'),
                             Forms\Components\Textarea::make('deskripsi_koleksi')
                                 ->columnSpanFull(),
                         ])->columns(3),
@@ -336,9 +338,14 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('alamat')
                                 ->maxLength(255)
                                 ->columnSpanFull(),
-                            Forms\Components\TextInput::make('latitude'),
-                            Forms\Components\TextInput::make('longitude'),
-                            Forms\Components\TextInput::make('elevasi'),
+                            Forms\Components\TextInput::make('latitude')
+                                ->helperText('Format derajat desimal. Contoh: -6.1754'),
+                            Forms\Components\TextInput::make('longitude')
+                                ->helperText('Format derajat desimal. Contoh: 106.8272'),
+                            Forms\Components\TextInput::make('elevasi')
+                                ->numeric()
+                                ->suffix('mdpl')
+                                ->helperText('Dalam meter (mdpl). Contoh: 750'),
                             // Forms\Components\Select::make('peta')
                             //     ->label('Peta')
                             //     ->multiple()

@@ -11,6 +11,16 @@ class CreateLoan extends CreateRecord
 {
     protected static string $resource = LoanResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\Action::make('back')
+                ->label('Kembali')
+                ->color('gray')
+                ->url(static::getResource()::getUrl('index')),
+        ];
+    }
+
     /*protected function afterCreate(): void
     {
         DataKoleksi::updated([

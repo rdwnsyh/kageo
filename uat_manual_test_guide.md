@@ -104,3 +104,17 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   2. Masuk ke panel menggunakan akun dengan peran tersebut.
 * **Hasil yang Diharapkan**:
   - Halaman yang diizinkan dapat dibuka dengan lancar tanpa terhalang error 403 Forbidden.
+
+### 8. Pengujian Tombol Kembali & Petunjuk Satuan (Masukan Tambahan)
+* **Langkah**:
+  1. Buka halaman **Master Data -> Data Koleksi** lalu klik **New Data Koleksi**.
+  2. Perhatikan kolom **NUP BMN** dan **Umur Geologi** di formulir langkah pertama, serta **Latitude**, **Longitude**, dan **Elevasi** di langkah lokasi temuan.
+  3. Klik tombol **Kembali** (berwarna abu-abu) di kanan atas halaman pembuatan.
+  4. Buka salah satu detail transaksi di **Transaksi -> Peminjaman** (klik ikon tombol **View** / mata).
+  5. Perhatikan tombol di halaman detail peminjaman tersebut.
+* **Hasil yang Diharapkan**:
+  - Kolom **NUP BMN** menampilkan helper text *"Nomor Urut Pendaftaran BMN (Hanya angka)."*.
+  - Kolom **Umur Geologi** menampilkan helper text *"Contoh satuan: Juta Tahun Lalu (Jtl) / M.a."*.
+  - Kolom **Latitude** dan **Longitude** menampilkan contoh format desimal, dan **Elevasi** menampilkan suffix `mdpl` serta helper text satuan meter.
+  - Tombol **Kembali** di kanan atas halaman pembuatan/pengubahan/detail berfungsi dengan baik dan mengarahkan pengguna kembali ke halaman utama tabel index masing-masing modul.
+

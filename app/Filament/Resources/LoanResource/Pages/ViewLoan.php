@@ -14,6 +14,10 @@ class ViewLoan extends ViewRecord
     {
         return [
             Actions\EditAction::make(),
+            Actions\Action::make('back')
+                ->label('Kembali')
+                ->color('gray')
+                ->url(static::getResource()::getUrl('index')),
         ];
     }
 }

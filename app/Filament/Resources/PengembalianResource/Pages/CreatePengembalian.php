@@ -9,4 +9,14 @@ use Filament\Resources\Pages\CreateRecord;
 class CreatePengembalian extends CreateRecord
 {
     protected static string $resource = PengembalianResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\Action::make('back')
+                ->label('Kembali')
+                ->color('gray')
+                ->url(static::getResource()::getUrl('index')),
+        ];
+    }
 }

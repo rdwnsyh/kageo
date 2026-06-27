@@ -10,6 +10,16 @@ class CreateDataKoleksi extends CreateRecord
 {
     protected static string $resource = DataKoleksiResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\Action::make('back')
+                ->label('Kembali')
+                ->color('gray')
+                ->url(static::getResource()::getUrl('index')),
+        ];
+    }
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         if (($data['ditemukan'] ?? '') === 'Luar Negeri') {

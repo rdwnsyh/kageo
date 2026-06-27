@@ -141,3 +141,27 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
 * **Deskripsi Masalah**: Log yang tercatat tidak menampilkan perubahan data secara detail (sebelum vs sesudah) untuk verifikasi, tolak, terima, valid, dan tidak valid.
 * **Penyebab**: Model `Loan` (Peminjaman) dan `Pengembalian` belum dikonfigurasi untuk mencatat aktivitas log melalui Spatie Activitylog.
 * **Rencana Solusi**: Menambahkan trait `LogsActivity` ke model `Loan` dan `Pengembalian` dengan opsi `logAll()`, `logOnlyDirty()`, dan `dontSubmitEmptyLogs()`.
+
+---
+
+## 10. Modul: Masukan Tambahan & OK dengan Catatan (Telah Diperbaiki)
+* **No. Baris CSV**: 25, 31, 36, 67, 72, 78, 135, 151, 165
+* **Fitur**: Petunjuk Pengisian (Helper) & Navigasi Halaman
+* **Deskripsi Masalah**:
+  1. Input umur geologi, elevasi, latitude, longitude, dan NUP BMN tidak memiliki satuan atau contoh format yang jelas.
+  2. Ketika berada di dalam wizard (Peminjaman / Pengembalian) atau halaman View detail, tidak ada tombol "Cancel" atau "Kembali" yang jelas sehingga pengguna kesulitan untuk kembali ke daftar utama.
+* **Solusi**:
+  - Menambahkan suffix `mdpl` dan helper text petunjuk satuan/format pada kolom `nup_bmn`, `umur_geologi`, `latitude`, `longitude`, dan `elevasi`.
+  - Menambahkan tombol header action **"Kembali"** (berwarna abu-abu) di semua halaman Create/Edit Wizard serta halaman Detail (View) untuk Data Koleksi, Peminjaman, Pengembalian, Storage, Lantai, dan Users.
+
+---
+
+## 11. Modul: User Management -> Hak Akses Admin Panel (Peminjam & Pengunjung)
+* **No. Baris CSV**: N/A (Aturan Matriks Akses Kontrol / Perilaku Peran Peminjam & Pengunjung)
+* **Fitur**: Pembatasan Akses Admin Panel
+* **Deskripsi Masalah**: Pengguna dengan peran `Peminjam` dan `Pengunjung` seharusnya tidak diperbolehkan mengakses admin panel (`/admin`). Namun, peran `Pengunjung` memiliki izin tersimpan di database yang dapat meloloskan mereka masuk ke area admin.
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui metode `canAccessPanel()` pada [User.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Models/User.php) untuk secara eksplisit menolak akses masuk (mengembalikan `false`) jika pengguna teridentifikasi memiliki peran `Peminjam` atau `Pengunjung`.
+  - Hal ini menjamin kedua peran tersebut ditolak secara aman dan diarahkan ke **Error Page 404** saat mencoba mengakses URL admin panel.
+
+

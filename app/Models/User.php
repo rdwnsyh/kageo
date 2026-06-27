@@ -92,8 +92,14 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
      */
     public function canAccessPanel(Panel $panel): bool
     {
+        // Peminjam & Pengunjung cannot access admin panel
+        if ($this->hasAnyRole(['Peminjam', 'Pengunjung'])) {
+            return false;
+        }
+
         // User harus punya role
         if (!$this->hasAnyRole()) {
+            return false;
         }
 
         // ✅ Check permission count dari role_has_permissions
