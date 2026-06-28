@@ -34,8 +34,6 @@ class LantaiResource extends Resource
                     ->required(),
                 Forms\Components\TextInput::make('nama')
                     ->required()
-                    ->numeric()
-                    ->inputMode('decimal')
                     ->maxLength(255),
             ]);
     }

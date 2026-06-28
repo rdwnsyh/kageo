@@ -173,6 +173,17 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
 * **Hasil yang Diharapkan**:
   - Jarak spasi kosong atas tampil lebih rapat (compact), proporsional, dan rapi, tanpa ada kekosongan putih yang terlalu lebar.
 
+### 15. Pengujian Validasi Nama Data Storage & Data Lantai
+* **Langkah**:
+  1. Masuk ke admin panel sebagai **Administrator** (`admin@admin.com` / `password`).
+  2. Buka menu **Storage Location -> Data Storage** lalu klik **New Data Storage**.
+  3. Coba isi kolom **Nama** dengan nilai teks (seperti "Lemari A"), nilai negatif (seperti "-2"), atau angka desimal (seperti "12"), lalu klik **Create**.
+  4. Lakukan langkah serupa pada menu **Storage Location -> Data Lantai**.
+* **Hasil yang Diharapkan**:
+  - Pengguna dapat mengetikkan teks, angka desimal, atau angka negatif tanpa mengalami penolakan format angka.
+  - Penyimpanan data berhasil tersimpan secara normal tanpa memicu error validasi *"The nama field must not have more than 10 digits"*.
+
+
 
 
 

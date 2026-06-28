@@ -227,6 +227,17 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Mengurangi top padding (`py-10`) pada pembungkus luar dan kontainer section di [koleksi-page.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/livewire/koleksi-page.blade.php).
   - Menyetel top padding yang lebih kecil (`pt-2` dan `pt-4`) agar konten tampil lebih rapat ke navigasi header secara proporsional.
 
+---
+
+## 18. Modul: Storage Location -> Validasi Nama Storage & Lantai
+* **No. Baris CSV**: N/A (Temuan Bug Input Validator)
+* **Fitur**: Pembuatan & Pengubahan Data Storage & Lantai
+* **Deskripsi Masalah**: Kolom input **Nama** pada form Data Storage (`data-storages`) dan Data Lantai (`data-lantai`) memiliki batasan `numeric()` yang salah, sehingga memaksa input berupa angka saja dan melempar error `The nama field must not have more than 10 digits` ketika diinput nilai negatif (seperti `-2`) atau nilai teks. Kolom ini di database bertipe `varchar`, sehingga seharusnya bebas diisi teks (seperti "Lemari A" atau "01").
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui berkas [StorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/StorageResource.php) dan [LantaiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/LantaiResource.php) untuk menghapus aturan validasi `numeric()` dan `inputMode('decimal')`.
+  - Hal ini mengembalikan fungsi kolom Nama menjadi input teks biasa yang fleksibel dan aman dari error validasi digit salah tersebut.
+
+
 
 
 

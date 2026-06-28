@@ -29,8 +29,6 @@ class StorageResource extends Resource
             ->schema([
                 Forms\Components\TextInput::make('nama')
                     ->required()
-                    ->numeric()
-                    ->inputMode('decimal')
                     ->maxLength(10),
             ]);
     }
