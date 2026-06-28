@@ -204,6 +204,23 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Pengguna hanya melihat tombol **Next** (Selanjutnya) dan dipaksa untuk mengisi seluruh field required sebelum bisa menavigasi ke langkah berikutnya.
   - Tombol **Create** (Simpan) yang sesungguhnya baru akan muncul secara otomatis di dalam wizard pada **langkah terakhir** setelah semua langkah divalidasi dengan sukses.
 
+### 18. Pengujian Validasi pada Halaman View Record (Detail Wizard)
+* **Langkah**:
+  1. Buka menu **Master Data -> Lihat Data Storage**.
+  2. Klik tombol **View (mata)** pada salah satu baris data koleksi yang ada.
+  3. Pada halaman detail yang terbuka, klik tombol **Next** di bagian bawah wizard untuk berpindah langkah (Langkah 1 -> Langkah 2 -> Langkah 3 -> Langkah 4).
+* **Hasil yang Diharapkan**:
+  - Pengguna dapat berpindah langkah ke halaman berikutnya dengan lancar tanpa terhambat oleh pesan error *"field is required"*.
+
+### 19. Pengujian Tampilan Kolom Lokasi pada Tabel
+* **Langkah**:
+  1. Buka menu **Master Data -> Data Koleksi** atau **Master Data -> Lihat Data Storage**.
+  2. Perhatikan kolom-kolom yang tampil pada baris data tabel.
+* **Hasil yang Diharapkan**:
+  - Kolom **Lokasi Non Storage** kini tampil di sebelah kanan kolom **Ruang Penyimpanan**.
+  - Kolom **Lokasi Non Storage** menampilkan nama lokasi penyimpanan khusus non-storage dengan benar (misal: "Ruang Pameran") serta dapat diurutkan (sorting) maupun dicari (searchable) dari kolom pencarian atas.
+
+
 
 
 

@@ -53,7 +53,7 @@ class ViewStorageResource extends Resource
                             Forms\Components\Select::make('kelompok_koleksi_id')
                                 ->label('Kelompok Koleksi')
                                 //->relationship(name: 'jenis_koleksi', titleAttribute: 'nama')
-                                ->required()
+                                ->required(false)
                                 ->preload()
                                 ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
                                 ->live()
@@ -73,19 +73,19 @@ class ViewStorageResource extends Resource
                                 ->label('NUP BMN')
                                 ->numeric(),
                             Forms\Components\TextInput::make('no_registrasi')
-                                ->required()
+                                ->required(false)
                                 ->unique(ignoreRecord: true)
                                 ->maxLength(12),
                             Forms\Components\TextInput::make('no_inventaris')
-                                ->required()
+                                ->required(false)
                                 ->maxLength(9)
                                 ->unique(ignoreRecord: true),
                             Forms\Components\TextInput::make('no_awal')
-                                ->required()
+                                ->required(false)
                                 ->unique(ignoreRecord: true)
                                 ->maxLength(10),
                             Forms\Components\Select::make('satuan')
-                                ->required()
+                                ->required(false)
                                 ->options([
                                     'Buah' => 'Buah',
                                     'Unit' => 'Unit',
@@ -100,7 +100,7 @@ class ViewStorageResource extends Resource
                                 ->reactive()
                                 ->afterStateUpdated(fn(Set $set) => $set('sub_jenis_koleksi_id', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('kode_koleksi', null))
-                                ->required(),
+                                ->required(false),
                             Forms\Components\Select::make('sub_jenis_koleksi_id')
                                 ->label('Sub Jenis Koleksi')
                                 ->options(fn(Get $get): Collection => SubJenisKoleksi::query()
@@ -115,7 +115,7 @@ class ViewStorageResource extends Resource
                                     }
                                 })
                                 ->reactive()
-                                ->required(),
+                                ->required(false),
                             Forms\Components\TextInput::make('kode_koleksi')
                                 ->readOnly(),
                             Forms\Components\Select::make('kondisi')
@@ -124,7 +124,7 @@ class ViewStorageResource extends Resource
                                     'Rusak Ringan' => 'Rusak Ringan',
                                     'Rusak Berat' => 'Rusak Berat',
                                 ])
-                                ->required(),
+                                ->required(false),
                             Forms\Components\TextInput::make('nama_koleksi')
                                 ->maxLength(35),
                             Forms\Components\TextInput::make('nama_formasi')
@@ -137,7 +137,7 @@ class ViewStorageResource extends Resource
                     Forms\Components\Wizard\Step::make('Storage')
                         ->schema([
                             Forms\Components\Select::make('ruang_penyimpanan')
-                                ->required()
+                                ->required(false)
                                 ->options([
                                     'Storage' => 'Storage',
                                     'Non Storage' => 'Non Storage',
@@ -194,7 +194,7 @@ class ViewStorageResource extends Resource
                                 ->afterStateUpdated(fn(Set $set) => $set('pulau', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('propinsi', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('kota', null))
-                                ->required(),
+                                ->required(false),
                             Forms\Components\Select::make('pulau')
                                 ->options(fn(Get $get): array => match ($get('ditemukan')) {
                                     'Dalam Negeri' => [
@@ -468,7 +468,7 @@ class ViewStorageResource extends Resource
                                     'Penyelidikan Geologi' => 'Penyelidikan Geologi',
                                     'Ekskavasi' => 'Ekskavasi',
                                 ])
-                                ->required(),
+                                ->required(false),
                             Forms\Components\TextInput::make('tahun_perolehan'),
                             Forms\Components\TextInput::make('kolektor')
                                 ->maxLength(50),
@@ -489,7 +489,7 @@ class ViewStorageResource extends Resource
                                     'Dipinjam' => 'Dipinjam',
                                     'Dikonservasi/ Diperbaiki' => 'Dikonservasi/ Diperbaiki',
                                     'Dihapus' => 'Dihapus',
-                                ])->required(),
+                                ])->required(false),
                         ])->columns(4),
                     Forms\Components\Wizard\Step::make('Gambar/Audio/Video')
                         ->schema([
@@ -560,7 +560,13 @@ class ViewStorageResource extends Resource
                 Tables\Columns\TextColumn::make('no_slot')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('ruang_penyimpanan'),
+                Tables\Columns\TextColumn::make('ruang_penyimpanan')
+                    ->searchable()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('lokasi')
+                    ->label('Lokasi')
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('kondisi'),
                 Tables\Columns\TextColumn::make('nama_koleksi')
                     ->searchable()

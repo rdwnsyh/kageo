@@ -272,6 +272,28 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - **Nomor 1 (Telah Diperbaiki)**: Mengesampingkan (override) metode `getFormActions()` di semua kelas halaman Create & Edit Wizard (Data Koleksi, Peminjaman, dan Pengembalian) agar mengembalikan nilai kosong `[]`. Hal ini menyembunyikan tombol simpan statis di bagian bawah halaman secara total. Pengguna sekarang wajib menavigasi langkah demi langkah (Step-by-step) menggunakan tombol **Next**, dan tombol **Create/Save** yang asli hanya akan muncul secara dinamis di langkah terakhir setelah seluruh data tervalidasi dengan aman.
   - **Nomor 2 (Penjelasan Alur Desain)**: Berdasarkan standar pendaftaran inventaris museum dan BMN (Barang Milik Negara), satu entri baris data (1 record) selalu mewakili tepat 1 unit fisik specimen koleksi unik (karena tiap specimen memiliki `no_registrasi` dan `no_inventaris` unik yang berbeda). Oleh karena itu, jumlah barang per entri secara mutlak adalah 1, dan tidak memerlukan kolom jumlah (quantity). Jika terdapat 3 unit koleksi baru, maka operator wajib mendaftarkannya sebagai 3 entri data terpisah demi ketertelusuran nomor inventaris masing-masing.
 
+---
+
+## 22. Modul: Lihat Data Storage & Data Koleksi -> Validasi Halaman View (Wizard Step Validation Bypass)
+* **No. Baris CSV**: N/A (Temuan Catatan Tambahan UAT)
+* **Fitur**: Halaman Detail (View Record) Data Koleksi & Lihat Data Storage
+* **Deskripsi Masalah**: Ketika pengguna membuka detail data (View) dan menavigasi langkah wizard dengan menekan tombol **Next**, sistem melempar error *`field is required`* untuk data yang kosong (misal data lama yang belum lengkap). Seharusnya halaman View tidak menjalankan aturan validasi input apa pun karena data bersifat read-only.
+* **Solusi (Telah Diperbaiki)**:
+  - Pada berkas [DataKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource.php), mengubah seluruh aturan `->required()` pada skema form menjadi dinamis: `->required(fn (string $operation): bool => $operation !== 'view')`.
+  - Pada berkas [ViewStorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/ViewStorageResource.php), mengubah seluruh aturan `->required()` menjadi `->required(false)` karena resource ini murni read-only.
+  - Sekarang pengguna dapat menavigasi langkah wizard di halaman View dengan bebas tanpa terhambat error validasi data wajib.
+
+---
+
+## 23. Modul: Lihat Data Storage & Data Koleksi -> Penambahan Kolom Lokasi pada Tabel
+* **No. Baris CSV**: N/A (Temuan Catatan Tambahan UAT)
+* **Fitur**: Kolom Tabel Data Koleksi & Lihat Data Storage
+* **Deskripsi Masalah**: Kolom "Lokasi" (yang menampung nama lokasi penyimpanan Non-Storage, seperti "Ruang Sejarah Kehidupan") belum ditampilkan pada baris tabel, sehingga menyulitkan operator mengidentifikasi lokasi secara langsung dari daftar.
+* **Solusi (Telah Diperbaiki)**:
+  - Menambahkan kolom `lokasi` (Lokasi Non Storage) ke dalam daftar kolom tabel pada [DataKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource.php) dan [ViewStorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/ViewStorageResource.php).
+  - Kolom tersebut telah dikonfigurasi sebagai `.searchable()` dan `.sortable()` agar memudahkan pencarian dan pengurutan lokasi penyimpanan non-storage.
+
+
 
 
 
