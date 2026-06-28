@@ -3,7 +3,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "dev:public": "./run-public.sh"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.9",
