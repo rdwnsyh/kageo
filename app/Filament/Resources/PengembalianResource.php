@@ -159,7 +159,9 @@ class PengembalianResource extends Resource
                                 ->addable(false)
                                 ->deletable(false)
                         ])
-                ])->columnSpanFull()
+                ])
+                ->submitAction(view('filament.components.wizard-submit'))
+                ->columnSpanFull()
             ]);
     }
 

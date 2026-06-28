@@ -314,6 +314,24 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Memperbarui kolom `kategori_bmn` pada tabel [KelompokKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/KelompokKoleksiResource.php) dengan menambahkan perintah `.searchable()`.
   - Sekarang kolom pencarian di tabel Kelompok Koleksi dapat mencocokkan kata kunci baik berdasarkan Nama kelompok maupun Kode Kategori BMN secara bersamaan.
 
+---
+
+## 26. Modul: Wizard Forms -> Tombol Submit di Langkah Terakhir (Wizard submitAction)
+* **No. Baris CSV**: N/A (Buntut Temuan Validasi Wizard / Form Action Button Fix)
+* **Fitur**: Penyerahan Formulir (Submit Form) pada Wizard
+* **Deskripsi Masalah**: Ketika menyembunyikan tombol simpan statis di bagian paling bawah halaman untuk mencegah bypass validasi langkah, tombol submit/simpan yang seharusnya muncul secara dinamis di langkah terakhir wizard ikut tersembunyi, sehingga pengguna tidak dapat menyimpan data koleksi atau peminjaman baru.
+* **Penyebab**: Tombol submit bawaan Filament pada wizard berelasi langsung dengan page-level form actions. Jika page-level form actions dikosongkan (`getFormActions()`), maka tidak ada tombol submit yang bisa diungkapkan oleh wizard di langkah terakhir.
+* **Solusi (Telah Diperbaiki)**:
+  - Membuat berkas komponen Blade baru [wizard-submit.blade.php](file:///Users/arifintajul4/Projects/koleksi-mg/resources/views/filament/components/wizard-submit.blade.php) yang berisi tombol submit terpisah ber-style khas Filament.
+  - Memasang metode `->submitAction(view('filament.components.wizard-submit'))` pada seluruh definisi uploader wizard di:
+    * [DataKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource.php)
+    * [LoanResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/LoanResource.php)
+    * [PengembalianResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/PengembalianResource.php)
+    * [InboundResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/InboundResource.php)
+    * [OutboundResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/OutboundResource.php)
+  - Kini tombol **"Simpan"** (Submit) yang sesungguhnya akan tampil dengan indah di langkah terakhir masing-masing wizard form secara independen, aman, dan bekerja dengan normal.
+
+
 
 
 

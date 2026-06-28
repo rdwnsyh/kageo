@@ -166,7 +166,9 @@ class LoanResource extends Resource
                                         ]),
                                 ])->columns(4)
                         ])
-                ])->columnSpanFull()
+                ])
+                ->submitAction(view('filament.components.wizard-submit'))
+                ->columnSpanFull()
             ]);
     }
 

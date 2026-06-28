@@ -470,7 +470,9 @@ class DataKoleksiResource extends Resource
                                 ->disk('public')
                                 ->helperText('Format: PDF. Maksimal: 2MB.'),
                         ])->columns(2),
-                ])->columnSpanFull(),
+                ])
+                ->submitAction(view('filament.components.wizard-submit'))
+                ->columnSpanFull(),
             ]);
     }
 

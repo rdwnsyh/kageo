@@ -103,7 +103,9 @@ class OutboundResource extends Resource
                                         ->dehydrated(),
                                 ])->columns(3)
                         ])
-                ])->columnSpanFull()
+                ])
+                ->submitAction(view('filament.components.wizard-submit'))
+                ->columnSpanFull()
             ]);
     }
 
