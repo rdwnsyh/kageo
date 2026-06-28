@@ -237,10 +237,16 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Memperbarui berkas [StorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/StorageResource.php) dan [LantaiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/LantaiResource.php) untuk menghapus aturan validasi `numeric()` dan `inputMode('decimal')`.
   - Hal ini mengembalikan fungsi kolom Nama menjadi input teks biasa yang fleksibel dan aman dari error validasi digit salah tersebut.
 
+---
 
-
-
-
+## 19. Modul: User Management -> Error Tampilan Detail Log Aktivitas (Activity Log View Error)
+* **No. Baris CSV**: 401
+* **Fitur**: Detail Log Aktivitas
+* **Deskripsi Masalah**: Ketika membuka detail suatu baris log aktivitas (halaman View Record) pada panel admin, sistem melempar error *`Rmsramos\Activitylog\ActivitylogPlugin::getIsRestoreActionHidden(): Return value must be of type bool, null returned`*.
+* **Penyebab**: Berkas konfigurasi [filament-activitylog.php](file:///Users/arifintajul4/Projects/koleksi-mg/config/filament-activitylog.php) yang terbit tidak menyertakan beberapa kunci konfigurasi penting bawaan package (seperti `hide_restore_action`, `hide_resource_action`, dsb.), sehingga method plugin mengembalikan nilai `null` padahal tipe kembaliannya diwajibkan berupa `bool`.
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui [filament-activitylog.php](file:///Users/arifintajul4/Projects/koleksi-mg/config/filament-activitylog.php) dengan menyalin konfigurasi bawaan secara lengkap (termasuk nilai default `hide_restore_action => false` dsb.).
+  - Membersihkan cache konfigurasi Laravel (`php artisan config:clear`) agar data baru terbaca. Hal ini memulihkan tampilan halaman detail log tanpa adanya error type mismatch.
 
 
 
