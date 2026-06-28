@@ -364,6 +364,19 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Membuat dan menjalankan berkas migrasi database baru [2026_06_28_191454_make_deskripsi_nullable_in_loans_table.php](file:///Users/arifintajul4/Projects/koleksi-mg/database/migrations/2026_06_28_191454_make_deskripsi_nullable_in_loans_table.php) untuk mengubah struktur kolom `deskripsi` pada tabel `loans` menjadi `nullable()`.
   - Sekarang pengguna dapat mengosongkan deskripsi peminjaman dengan aman saat mengisi formulir.
 
+---
+
+## 30. Modul: Data Koleksi -> Validasi Tahun Perolehan dengan Year Picker (Year Picker for Collection Year)
+* **No. Baris CSV**: Baris 10 (Temuan UAT Saringan Lokasi Temuan)
+* **Fitur**: Form Input Halaman Lokasi Temuan
+* **Deskripsi Masalah**: Pengguna dapat memasukkan teks/huruf bebas ke dalam kolom input **Tahun Perolehan** (misal menulis huruf secara tidak sengaja), menyebabkan inkonsistensi data tahun di database.
+* **Penyebab**: Kolom input `tahun_perolehan` sebelumnya menggunakan tipe input teks generik (`TextInput`), sehingga tidak membatasi format input khusus angka tahun.
+* **Solusi (Telah Diperbaiki)**:
+  - Mengubah tipe komponen input `tahun_perolehan` pada berkas [DataKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource.php) dan [ViewStorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/ViewStorageResource.php) dari `TextInput` menjadi `DatePicker`.
+  - Mengonfigurasi `DatePicker` tersebut secara non-native (`native(false)`) dengan membatasi format penyimpanan dan tampilan hanya berupa nilai tahun (`format('Y')` dan `displayFormat('Y')`).
+  - Kini kolom **Tahun Perolehan** menampilkan pemilih tahun (year picker) yang ramah pengguna dan memastikan data tahun yang tersimpan 100% konsisten berformat angka tahun (YYYY).
+
+
 
 
 

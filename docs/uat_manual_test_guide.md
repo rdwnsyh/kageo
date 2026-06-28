@@ -253,6 +253,16 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Kolom **Nomor Peminjaman** secara instan dan dinamis berubah formatnya menyesuaikan ID Peminjam yang dipilih (misal: jika memilih peminjam dengan ID 10, nomor peminjaman akan otomatis berubah menjadi `LO-10-000021` atau urutan berikutnya untuk user tersebut).
   - Proses penyimpanan data peminjaman dapat diselesaikan dengan sukses tanpa memicu error duplikasi nomor peminjaman.
 
+### 24. Pengujian Input Tahun Perolehan dengan Year Picker
+* **Langkah**:
+  1. Buka menu **Master Data -> Data Koleksi -> New Data Koleksi**.
+  2. Beralihlah ke langkah **Lokasi Temuan** pada wizard form.
+  3. Cari kolom input **Tahun Perolehan** dan klik area input tersebut.
+* **Hasil yang Diharapkan**:
+  - Kolom **Tahun Perolehan** memunculkan antarmuka pemilih tanggal/tahun (*datepicker dropdown*) secara interaktif, bukan lagi berupa isian ketik teks bebas.
+  - Pengguna hanya dapat memilih tahun yang valid, dan format data yang tersimpan setelah dikirim/disimpan akan konsisten berupa 4 digit angka tahun (seperti `2026`).
+
+
 
 
 

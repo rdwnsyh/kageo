@@ -386,9 +386,11 @@ class DataKoleksiResource extends Resource
                                 ->columnSpan(2),
 
                             // Baris baru dengan 4 kolom
-                            Forms\Components\TextInput::make('tahun_perolehan')
+                            Forms\Components\DatePicker::make('tahun_perolehan')
                                 ->label('Tahun Perolehan')
-                                ->maxLength(10)
+                                ->native(false)
+                                ->displayFormat('Y')
+                                ->format('Y')
                                 ->columnSpan(1),
 
                             Forms\Components\TextInput::make('kolektor')

@@ -469,7 +469,10 @@ class ViewStorageResource extends Resource
                                     'Ekskavasi' => 'Ekskavasi',
                                 ])
                                 ->required(false),
-                            Forms\Components\TextInput::make('tahun_perolehan'),
+                            Forms\Components\DatePicker::make('tahun_perolehan')
+                                ->native(false)
+                                ->displayFormat('Y')
+                                ->format('Y'),
                             Forms\Components\TextInput::make('kolektor')
                                 ->maxLength(50),
                             Forms\Components\TextInput::make('kepemilikan_awal')
