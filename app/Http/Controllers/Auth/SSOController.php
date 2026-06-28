@@ -693,6 +693,7 @@ class SSOController extends Controller
             $userType = $user ? $user->type : null;
             $userName = $user ? $user->name : 'Unknown';
             $userId = $user ? $user->id : null;
+            $isAdminOrSimilar = $user && !$user->hasAnyRole(['Pengunjung', 'Peminjam']);
 
             Log::info('Logout Initiated', [
                 'user_id' => $userId,
@@ -714,9 +715,9 @@ class SSOController extends Controller
 
             // ✅ Conditional Redirect berdasarkan user type
             if ($userType === 'internal') {
-                return $this->logoutInternalUser();
+                return $this->logoutInternalUser($isAdminOrSimilar);
             } else {
-                return $this->logoutExternalUser();
+                return $this->logoutExternalUser($isAdminOrSimilar);
             }
         } catch (\Exception $e) {
             Log::error('Logout Error', [
@@ -744,11 +745,14 @@ class SSOController extends Controller
      * 3. CAS Server hapus session SSO & tiket
      * 4. CAS Redirect ke: https://auth.esdm.go.id:443/cas/login?service=...
      */
-    protected function logoutInternalUser()
+    protected function logoutInternalUser($isAdminOrSimilar = false)
     {
         // Skip CAS redirect on local development
         if (config('app.env') === 'local') {
             Log::info('Local environment detected, skipping CAS logout redirect.');
+            if ($isAdminOrSimilar) {
+                return redirect()->route('filament.admin.auth.login')->with('status', 'Anda telah berhasil logout');
+            }
             return redirect('/login')->with('status', 'Anda telah berhasil logout');
         }
 
@@ -759,7 +763,9 @@ class SSOController extends Controller
 
         // ✅ Service URL untuk redirect setelah logout
         // Akan redirect ke CAS Login dengan parameter service
-       $serviceUrl = secure_url(route('login.sso', [], false));
+        $serviceUrl = $isAdminOrSimilar 
+            ? route('filament.admin.auth.login') 
+            : secure_url(route('login.sso', [], false));
 
         // ✅ Build CAS Logout URL
         // Development: https://ngembangin.esdm.go.id:443/cas/logout?service=http://127.0.0.1:8000/login/sso
@@ -795,9 +801,11 @@ class SSOController extends Controller
      * 1. Session KaGeo sudah dihapus
      * 2. Redirect ke KaGeo Login page
      */
-    protected function logoutExternalUser()
+    protected function logoutExternalUser($isAdminOrSimilar = false)
     {
-        $loginUrl = config('cas.app_login_url', url('/login'));
+        $loginUrl = $isAdminOrSimilar 
+            ? route('filament.admin.auth.login') 
+            : config('cas.app_login_url', url('/login'));
 
         Log::info('External User Logout - Redirect to KaGeo Login', [
             'redirect_url' => $loginUrl

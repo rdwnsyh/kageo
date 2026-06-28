@@ -33,6 +33,7 @@ class FilamentSSOLogout
             if ($user && $user->type === 'internal') {
                 $userName = $user->name;
                 $userId = $user->id;
+                $isAdminOrSimilar = !$user->hasAnyRole(['Pengunjung', 'Peminjam']);
 
                 // Logout dari aplikasi
                 Auth::logout();
@@ -51,6 +52,9 @@ class FilamentSSOLogout
                 // ✅ Skip CAS redirect on local development
                 if (config('app.env') === 'local') {
                     Log::info('Local environment detected, skipping CAS logout redirect.');
+                    if ($isAdminOrSimilar) {
+                        return redirect()->route('filament.admin.auth.login')->with('success', 'Logout successful');
+                    }
                     return redirect()->route('login')->with('success', 'Logout successful');
                 }
 
@@ -58,7 +62,10 @@ class FilamentSSOLogout
                 $casHostname = config('cas.cas_hostname'); // ngembangin/auth.esdm.go.id
                 $casPort = config('cas.cas_port', 443);
                 $casUri = config('cas.cas_uri', '/cas');
-                $serviceUrl = route('login.sso');
+                
+                $serviceUrl = $isAdminOrSimilar 
+                    ? route('filament.admin.auth.login') 
+                    : route('login.sso');
 
                 $casLogoutUrl = sprintf(
                     'https://%s:%d%s/logout?service=%s',

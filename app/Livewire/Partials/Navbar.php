@@ -28,6 +28,7 @@ class Navbar extends Component
     public function logoutSSO()
     {
         $user = Auth::user();
+        $isAdminOrSimilar = $user && !$user->hasAnyRole(['Pengunjung', 'Peminjam']);
 
         // Logout user
         Auth::logout();
@@ -37,6 +38,9 @@ class Navbar extends Component
 
         // Skip CAS redirect on local development
         if (config('app.env') === 'local') {
+            if ($isAdminOrSimilar) {
+                return redirect()->route('filament.admin.auth.login')->with('success', 'Logout successful');
+            }
             return redirect()->route('login')->with('success', 'Logout successful');
         }
 
@@ -44,7 +48,10 @@ class Navbar extends Component
         $casHostname = config('cas.cas_hostname');
         $casPort = config('cas.cas_port', 443);
         $casUri = config('cas.cas_uri', '/cas');
-        $serviceUrl = route('login.sso');
+        
+        $serviceUrl = $isAdminOrSimilar 
+            ? route('filament.admin.auth.login') 
+            : route('login.sso');
 
         $casLoginUrl = sprintf(
             'https://%s:%d%s/login?service=%s',
@@ -63,9 +70,16 @@ class Navbar extends Component
      */
     public function logoutRegular()
     {
+        $user = Auth::user();
+        $isAdminOrSimilar = $user && !$user->hasAnyRole(['Pengunjung', 'Peminjam']);
+
         Auth::logout();
         session()->invalidate();
         session()->regenerateToken();
+
+        if ($isAdminOrSimilar) {
+            return redirect()->route('filament.admin.auth.login')->with('success', 'Logout successful');
+        }
 
         return redirect()->route('login')->with('success', 'Logout successful');
     }

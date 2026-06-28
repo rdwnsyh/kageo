@@ -12,7 +12,21 @@ class DataKoleksiPolicy
 
     protected function isStorageContext(): bool
     {
-        return request()->is('*/lihat-data-storage*') || request()->routeIs('filament.admin.resources.lihat-data-storage.*');
+        // 1. Check current URL / route
+        if (request()->is('*/lihat-data-storage*') || request()->routeIs('filament.admin.resources.lihat-data-storage.*')) {
+            return true;
+        }
+
+        // 2. Check referer header (since Livewire requests are sent to /livewire/update)
+        $referer = request()->headers->get('referer');
+        if ($referer) {
+            $path = parse_url($referer, PHP_URL_PATH);
+            if ($path && str_contains($path, 'lihat-data-storage')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
