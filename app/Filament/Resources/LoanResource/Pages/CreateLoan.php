@@ -26,6 +26,11 @@ class CreateLoan extends CreateRecord
         return [];
     }
 
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
+
     /*protected function afterCreate(): void
     {
         DataKoleksi::updated([

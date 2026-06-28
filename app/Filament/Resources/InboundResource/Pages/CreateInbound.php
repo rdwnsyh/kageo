@@ -9,4 +9,14 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateInbound extends CreateRecord
 {
     protected static string $resource = InboundResource::class;
+
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

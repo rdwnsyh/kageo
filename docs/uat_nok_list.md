@@ -331,6 +331,17 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
     * [OutboundResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/OutboundResource.php)
   - Kini tombol **"Simpan"** (Submit) yang sesungguhnya akan tampil dengan indah di langkah terakhir masing-masing wizard form secara independen, aman, dan bekerja dengan normal.
 
+---
+
+## 27. Modul: Create Pages -> Pengalihan Kembali ke List Utama (Redirect to Index after Create)
+* **No. Baris CSV**: N/A (Permintaan Perubahan Alur / Workflow Adjustment)
+* **Fitur**: Pembuatan Data Baru (Create Form)
+* **Deskripsi Masalah**: Secara bawaan, setelah berhasil membuat data baru (seperti koleksi, peminjaman, pengguna, dll.), Filament mengalihkan pengguna ke halaman Edit atau Detail data baru tersebut. Pengguna menginginkan agar sistem langsung mengarahkan kembali ke halaman list utama (daftar data) setelah proses penyimpanan berhasil.
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui seluruh berkas halaman Create di aplikasi (Data Koleksi, Peminjaman, Pengembalian, Inbound, Outbound, Storage, Lantai, Kelompok Koleksi, Jenis Koleksi, Sub-Jenis Koleksi, dan Pengguna) dengan menambahkan metode *override* `getRedirectUrl()`.
+  - Metode ini mengembalikan rute `getUrl('index')` untuk mengalihkan alur sukses simpan langsung kembali ke tabel list utama masing-masing modul.
+
+
 
 
 

@@ -17,4 +17,9 @@ class CreateUser extends CreateRecord
             $user->sendEmailVerificationNotification();
         }
     }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

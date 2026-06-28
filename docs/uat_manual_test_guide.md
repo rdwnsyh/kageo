@@ -235,6 +235,15 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
 * **Hasil yang Diharapkan**:
   - Baris tabel secara reaktif memfilter dan hanya memunculkan data Kelompok Koleksi yang memiliki Kategori BMN atau Nama yang cocok dengan kata kunci tersebut.
 
+### 22. Pengujian Pengalihan Halaman Setelah Sukses Tambah Data
+* **Langkah**:
+  1. Masuk ke admin panel sebagai peran internal (misal **Administrator**).
+  2. Buka menu pembuatan data apa saja (misal **Master Data -> Data Koleksi -> New Data Koleksi** atau **Storage Location -> Data Storage -> New Data Storage**).
+  3. Isi formulir dengan benar lalu klik tombol **Create** (Simpan) hingga muncul notifikasi sukses berwarna hijau.
+* **Hasil yang Diharapkan**:
+  - Halaman secara otomatis langsung dialihkan kembali ke halaman **List Utama (Daftar Tabel)** modul bersangkutan, bukan masuk ke halaman edit atau detail data baru.
+
+
 
 
 
