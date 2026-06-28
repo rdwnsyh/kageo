@@ -243,6 +243,17 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
 * **Hasil yang Diharapkan**:
   - Halaman secara otomatis langsung dialihkan kembali ke halaman **List Utama (Daftar Tabel)** modul bersangkutan, bukan masuk ke halaman edit atau detail data baru.
 
+### 23. Pengujian Pembuatan Nomor Urut Peminjaman Reaktif
+* **Langkah**:
+  1. Masuk ke admin panel sebagai **Administrator** (`admin@admin.com` / `password`).
+  2. Buka menu **Transaksi -> Peminjaman** lalu klik **New Peminjaman**.
+  3. Perhatikan kolom **Nomor Peminjaman** (awalnya terisi default menggunakan ID Anda).
+  4. Pilih salah satu nama peminjam pada dropdown **Peminjam**.
+* **Hasil yang Diharapkan**:
+  - Kolom **Nomor Peminjaman** secara instan dan dinamis berubah formatnya menyesuaikan ID Peminjam yang dipilih (misal: jika memilih peminjam dengan ID 10, nomor peminjaman akan otomatis berubah menjadi `LO-10-000021` atau urutan berikutnya untuk user tersebut).
+  - Proses penyimpanan data peminjaman dapat diselesaikan dengan sukses tanpa memicu error duplikasi nomor peminjaman.
+
+
 
 
 

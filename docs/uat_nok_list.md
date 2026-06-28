@@ -341,6 +341,31 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Memperbarui seluruh berkas halaman Create di aplikasi (Data Koleksi, Peminjaman, Pengembalian, Inbound, Outbound, Storage, Lantai, Kelompok Koleksi, Jenis Koleksi, Sub-Jenis Koleksi, dan Pengguna) dengan menambahkan metode *override* `getRedirectUrl()`.
   - Metode ini mengembalikan rute `getUrl('index')` untuk mengalihkan alur sukses simpan langsung kembali ke tabel list utama masing-masing modul.
 
+---
+
+## 28. Modul: Transaksi -> Duplikasi Nomor Peminjaman (Duplicate Loan Number)
+* **No. Baris CSV**: N/A (Temuan Bug Input Generator)
+* **Fitur**: Pembuatan Data Peminjaman Baru
+* **Deskripsi Masalah**: Ketika administrator membuat data peminjaman baru, sistem melempar error *`The nomor Peminjaman has already been taken`*.
+* **Penyebab**: Generator nomor peminjaman sebelumnya menggunakan ID user pembuat yang sedang login (`Auth::id()`) dan menghitung jumlah transaksi pembuat tersebut untuk menyusun sufiks urutan. Bagi Admin yang tidak pernah meminjam barang, hitungan ini selalu 0, menghasilkan format nomor yang sama berulang-ulang (seperti `LO-4-000001`), memicu tabrakan kunci unik.
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui berkas [LoanResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/LoanResource.php) untuk memfungsikan input Peminjam (`user_id`) secara reaktif (`live()`).
+  - Menambahkan event `afterStateUpdated` pada kolom Peminjam sehingga nomor transaksi akan digenerasikan ulang secara dinamis menggunakan ID **Peminjam yang dipilih**, serta menghitung total transaksi milik peminjam tersebut secara presisi.
+  - Sekarang, nomor peminjaman akan otomatis tersusun dengan aman (misal `LO-{peminjam_id}-{urutan_peminjam}`) saat admin memilih nama peminjam pada formulir.
+
+---
+
+## 29. Modul: Transaksi -> Kolom Deskripsi Peminjaman Nullable (Nullable Loan Description)
+* **No. Baris CSV**: N/A (Temuan Bug Integritas Database)
+* **Fitur**: Pembuatan Data Peminjaman Baru
+* **Deskripsi Masalah**: Ketika administrator membuat data peminjaman baru dan mengosongkan kolom **Deskripsi**, sistem melempar error internal `SQLSTATE[23000]: Integrity constraint violation: 1048 Column 'deskripsi' cannot be null`.
+* **Penyebab**: Kolom input `deskripsi` di form peminjaman bersifat opsional (tidak required), namun tipe kolom `deskripsi` di tabel database `loans` terdefinisi sebagai `NOT NULL` tanpa nilai default, memicu kegagalan query penyimpanan.
+* **Solusi (Telah Diperbaiki)**:
+  - Membuat dan menjalankan berkas migrasi database baru [2026_06_28_191454_make_deskripsi_nullable_in_loans_table.php](file:///Users/arifintajul4/Projects/koleksi-mg/database/migrations/2026_06_28_191454_make_deskripsi_nullable_in_loans_table.php) untuk mengubah struktur kolom `deskripsi` pada tabel `loans` menjadi `nullable()`.
+  - Sekarang pengguna dapat mengosongkan deskripsi peminjaman dengan aman saat mengisi formulir.
+
+
+
 
 
 
