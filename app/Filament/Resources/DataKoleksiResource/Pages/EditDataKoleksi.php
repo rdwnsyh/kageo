@@ -22,6 +22,11 @@ class EditDataKoleksi extends EditRecord
         ];
     }
 
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
     protected function beforeSave(): void
     {
         $data = $this->data;

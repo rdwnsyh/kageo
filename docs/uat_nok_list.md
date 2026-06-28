@@ -260,6 +260,19 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Menghapus aturan `->orderBy('id', 'asc')` yang terkunci keras di dalam query modifikasi tab pada [ListDataKoleksis.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource/Pages/ListDataKoleksis.php). Penguncian tersebut sebelumnya menimpa (override) dan mematikan fungsi pengurutan dinamis saat pengguna mengeklik header kolom.
   - Sekarang pengguna dapat mengurutkan baris data pada tabel berdasarkan kolom-kolom utama tersebut secara dinamis dan lancar.
 
+---
+
+## 21. Modul: Master Data & Transaksi -> Tombol Submit & Validasi Wizard (Create & Edit)
+* **No. Baris CSV**: N/A (Temuan Catatan Tambahan / Input Flow Wizard)
+* **Fitur**: Alur Pembuatan & Pengubahan Transaksi/Koleksi dengan Wizard
+* **Deskripsi Masalah**: 
+  1. Tombol "Create" / "Save" (Form Actions) bawaan Filament di halaman bawah tetap muncul di semua langkah (Step 1, 2, dst.), sehingga pengguna bisa mengeklik tombol simpan di awal langkah sebelum seluruh data wajib terisi penuh. Hal ini membingungkan alur wizard.
+  2. Pertanyaan mengenai pilihan "Satuan" (seperti Buah/Unit) apakah perlu mencantumkan jumlahnya (misal: "3 Unit").
+* **Solusi (Telah Diperbaiki & Penjelasan)**:
+  - **Nomor 1 (Telah Diperbaiki)**: Mengesampingkan (override) metode `getFormActions()` di semua kelas halaman Create & Edit Wizard (Data Koleksi, Peminjaman, dan Pengembalian) agar mengembalikan nilai kosong `[]`. Hal ini menyembunyikan tombol simpan statis di bagian bawah halaman secara total. Pengguna sekarang wajib menavigasi langkah demi langkah (Step-by-step) menggunakan tombol **Next**, dan tombol **Create/Save** yang asli hanya akan muncul secara dinamis di langkah terakhir setelah seluruh data tervalidasi dengan aman.
+  - **Nomor 2 (Penjelasan Alur Desain)**: Berdasarkan standar pendaftaran inventaris museum dan BMN (Barang Milik Negara), satu entri baris data (1 record) selalu mewakili tepat 1 unit fisik specimen koleksi unik (karena tiap specimen memiliki `no_registrasi` dan `no_inventaris` unik yang berbeda). Oleh karena itu, jumlah barang per entri secara mutlak adalah 1, dan tidak memerlukan kolom jumlah (quantity). Jika terdapat 3 unit koleksi baru, maka operator wajib mendaftarkannya sebagai 3 entri data terpisah demi ketertelusuran nomor inventaris masing-masing.
+
+
 
 
 

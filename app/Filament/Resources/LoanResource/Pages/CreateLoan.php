@@ -21,6 +21,11 @@ class CreateLoan extends CreateRecord
         ];
     }
 
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
     /*protected function afterCreate(): void
     {
         DataKoleksi::updated([

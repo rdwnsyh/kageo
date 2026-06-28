@@ -19,4 +19,9 @@ class CreatePengembalian extends CreateRecord
                 ->url(static::getResource()::getUrl('index')),
         ];
     }
+
+    protected function getFormActions(): array
+    {
+        return [];
+    }
 }

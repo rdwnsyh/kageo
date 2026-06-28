@@ -21,4 +21,9 @@ class EditLoan extends EditRecord
                 ->url(static::getResource()::getUrl('index')),
         ];
     }
+
+    protected function getFormActions(): array
+    {
+        return [];
+    }
 }

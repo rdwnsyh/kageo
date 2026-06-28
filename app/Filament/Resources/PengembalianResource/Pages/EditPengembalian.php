@@ -22,6 +22,11 @@ class EditPengembalian extends EditRecord
         ];
     }
 
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
     protected function mutateFormDataBeforeFill(array $data): array
     {
         // Load end_date from related loan

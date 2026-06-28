@@ -20,6 +20,11 @@ class CreateDataKoleksi extends CreateRecord
         ];
     }
 
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         if (($data['ditemukan'] ?? '') === 'Luar Negeri') {

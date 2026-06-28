@@ -193,6 +193,18 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Terdapat indikator panah kecil sorting di sebelah nama header kolom.
   - Baris data pada tabel secara reaktif terurut dengan benar sesuai pilihan pengurutan kolom bersangkutan.
 
+### 17. Pengujian Alur Validasi Tombol Simpan pada Halaman Wizard
+* **Langkah**:
+  1. Masuk ke admin panel sebagai **Administrator** (`admin@admin.com` / `password`).
+  2. Buka menu **Master Data -> Data Koleksi** lalu klik **New Data Koleksi**.
+  3. Perhatikan bagian bawah halaman (footer halaman) pada **Langkah 1 (Informasi BMN & Koleksi)**.
+  4. Lakukan hal yang sama pada menu **Transaksi -> Data Peminjaman -> New Data Peminjaman**.
+* **Hasil yang Diharapkan**:
+  - Tombol **Create** (Simpan) bawaan halaman di bagian paling bawah halaman **tidak lagi muncul** di langkah awal (Langkah 1, 2, dst.).
+  - Pengguna hanya melihat tombol **Next** (Selanjutnya) dan dipaksa untuk mengisi seluruh field required sebelum bisa menavigasi ke langkah berikutnya.
+  - Tombol **Create** (Simpan) yang sesungguhnya baru akan muncul secara otomatis di dalam wizard pada **langkah terakhir** setelah semua langkah divalidasi dengan sukses.
+
+
 
 
 
