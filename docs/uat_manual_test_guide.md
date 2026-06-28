@@ -220,6 +220,22 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Kolom **Lokasi Non Storage** kini tampil di sebelah kanan kolom **Ruang Penyimpanan**.
   - Kolom **Lokasi Non Storage** menampilkan nama lokasi penyimpanan khusus non-storage dengan benar (misal: "Ruang Pameran") serta dapat diurutkan (sorting) maupun dicari (searchable) dari kolom pencarian atas.
 
+### 20. Pengujian Tampilan Gambar / Ikon Kelompok Koleksi
+* **Langkah**:
+  1. Masuk ke admin panel sebagai **Administrator**.
+  2. Buka menu **Kelompok Koleksi Geologi -> Kelompok Koleksi** (`/admin/kelompok-koleksis`).
+  3. Perhatikan kolom **Gambar** pada baris data tabel.
+* **Hasil yang Diharapkan**:
+  - Kolom Gambar menampilkan gambar/ikon lingkaran kecil secara visual dengan sukses tanpa adanya error ikon rusak (404 Not Found).
+
+### 21. Pengujian Cakupan Pencarian Kelompok Koleksi
+* **Langkah**:
+  1. Buka menu **Kelompok Koleksi Geologi -> Kelompok Koleksi**.
+  2. Ketikkan kata kunci pencarian berupa nilai **Kategori BMN** (seperti `1.02.01.01.002` dsb.) pada kolom pencarian.
+* **Hasil yang Diharapkan**:
+  - Baris tabel secara reaktif memfilter dan hanya memunculkan data Kelompok Koleksi yang memiliki Kategori BMN atau Nama yang cocok dengan kata kunci tersebut.
+
+
 
 
 

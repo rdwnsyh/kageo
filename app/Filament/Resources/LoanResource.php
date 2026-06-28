@@ -193,6 +193,7 @@ class LoanResource extends Resource
                     ->date()
                     ->sortable(),
                 Tables\Columns\ImageColumn::make('ktp')
+                    ->disk('public')
                     ->circular(),
                 //Tables\Columns\IconColumn::make('surat'),
                 Tables\Columns\SelectColumn::make('status')

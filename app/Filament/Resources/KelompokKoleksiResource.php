@@ -55,8 +55,10 @@ class KelompokKoleksiResource extends Resource
 
                 Tables\Columns\TextColumn::make('kategori_bmn')
                     ->label('Kategori BMN')
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\ImageColumn::make('gambar')
+                    ->disk('public')
                     ->circular(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()

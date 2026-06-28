@@ -293,6 +293,28 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Menambahkan kolom `lokasi` (Lokasi Non Storage) ke dalam daftar kolom tabel pada [DataKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource.php) dan [ViewStorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/ViewStorageResource.php).
   - Kolom tersebut telah dikonfigurasi sebagai `.searchable()` dan `.sortable()` agar memudahkan pencarian dan pengurutan lokasi penyimpanan non-storage.
 
+---
+
+## 24. Modul: Kelompok Koleksi -> Gambar 404 (Fungsi Disk ImageColumn)
+* **No. Baris CSV**: N/A (Temuan Catatan Tambahan UAT)
+* **Fitur**: Kolom Gambar pada Daftar Kelompok Koleksi
+* **Deskripsi Masalah**: Gambar/ikon kelompok koleksi di tabel daftar kelompok koleksi (`/admin/kelompok-koleksis`) menampilkan ikon rusak/error 404 not found.
+* **Penyebab**: Uploader berkas menggunakan disk `public` sedangkan `ImageColumn` menggunakan default filesystem disk (`local`), menyebabkan resolusi URL gambar salah. Hal serupa terjadi pada tabel Pengguna (Foto) dan Peminjaman (KTP).
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui berkas [KelompokKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/KelompokKoleksiResource.php), [UserResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/UserResource.php), dan [LoanResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/LoanResource.php) dengan menyematkan metode `->disk('public')` pada deklarasi `ImageColumn::make(...)`.
+  - Sekarang gambar berhasil ter-render secara visual di tabel dengan URL `/storage/...` yang tepat.
+
+---
+
+## 25. Modul: Kelompok Koleksi -> Cakupan Pencarian (Search Scope)
+* **No. Baris CSV**: N/A (Temuan Catatan Tambahan UAT)
+* **Fitur**: Pencarian Data Kelompok Koleksi
+* **Deskripsi Masalah**: Kolom pencarian hanya mencakup kolom "Nama" kelompok koleksi. Pengguna ingin melakukan pencarian berdasarkan data kolom lainnya.
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui kolom `kategori_bmn` pada tabel [KelompokKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/KelompokKoleksiResource.php) dengan menambahkan perintah `.searchable()`.
+  - Sekarang kolom pencarian di tabel Kelompok Koleksi dapat mencocokkan kata kunci baik berdasarkan Nama kelompok maupun Kode Kategori BMN secara bersamaan.
+
+
 
 
 
