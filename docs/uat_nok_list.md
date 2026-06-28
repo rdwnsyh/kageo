@@ -248,6 +248,19 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Memperbarui [filament-activitylog.php](file:///Users/arifintajul4/Projects/koleksi-mg/config/filament-activitylog.php) dengan menyalin konfigurasi bawaan secara lengkap (termasuk nilai default `hide_restore_action => false` dsb.).
   - Membersihkan cache konfigurasi Laravel (`php artisan config:clear`) agar data baru terbaca. Hal ini memulihkan tampilan halaman detail log tanpa adanya error type mismatch.
 
+---
+
+## 20. Modul: Master Data -> Fitur Pengurutan Kolom (Table Sorting)
+* **No. Baris CSV**: Temuan UAT Catatan Tambahan (Sorting tidak berfungsi pada tabel koleksi)
+* **Fitur**: Pengurutan Data pada Tabel Koleksi (Data Koleksi & Lihat Data Storage)
+* **Deskripsi Masalah**: Beberapa kolom penting pada tabel Data Koleksi dan Lihat Data Storage (seperti nama koleksi, kelompok, jenis, sub-jenis, kategori BMN, pulau, dan kolektor) tidak dapat diurutkan (sorting) secara alfabetis atau kronologis.
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui kolom tabel pada [DataKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource.php) dan [ViewStorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/ViewStorageResource.php) dengan menambahkan perintah `.sortable()` pada kolom-kolom terkait (kategori BMN, kelompok koleksi, jenis koleksi, sub-jenis koleksi, nama koleksi, nama formasi, umur geologi, ditemukan, pulau, dan kolektor).
+  - Khusus pada `ViewStorageResource.php`, memperbaiki kolom kelompok, jenis, dan sub-jenis koleksi yang sebelumnya keliru dideklarasikan sebagai `.numeric()` menjadi `.searchable()`.
+  - Menghapus aturan `->orderBy('id', 'asc')` yang terkunci keras di dalam query modifikasi tab pada [ListDataKoleksis.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource/Pages/ListDataKoleksis.php). Penguncian tersebut sebelumnya menimpa (override) dan mematikan fungsi pengurutan dinamis saat pengguna mengeklik header kolom.
+  - Sekarang pengguna dapat mengurutkan baris data pada tabel berdasarkan kolom-kolom utama tersebut secara dinamis dan lancar.
+
+
 
 
 

@@ -518,7 +518,8 @@ class ViewStorageResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('kategori_bmn')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 //Tables\Columns\TextColumn::make('nup_bmn')
                 //    ->numeric(),
                 Tables\Columns\TextColumn::make('no_registrasi')
@@ -532,11 +533,14 @@ class ViewStorageResource extends Resource
                 Tables\Columns\TextColumn::make('satuan')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('kelompok_koleksi.name')
-                    ->numeric(),
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('jenis_koleksi.nama_jenis_koleksi')
-                    ->numeric(),
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('sub_jenis_koleksi.nama_subjenis_koleksi')
-                    ->numeric(),
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('kode_koleksi'),
                 Tables\Columns\TextColumn::make('storage.nama')
                     ->numeric()
@@ -559,13 +563,18 @@ class ViewStorageResource extends Resource
                 Tables\Columns\TextColumn::make('ruang_penyimpanan'),
                 Tables\Columns\TextColumn::make('kondisi'),
                 Tables\Columns\TextColumn::make('nama_koleksi')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('nama_formasi')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('umur_geologi'),
-                Tables\Columns\TextColumn::make('ditemukan'),
+                    ->searchable()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('umur_geologi')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('ditemukan')
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('pulau')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('propinsi')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('kota')
@@ -581,7 +590,8 @@ class ViewStorageResource extends Resource
                 Tables\Columns\TextColumn::make('cara_perolehan'),
                 Tables\Columns\TextColumn::make('tahun_perolehan'),
                 Tables\Columns\TextColumn::make('kolektor')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 /*Tables\Columns\TextColumn::make('kepemilikan_awal')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('url')

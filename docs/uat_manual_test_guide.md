@@ -183,6 +183,17 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Pengguna dapat mengetikkan teks, angka desimal, atau angka negatif tanpa mengalami penolakan format angka.
   - Penyimpanan data berhasil tersimpan secara normal tanpa memicu error validasi *"The nama field must not have more than 10 digits"*.
 
+### 16. Pengujian Pengurutan Kolom (Table Sorting) Data Koleksi
+* **Langkah**:
+  1. Masuk ke admin panel sebagai **Administrator** atau peran internal lainnya.
+  2. Buka menu **Master Data -> Data Koleksi** atau **Master Data -> Lihat Data Storage**.
+  3. Arahkan kursor ke header kolom tabel (seperti **Nama Koleksi**, **Kelompok Koleksi**, **Jenis Koleksi**, **Kategori BMN**, **Pulau**, atau **Kolektor**).
+  4. Klik pada nama header kolom tersebut untuk mengurutkan (sort) data secara *Ascending* (A-Z) atau *Descending* (Z-A).
+* **Hasil yang Diharapkan**:
+  - Terdapat indikator panah kecil sorting di sebelah nama header kolom.
+  - Baris data pada tabel secara reaktif terurut dengan benar sesuai pilihan pengurutan kolom bersangkutan.
+
+
 
 
 
