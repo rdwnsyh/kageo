@@ -372,9 +372,26 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
 * **Deskripsi Masalah**: Pengguna dapat memasukkan teks/huruf bebas ke dalam kolom input **Tahun Perolehan** (misal menulis huruf secara tidak sengaja), menyebabkan inkonsistensi data tahun di database.
 * **Penyebab**: Kolom input `tahun_perolehan` sebelumnya menggunakan tipe input teks generik (`TextInput`), sehingga tidak membatasi format input khusus angka tahun.
 * **Solusi (Telah Diperbaiki)**:
-  - Mengubah tipe komponen input `tahun_perolehan` pada berkas [DataKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource.php) dan [ViewStorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/ViewStorageResource.php) dari `TextInput` menjadi `DatePicker`.
-  - Mengonfigurasi `DatePicker` tersebut secara non-native (`native(false)`) dengan membatasi format penyimpanan dan tampilan hanya berupa nilai tahun (`format('Y')` dan `displayFormat('Y')`).
   - Kini kolom **Tahun Perolehan** menampilkan pemilih tahun (year picker) yang ramah pengguna dan memastikan data tahun yang tersimpan 100% konsisten berformat angka tahun (YYYY).
+
+---
+
+## 31. Modul: User Management -> Detail Activity Logs & IP/Device Name (Activity Logs Detail & Meta properties)
+* **No. Baris CSV**: N/A (Temuan UAT Saringan Activity Logs)
+* **Fitur**: Detail Halaman Activity Logs & Metadata Log
+* **Deskripsi Masalah**:
+  1. Pengguna menemui error `403 Forbidden` saat menekan tombol "View" (Lihat detail) pada subjek rekaman log aktivitas.
+  2. Kebutuhan penambahan pencatatan IP Address (Alamat IP) dan Device Name (Nama Perangkat) di setiap rekaman log aktivitas.
+* **Penyebab**:
+  1. Tombol redirect subjek sebelumnya secara default mengarahkan pengguna ke route `.edit` subjek bersangkutan. Bagi pengguna yang hanya memiliki hak akses baca (`view`) atau pada modul yang bersifat murni read-only (seperti `Lihat Data Storage`), akses tersebut diblokir oleh Laravel Policy dengan respon `403`.
+  2. Spatie Activity Log bawaan tidak merekam metadata IP dan nama peramban/device secara otomatis ke kolom `properties` database.
+* **Solusi (Telah Diperbaiki)**:
+  - Membuat kelas resource baru [CustomActivitylogResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/CustomActivitylogResource.php) yang mewarisi resource bawaan vendor untuk melakukan kustomisasi aman.
+  - Memasang resource kustom tersebut pada konfigurasi [filament-activitylog.php](file:///Users/arifintajul4/Projects/koleksi-mg/config/filament-activitylog.php).
+  - Pada resource baru tersebut, memperbarui logika redirect subjek: sistem akan memeriksa ketersediaan route `.view` terlebih dahulu. Jika ada, pengguna diarahkan ke detail read-only; jika tidak ada, baru dialihkan ke route `.edit`. Kebijakan otorisasi diubah dari mengecek `update` menjadi `view` atau `update`.
+  - Menambahkan listener event `creating` model Activity pada [AppServiceProvider.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Providers/AppServiceProvider.php) untuk menyisipkan data `ip_address` (IP Asal) dan `device_name` (User Agent browser) secara otomatis ke kolom `properties` sebelum log disimpan.
+  - Menampilkan kedua data metadata baru tersebut sebagai kolom isian bersih "IP Address" dan "Device Name" pada halaman detail log aktivitas.
+
 
 
 

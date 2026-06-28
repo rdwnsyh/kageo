@@ -262,6 +262,19 @@ Anda dapat menggunakan data-data berikut untuk melihat atau melakukan uji pencar
   - Kolom **Tahun Perolehan** memunculkan antarmuka pemilih tanggal/tahun (*datepicker dropdown*) secara interaktif, bukan lagi berupa isian ketik teks bebas.
   - Pengguna hanya dapat memilih tahun yang valid, dan format data yang tersimpan setelah dikirim/disimpan akan konsisten berupa 4 digit angka tahun (seperti `2026`).
 
+### 25. Pengujian Detail Log Aktivitas & Pencatatan Metadata IP/Device
+* **Langkah**:
+  1. Masuk ke admin panel sebagai **Administrator**.
+  2. Lakukan suatu aktivitas transaksi (misalnya membuat, mengedit, atau melihat data koleksi).
+  3. Buka menu **User Management -> Activity Logs** (`/admin/activitylogs`).
+  4. Klik tombol **View (ikon mata)** pada baris riwayat aktivitas terbaru yang baru saja Anda lakukan.
+  5. Perhatikan isian **IP Address** dan **Device Name** pada form detail, serta perhatikan tombol **"View"** (ikon mata biru) pada bagian subjek di bawah form.
+  6. Klik tombol **"View"** (ikon mata biru) tersebut.
+* **Hasil yang Diharapkan**:
+  - Kolom **IP Address** menampilkan alamat IP pengakses dengan benar (misal: `127.0.0.1` saat pengujian lokal) dan **Device Name** menampilkan user agent/nama peramban yang digunakan.
+  - Saat tombol **"View"** pada subjek ditekan, halaman berhasil diarahkan ke detail/edit data subjek tersebut secara lancar tanpa memicu error `403 Forbidden`.
+
+
 
 
 

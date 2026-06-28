@@ -24,6 +24,19 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Activity::class, ActivityPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
 
+        Activity::creating(function (Activity $activity) {
+            $properties = $activity->properties ? collect($activity->properties) : collect();
+
+            if (request()) {
+                $properties = $properties->merge([
+                    'ip_address' => request()->ip(),
+                    'device_name' => request()->userAgent(),
+                ]);
+            }
+
+            $activity->properties = $properties;
+        });
+
         if (config('app.env') !== 'local') {
             Livewire::setUpdateRoute(function ($handle) {
                return Route::post(env('LIVEWIRE_UPDATE_URL'), $handle)->middleware(['web']);
