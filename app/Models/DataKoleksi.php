@@ -106,8 +106,7 @@ class DataKoleksi extends Model implements HasMedia
             return $value;
         }
         if (is_numeric($value)) {
-            $all = app(\App\Services\WilayahApiService::class)->getProvinsi();
-            return $all[$value] ?? '(Gagal memuat)';
+            return null;
         }
         return $value;
     }
@@ -118,25 +117,7 @@ class DataKoleksi extends Model implements HasMedia
             return $value;
         }
         if (preg_match('/^\d+\.\d+$/', $value) || is_numeric($value)) {
-            $provinsiValue = $this->attributes['propinsi'] ?? null;
-            $provinsiId = null;
-            $allProv = app(\App\Services\WilayahApiService::class)->getProvinsi();
-            if ($provinsiValue && !is_numeric($provinsiValue)) {
-                $provinsiId = array_search(strtoupper($provinsiValue), $allProv);
-            } else {
-                $provinsiId = $provinsiValue;
-            }
-
-            if (!$provinsiId) {
-                $parts = explode('.', $value);
-                $provinsiId = $parts[0] ?? null;
-            }
-
-            if ($provinsiId) {
-                $cities = app(\App\Services\WilayahApiService::class)->getKotaByProvinsi($provinsiId);
-                return $cities[$value] ?? '(Gagal memuat)';
-            }
-            return '(Gagal memuat)';
+            return null;
         }
         return $value;
     }

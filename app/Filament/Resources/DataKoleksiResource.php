@@ -295,11 +295,12 @@ class DataKoleksiResource extends Resource
                                 ->searchable()
                                 ->live()
                                 ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
-                                ->afterStateHydrated(function ($state, Set $set) {
-                                    if ($state && is_numeric($state)) {
+                                ->afterStateHydrated(function ($state, $record, Set $set) {
+                                    $raw = $record ? $record->getRawOriginal('propinsi') : $state;
+                                    if ($raw && is_numeric($raw)) {
                                         $allProvinsi = app(WilayahApiService::class)->getProvinsi();
-                                        if (isset($allProvinsi[$state])) {
-                                            $set('propinsi', $allProvinsi[$state]);
+                                        if (isset($allProvinsi[$raw])) {
+                                            $set('propinsi', $allProvinsi[$raw]);
                                         }
                                     }
                                 })
@@ -336,8 +337,9 @@ class DataKoleksiResource extends Resource
                                 ->searchable()
                                 ->live()
                                 ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
-                                ->afterStateHydrated(function ($state, Get $get, Set $set) {
-                                    if ($state && (preg_match('/^\d+\.\d+$/', $state) || is_numeric($state))) {
+                                ->afterStateHydrated(function ($state, $record, Get $get, Set $set) {
+                                    $raw = $record ? $record->getRawOriginal('kota') : $state;
+                                    if ($raw && (preg_match('/^\d+\.\d+$/', $raw) || is_numeric($raw))) {
                                         $provinsiName = $get('propinsi');
                                         
                                         $provinsiId = null;
@@ -350,8 +352,8 @@ class DataKoleksiResource extends Resource
 
                                         if ($provinsiId) {
                                             $cities = app(WilayahApiService::class)->getKotaByProvinsi($provinsiId);
-                                            if (isset($cities[$state])) {
-                                                $set('kota', $cities[$state]);
+                                            if (isset($cities[$raw])) {
+                                                $set('kota', $cities[$raw]);
                                             }
                                         }
                                     }
