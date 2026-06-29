@@ -180,9 +180,9 @@ class AdminPanelProvider extends PanelProvider
                 return $builder->groups([
                     NavigationGroup::make()
                         ->items([
-                            ...(auth()->user()?->hasAnyRole(['super_admin', 'Administrator'])
+                            ...(auth()->user()?->can('page_Dashboard')
                                 ? Dashboard::getNavigationItems()
-                                : (auth()->user()?->hasAnyRole(['Auditor', 'Data Entry', 'Admin Koleksi']) ? [] : Dashboard::getNavigationItems())),
+                                : []),
                         ]),
                     NavigationGroup::make('Master Data')
                         ->items([

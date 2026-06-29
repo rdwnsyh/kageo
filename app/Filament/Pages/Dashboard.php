@@ -16,7 +16,7 @@ class Dashboard extends BaseDashboard
         $user = auth()->user();
 
         if ($user) {
-            if ($user->hasAnyRole(['super_admin', 'Administrator'])) {
+            if ($user->can('page_Dashboard')) {
                 return;
             }
 
