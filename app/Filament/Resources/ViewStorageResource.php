@@ -79,12 +79,12 @@ class ViewStorageResource extends Resource
                                 ->maxLength(12),
                             Forms\Components\TextInput::make('no_inventaris')
                                 ->required(false)
-                                ->maxLength(9)
+                                ->maxLength(50)
                                 ->unique(ignoreRecord: true),
                             Forms\Components\TextInput::make('no_awal')
                                 ->required(false)
                                 ->unique(ignoreRecord: true)
-                                ->maxLength(10),
+                                ->maxLength(50),
                             Forms\Components\Select::make('satuan')
                                 ->required(false)
                                 ->options([
@@ -127,11 +127,11 @@ class ViewStorageResource extends Resource
                                 ])
                                 ->required(false),
                             Forms\Components\TextInput::make('nama_koleksi')
-                                ->maxLength(35),
+                                ->maxLength(255),
                             Forms\Components\TextInput::make('nama_formasi')
-                                ->maxLength(50),
+                                ->maxLength(255),
                             Forms\Components\TextInput::make('umur_geologi')
-                                ->maxLength(25),
+                                ->maxLength(100),
                             Forms\Components\Textarea::make('deskripsi_koleksi')
                                 ->columnSpanFull(),
                         ])->columns(3),
@@ -313,13 +313,13 @@ class ViewStorageResource extends Resource
                             Forms\Components\TextInput::make('latitude'),
                             Forms\Components\TextInput::make('longitude'),
                             Forms\Components\TextInput::make('elevasi'),
-                            Forms\Components\Select::make('peta')
-                                ->options([
-                                    'Rupabumi' => 'Rupabumi',
-                                    'Geologi' => 'Geologi',
-                                    'Blad' => 'Blad',
-                                    'Luar Negeri' => 'Luar Negeri',
-                                ]),
+                            // Forms\Components\Select::make('peta')
+                            //     ->options([
+                            //         'Rupabumi' => 'Rupabumi',
+                            //         'Geologi' => 'Geologi',
+                            //         'Blad' => 'Blad',
+                            //         'Luar Negeri' => 'Luar Negeri',
+                            //     ]),
                             Forms\Components\Select::make('skala')
                                 ->options([
                                     '1:10000' => '1:10000',
@@ -330,7 +330,8 @@ class ViewStorageResource extends Resource
                                     '1:500000' => '1:500000',
                                     '1:1000000' => '1:1000000',
                                 ]),
-                            Forms\Components\TextInput::make('lembar_peta')
+                            Forms\Components\TextInput::make('lembar_peta_geologi')
+                                ->label('Lembar Peta Geologi')
                                 ->maxLength(50),
                             Forms\Components\Select::make('cara_perolehan')
                                 ->options([
@@ -402,11 +403,11 @@ class ViewStorageResource extends Resource
                                         }),
                                 ])
                                 ->columnSpanFull(),
-                            Forms\Components\TextInput::make('kolektor')
-                                ->maxLength(50)
-                                ->columnSpanFull(),
-                            Forms\Components\TextInput::make('kepemilikan_awal')
-                                ->maxLength(50),
+                             Forms\Components\TextInput::make('kolektor')
+                                 ->maxLength(100)
+                                 ->columnSpanFull(),
+                             Forms\Components\TextInput::make('kepemilikan_awal')
+                                 ->maxLength(255),
                             Forms\Components\Textarea::make('publikasi'),
                             Forms\Components\TextInput::make('url')
                                 ->url()

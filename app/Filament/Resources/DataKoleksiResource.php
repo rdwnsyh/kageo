@@ -82,12 +82,12 @@ class DataKoleksiResource extends Resource
                                 ->maxLength(12),
                             Forms\Components\TextInput::make('no_inventaris')
                                 ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->maxLength(9)
+                                ->maxLength(50)
                                 ->unique(ignoreRecord: true),
                             Forms\Components\TextInput::make('no_awal')
                                 // ->required()
                                 // ->unique(ignoreRecord: true)
-                                ->maxLength(27),
+                                ->maxLength(50),
                             Forms\Components\Select::make('satuan')
                                 ->required(fn (string $operation): bool => $operation !== 'view')
                                 ->options([
@@ -131,11 +131,11 @@ class DataKoleksiResource extends Resource
                                 ->required(fn (string $operation): bool => $operation !== 'view'),
                             Forms\Components\TextInput::make('nama_koleksi')
                                 ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->maxLength(35),
+                                ->maxLength(255),
                             Forms\Components\TextInput::make('nama_formasi')
-                                ->maxLength(50),
+                                ->maxLength(255),
                             Forms\Components\TextInput::make('umur_geologi')
-                                ->maxLength(25)
+                                ->maxLength(100)
                                 ->helperText('Contoh satuan: Juta Tahun Lalu (Jtl) / M.a.'),
                             Forms\Components\Textarea::make('deskripsi_koleksi')
                                 ->columnSpanFull(),
@@ -210,7 +210,7 @@ class DataKoleksiResource extends Resource
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('lokasi')
-                                ->maxLength(35)
+                                ->maxLength(255)
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Non Storage'),
                         ])->columns(4),
@@ -489,12 +489,12 @@ class DataKoleksiResource extends Resource
                             Forms\Components\TextInput::make('kolektor')
                                 ->label('Kolektor')
                                 // ->required()
-                                ->maxLength(50)
+                                ->maxLength(100)
                                 ->columnSpanFull(),
 
                             Forms\Components\TextInput::make('kepemilikan_awal')
                                 ->label('Kepemilikan Awal')
-                                ->maxLength(50)
+                                ->maxLength(255)
                                 ->columnSpan(1),
 
                             Forms\Components\Textarea::make('publikasi')
@@ -648,7 +648,7 @@ class DataKoleksiResource extends Resource
                 Tables\Columns\TextColumn::make('latitude'),
                 Tables\Columns\TextColumn::make('longitude'),
                 Tables\Columns\TextColumn::make('elevasi'),
-                Tables\Columns\TextColumn::make('peta'),
+                // Tables\Columns\TextColumn::make('peta'),
                 Tables\Columns\TextColumn::make('skala'),
                 Tables\Columns\TextColumn::make('lembar_peta_geologi'),
                 Tables\Columns\TextColumn::make('cara_perolehan'),
@@ -685,6 +685,7 @@ class DataKoleksiResource extends Resource
             ])
             ->headerActions([
                 ImportAction::make()->importer(DataKoleksiImporter::class)
+                    ->chunkSize(1000)
                     ->label('Import CSV')
                     ->icon('heroicon-m-arrow-down-tray')
                     ->button()
