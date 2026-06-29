@@ -27,13 +27,17 @@ class PasswordExpirationPage extends Component
             ],
         ]);
 
-        auth()->user()->update([
+        $user = auth()->user();
+        $user->update([
             'password' => Hash::make($validated['password']),
             'password_changed_at' => now(),
             'force_password_change' => false,
         ]);
 
-        return $this->redirect('/dashboard');
+        if ($user->getPermissionCount() > 0) {
+            return $this->redirect('/admin');
+        }
+        return $this->redirect('/');
     }
 
     public function render()

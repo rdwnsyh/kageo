@@ -16,7 +16,7 @@ class CASController extends Controller
     {
         try {
             if (Auth::check()) {
-                return redirect()->intended('/dashboard');
+                return redirect()->intended('/admin');
             }
 
             $serviceUrl = config('app.url') . '/cas/callback';
@@ -57,7 +57,7 @@ class CASController extends Controller
             $user = $this->getOrCreateUser($nip, $sipegData, $casUser);
 
             Auth::login($user);
-            return redirect()->intended('/dashboard');
+            return redirect()->intended('/admin');
         } catch (\Exception $e) {
             Log::error('CAS Callback Error: ' . $e->getMessage());
             return redirect('/')->with('error', $e->getMessage());

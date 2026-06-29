@@ -17,6 +17,23 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     use HasFactory, Notifiable, HasRoles, LogsActivity;
 
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($user) {
+            if ($user->password) {
+                $user->password_changed_at = now();
+            }
+        });
+
+        static::updating(function ($user) {
+            if ($user->isDirty('password')) {
+                $user->password_changed_at = now();
+            }
+        });
+    }
+
     /**
      * The attributes that are mass assignable.
      *
@@ -31,6 +48,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'type',
         'person_id',
         'foto',
+        'password_changed_at',
+        'force_password_change',
     ];
 
     /**
@@ -53,6 +72,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'password_changed_at' => 'datetime',
+            'force_password_change' => 'boolean',
         ];
     }
 

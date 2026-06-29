@@ -26,8 +26,8 @@ class CheckPasswordExpiration
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Skip if user not logged in or accessing excluded routes
-        if (!auth()->check() || $this->shouldSkipCheck($request)) {
+        // Skip if user not logged in, is internal (SSO/CAS), or accessing excluded routes
+        if (!auth()->check() || auth()->user()->isInternal() || $this->shouldSkipCheck($request)) {
             return $next($request);
         }
 
@@ -59,7 +59,7 @@ class CheckPasswordExpiration
      */
     protected function isPasswordExpired(int $monthsSinceChange, $user): bool
     {
-        $maxMonths = config('auth.password_expires_in', 3);
+        $maxMonths = config('auth.password_expiration.months', 3);
         return $monthsSinceChange >= $maxMonths || $user->force_password_change;
     }
 }
