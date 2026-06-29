@@ -60,8 +60,8 @@ class RegisterPage extends Component
                 'type' => 'eksternal',
             ]);
 
-            // ✅ User tidak otomatis mendapat role
-            // Admin harus manual assign role dan permission ke user
+            // Assign default role 'Pengunjung'
+            $user->assignRole('Pengunjung');
 
             // Redirect ke login dengan success message
             session()->flash('success', 'Registration successful! Please wait for administrator to activate your account.');
