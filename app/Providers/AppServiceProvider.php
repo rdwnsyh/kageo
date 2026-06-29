@@ -21,6 +21,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Grant all permissions to super_admin and Administrator roles
+        Gate::before(function ($user, $ability) {
+            return $user->hasAnyRole(['super_admin', 'Administrator']) ? true : null;
+        });
+
         Gate::policy(Activity::class, ActivityPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
 

@@ -10,6 +10,10 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class StatsOverview extends BaseWidget
 {
+    public static function getLabel(): string
+    {
+        return 'Statistik Ringkasan';
+    }
 
     protected function getStats(): array
     {

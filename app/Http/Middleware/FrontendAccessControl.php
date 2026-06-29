@@ -21,11 +21,24 @@ class FrontendAccessControl
             return $next($request);
         }
 
+        // Bypass admin panel routes entirely
+        if ($request->is('admin*') || $request->is('kageo/admin*')) {
+            return $next($request);
+        }
+
+        // Bypass auth-related routes to prevent redirect loops when changing password/logging out
+        if ($request->is('login*') || $request->is('register*') || $request->is('forgot*') || $request->is('reset*') || $request->is('logout*') || $request->is('password/*')) {
+            return $next($request);
+        }
+
         $user = Auth::user();
 
-        // 1. Auditor has NO ACCESS to frontend routes.
-        if ($user && $user->hasRole('Auditor')) {
-            abort(404);
+        // 1. If authenticated, only allow Peminjam and Pengunjung to access frontend.
+        // All other roles (e.g. Administrator, Admin Koleksi, Data Entry, Auditor) get redirected to admin.
+        if ($user) {
+            if (!$user->hasAnyRole(['Peminjam', 'Pengunjung'])) {
+                return redirect('/admin');
+            }
         }
 
         // 2. Pengunjung has NO ACCESS to cart, checkout, my-loans, success, cancel.
@@ -38,13 +51,6 @@ class FrontendAccessControl
         // 3. Guests (unauthenticated) have no access to cart.
         if (!Auth::check() && $request->is('cart')) {
             return redirect()->route('login');
-        }
-
-        // 4. Admin Koleksi and Data Entry cannot checkout.
-        if ($user && ($user->hasRole('Admin Koleksi') || $user->hasRole('Data Entry'))) {
-            if ($request->is('checkout') || $request->is('success') || $request->is('cancel')) {
-                abort(404);
-            }
         }
 
         return $next($request);
