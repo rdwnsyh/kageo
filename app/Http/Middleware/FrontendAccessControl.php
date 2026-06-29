@@ -21,8 +21,8 @@ class FrontendAccessControl
             return $next($request);
         }
 
-        // Bypass admin panel routes entirely
-        if ($request->is('admin*') || $request->is('kageo/admin*')) {
+        // Bypass admin panel and filament routes entirely
+        if ($request->is('admin*') || $request->is('kageo/admin*') || $request->is('filament*') || $request->is('*/filament*')) {
             return $next($request);
         }
 
