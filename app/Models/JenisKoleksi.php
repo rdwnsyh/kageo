@@ -34,14 +34,11 @@ class JenisKoleksi extends Model
     protected static function booted()
     {
         static::deleting(function ($jenisKoleksi) {
-            // Check if it is used in DataKoleksi
-            if ($jenisKoleksi->dataKoleksi()->exists()) {
-                throw new \Exception('Data Jenis Koleksi tidak dapat dihapus karena sedang digunakan pada Data Koleksi.');
-            }
-
-            // Check if it is used in SubJenisKoleksi
-            if ($jenisKoleksi->sub_jenis_koleksis()->exists()) {
-                throw new \Exception('Data Jenis Koleksi tidak dapat dihapus karena memiliki data Sub-Jenis Koleksi.');
+            // Prevent permanent force delete if the record is in use
+            if ($jenisKoleksi->isForceDeleting()) {
+                if ($jenisKoleksi->dataKoleksi()->exists() || $jenisKoleksi->sub_jenis_koleksis()->exists()) {
+                    return false;
+                }
             }
         });
     }

@@ -74,10 +74,14 @@ class LoanResource extends Resource
                             Forms\Components\DatePicker::make('start_date')
                                 ->label('Tanggal Mulai')
                                 ->required()
+                                ->live()
+                                ->maxDate(fn (Forms\Get $get) => $get('end_date'))
                                 ->default(now()->addDays(7)),
                             Forms\Components\DatePicker::make('end_date')
                                 ->label('Tanggal Selesai')
                                 ->required()
+                                ->live()
+                                ->minDate(fn (Forms\Get $get) => $get('start_date'))
                                 ->default(now()->addDays(14)),
                             Forms\Components\Textarea::make('deskripsi')
                                 ->columnSpanFull(),
