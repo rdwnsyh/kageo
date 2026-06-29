@@ -12,14 +12,21 @@ class ForgotPasswordPage extends Component
     public function save()
     {
         $this->validate([
-            'email' => 'required|email|exists:users,email|max:255'
+            'email' => 'required|email|max:255'
         ]);
 
-        $status = Password::sendResetLink(['email' => $this->email]);
+        try {
+            $status = Password::sendResetLink(['email' => $this->email]);
 
-        if ($status === Password::RESET_LINK_SENT) {
-            session()->flash('success', 'Link reset password dikirim ke alamat email anda!');
-            $this->email = '';
+            if ($status === Password::RESET_LINK_SENT || $status === Password::INVALID_USER) {
+                session()->flash('success', 'Jika akun terdaftar, email reset password akan dikirimkan ke alamat email Anda.');
+                $this->email = '';
+            } else {
+                $this->addError('email', __($status));
+            }
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Password reset email error: ' . $e->getMessage());
+            $this->addError('email', 'Gagal mengirim email reset password. Silakan hubungi administrator.');
         }
     }
 
