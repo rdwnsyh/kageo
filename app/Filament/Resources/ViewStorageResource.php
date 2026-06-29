@@ -28,6 +28,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Collection;
 use Filament\Tables\Filters\Filter;
+use App\Services\WilayahApiService;
 
 
 class ViewStorageResource extends Resource
@@ -212,228 +213,98 @@ class ViewStorageResource extends Resource
                                 ->afterStateUpdated(fn(Set $set) => $set('propinsi', null))
                                 ->afterStateUpdated(fn(Set $set) => $set('kota', null)),
                             Forms\Components\Select::make('propinsi')
-                                ->options(fn(Get $get): array => match ($get('pulau')) {
-                                    'BALI dan NUSA TENGGARA' => [
-                                        'Bali' => 'Bali',
-                                        'Nusa Tenggara Barat' => 'Nusa Tenggara Barat',
-                                        'Nusa Tenggara Timur' => 'Nusa Tenggara Timur',
-                                    ],
-                                    'JAWA' => [
-                                        'Banten' => 'Banten',
-                                        'Daerah Istimewa Yogyakarta' => 'Daerah Istimewa Yogyakartat',
-                                        'Jakarta' => 'Jakarta',
-                                        'Jawa Barat' => 'Jawa Barat',
-                                        'Jawa Tengah' => 'Jawa Tengah',
-                                        'Jawa Timur' => 'Jawa Timur',
-                                    ],
-                                    'KALIMANTAN' => [
-                                        'Kalimantan Barat' => 'Kalimantan Barat',
-                                        'Kalimantan Selatan' => 'Kalimantan Selatan',
-                                        'Kalimantan Tengah' => 'Kalimantan Tengah',
-                                        'Kalimantan Timur' => 'Kalimantan Timur',
-                                        'Kalimantan Utara' => 'Kalimantan Utara',
-                                    ],
-                                    'MALUKU dan PAPUA' => [
-                                        'Maluku Utara' => 'Maluku Utara',
-                                        'Maluku' => 'Maluku',
-                                        'Papua Barat Daya' => 'Papua Barat Daya',
-                                        'Papua' => 'Papua',
-                                    ],
-                                    'SULAWESI' => [
-                                        'Gorontalo' => 'Gorontalo',
-                                        'Sulawesi Selatan' => 'Sulawesi Selatan',
-                                        'Sulawesi Tengah' => 'Sulawesi Tengah',
-                                        'Sulawesi Tenggara' => 'Sulawesi Tenggara',
-                                        'Sulawesi Utara' => 'Sulawesi Utara',
-                                    ],
-                                    'SUMATERA' => [
-                                        'Aceh' => 'Aceh',
-                                        'Bangka Belitung' => 'Bangka Belitung',
-                                        'Bengkulu' => 'Bengkulu',
-                                        'Jambi' => 'Jambi',
-                                        'Kepulauan Riau' => 'Kepulauan Riau',
-                                        'Lampung' => 'Lampung',
-                                        'Riau' => 'Riau',
-                                        'Sumatera Barat' => 'Sumatera Barat',
-                                        'Sumatera Selatan' => 'Sumatera Selatan',
-                                        'Sumatera Utara' => 'Sumatera Utara',
-                                    ],
-                                    default => [],
+                                ->label('Provinsi')
+                                ->options(function (Get $get) {
+                                    if ($get('ditemukan') !== 'Dalam Negeri') {
+                                        return [];
+                                    }
+
+                                    $pulau = $get('pulau');
+                                    if (!$pulau) {
+                                        return [];
+                                    }
+
+                                    $provinsiPrefixes = match ($pulau) {
+                                        'SUMATERA' => ['11', '12', '13', '14', '15', '16', '17', '18', '19', '21'],
+                                        'JAWA' => ['31', '32', '33', '34', '35', '36'],
+                                        'BALI dan NUSA TENGGARA' => ['51', '52', '53'],
+                                        'KALIMANTAN' => ['61', '62', '63', '64', '65'],
+                                        'SULAWESI' => ['71', '72', '73', '74', '75', '76'],
+                                        'MALUKU dan PAPUA' => ['81', '82', '91', '92', '93', '94', '95', '96'],
+                                        default => [],
+                                    };
+
+                                    $wilayahService = app(WilayahApiService::class);
+                                    $allProvinsi = $wilayahService->getProvinsi();
+
+                                    return collect($allProvinsi)
+                                        ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
+                                            return in_array($kode, $provinsiPrefixes);
+                                        })
+                                        ->mapWithKeys(fn($name) => [$name => $name])
+                                        ->toArray();
                                 })
-                                ->preload()
+                                ->searchable()
                                 ->live()
-                                ->afterStateUpdated(fn(Set $set) => $set('kota', null)),
-                            Forms\Components\Select::make('kota')
-                                ->options(fn(Get $get): array => match ($get('propinsi')) {
-                                    'Aceh' => [
-                                        'Banda Aceh' => 'Banda Aceh',
-                                        'Langsa' => 'Langsa',
-                                        'Lhokseumawe' => 'Lhokseumawe',
-                                        'Sabang' => 'Sabang',
-                                        'Subulussalam' => 'Subulussalam',
-                                    ],
-                                    'Bali' => [
-                                        'Denpasar' => 'Denpasar',
-                                    ],
-                                    'Bangka Belitung' => [
-                                        'Pangkal Pinang' => 'Pangkal Pinang',
-                                    ],
-                                    'Banten' => [
-                                        'Cilegon' => 'Cilegon',
-                                        'Serang' => 'Serang',
-                                        'Tangerang Selatan' => 'Tangerang Selatan',
-                                        'Tangerang' => 'Tangerang',
-                                    ],
-                                    'Bengkulu' => [
-                                        'Bengkulu' => 'Bengkulu',
-                                    ],
-                                    'Daerah Istimewa Yogyakarta' => [
-                                        'Yogyakarta' => 'Yogyakarta',
-                                    ],
-                                    'Gorontola' => [
-                                        'Gorontola' => 'Gorontola',
-                                    ],
-                                    'Jakarta' => [
-                                        'Kota Administrasi Jakarta Barat' => 'Kota Administrasi Jakarta Barat',
-                                        'Kota Administrasi Jakarta Pusat' => 'Kota Administrasi Jakarta Pusat',
-                                        'Kota Administrasi Jakarta Timur' => 'Kota Administrasi Jakarta Timur',
-                                        'Kota Administrasi Jakarta Selatan' => 'Kota Administrasi Jakarta Selatan',
-                                        'Kota Administrasi Jakarta Utara' => 'Kota Administrasi Jakarta Utara',
-                                    ],
-                                    'Jambi' => [
-                                        'Sungai Penuh' => 'Sungai Penuh',
-                                        'Jambi' => 'Jambi',
-                                    ],
-                                    'Jawa Barat' => [
-                                        'Bandung' => 'Bandung',
-                                        'Bekasi' => 'Bekasi',
-                                        'Bogor' => 'Bogor',
-                                        'Cimahi' => 'Cimahi',
-                                        'Cirebon' => 'Cirebon',
-                                        'Depok' => 'Depok',
-                                        'Sukabumi' => 'Sukabumi',
-                                        'Tasikmalaya' => 'Tasikmalaya',
-                                        'Banjar' => 'Banjar',
-                                    ],
-                                    'Jawa Tengah' => [
-                                        'Magelang' => 'Magelang',
-                                        'Pekalongan' => 'Pekalongan',
-                                        'Salatiga' => 'Salatiga',
-                                        'Semarang' => 'Semarang',
-                                        'Surakarta' => 'Surakarta',
-                                        'Tegal' => 'Tegal',
-                                    ],
-                                    'Jawa Timur' => [
-                                        'Batu' => 'Batu',
-                                        'Blitar' => 'Blitar',
-                                        'Kediri' => 'Kediri',
-                                        'Madiun' => 'Madiun',
-                                        'Malang' => 'Malang',
-                                        'Mojokerto' => 'Mojokerto',
-                                        'Pasuruan' => 'Pasuruan',
-                                        'Probolinggo' => 'Probolinggo',
-                                        'Surabaya' => 'Surabaya',
-                                    ],
-                                    'Kalimantan Barat' => [
-                                        'Pontianak' => 'Pontianak',
-                                        'Singkawang' => 'Singkawang',
-                                    ],
-                                    'Kalimantan Selatan' => [
-                                        'Banjarbaru' => 'Banjarbaru',
-                                        'Banjarmasin' => 'Banjarmasin',
-                                    ],
-                                    'Kalimantan Tengah' => [
-                                        'Palangka Raya' => 'Palangka Raya',
-                                    ],
-                                    'Kalimantan Timur' => [
-                                        'Balikpapan' => 'Balikpapan',
-                                        'Bontang' => 'Bontang',
-                                        'Samarinda' => 'Samarinda',
-                                        'Nusantara' => 'Nusantara',
-                                    ],
-                                    'Kalimantan Utara' => [
-                                        'Tarakan' => 'Tarakan',
-                                    ],
-                                    'Kepulauan Riau' => [
-                                        'Batam' => 'Batam',
-                                        'Tanjungpinang' => 'Tanjungpinang',
-                                    ],
-                                    'Lampung' => [
-                                        'Bandar Lampung' => 'Bandar Lampung',
-                                        'Metro' => 'Metro',
-                                    ],
-                                    'Maluku Utara' => [
-                                        'Ternate' => 'Ternate',
-                                        'Tidore Kepulauan' => 'Tidore Kepulauan',
-                                    ],
-                                    'Maluku' => [
-                                        'Ambon' => 'Ambon',
-                                        'Tual' => 'Tual',
-                                    ],
-                                    'Nusa Tenggara Barat' => [
-                                        'Bima' => 'Bima',
-                                        'Mataram' => 'Mataram',
-                                    ],
-                                    'Nusa Tenggara Timur' => [
-                                        'Kupang' => 'Kupang',
-                                    ],
-                                    'Papua Barat Daya' => [
-                                        'Sorong' => 'Sorong',
-                                    ],
-                                    'Papua' => [
-                                        'Jayapura' => 'Jayapura',
-                                    ],
-                                    'Riau' => [
-                                        'Dumai' => 'Dumai',
-                                        'Pekanbaru' => 'Pekanbaru',
-                                    ],
-                                    'Sulawesi Selatan' => [
-                                        'Makassar' => 'Makassar',
-                                        'Palopo' => 'Palopo',
-                                        'Parepare' => 'Parepare',
-                                    ],
-                                    'Sulawesi Tengah' => [
-                                        'Palu' => 'Palu',
-                                    ],
-                                    'Sulawesi Tenggara' => [
-                                        'Baubau' => 'Baubau',
-                                        'Kendari' => 'Kendari',
-                                    ],
-                                    'Sulawesi Utara' => [
-                                        'Bitung' => 'Bitung',
-                                        'Kotamobagu' => 'Kotamobagu',
-                                        'Manado' => 'Manado',
-                                        'Tomohon' => 'Tomohon',
-                                    ],
-                                    'Sumatera Barat' => [
-                                        'Bukittinggi' => 'Bukittinggi',
-                                        'Padang' => 'Padang',
-                                        'Padang Panjang' => 'Padang Panjang',
-                                        'Pariaman' => 'Pariaman',
-                                        'Payakumbuh' => 'Payakumbuh',
-                                        'Sawahlunto' => 'Sawahlunto',
-                                        'Solok' => 'Solok',
-                                    ],
-                                    'Sumatera Selatan' => [
-                                        'Lubuklinggau' => 'Lubuklinggau',
-                                        'Pagar Alam' => 'Pagar Alam',
-                                        'Palembang' => 'Palembang',
-                                        'Prabumulih' => 'Prabumulih',
-                                    ],
-                                    'Sumatera Utara' => [
-                                        'Binjai' => 'Binjai',
-                                        'Gunungsitoli' => 'Gunungsitoli',
-                                        'Medan' => 'Medan',
-                                        'Padangsidimpuan' => 'Padangsidimpuan',
-                                        'Pematangsiantar' => 'Pematangsiantar',
-                                        'Sibolga' => 'Sibolga',
-                                        'Tanjungbalai' => 'Tanjungbalai',
-                                        'Tebing Tinggi' => 'Tebing Tinggi',
-                                    ],
-                                    default => [],
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
+                                ->afterStateHydrated(function ($state, Set $set) {
+                                    if ($state && is_numeric($state)) {
+                                        $allProvinsi = app(WilayahApiService::class)->getProvinsi();
+                                        if (isset($allProvinsi[$state])) {
+                                            $set('propinsi', $allProvinsi[$state]);
+                                        }
+                                    }
                                 })
-                                ->preload()
-                                ->live(),
+                                ->afterStateUpdated(function (Set $set) {
+                                    $set('kota', null);
+                                }),
+                            Forms\Components\Select::make('kota')
+                                ->label('Kota/Kabupaten')
+                                ->options(function (Get $get) {
+                                    if ($get('ditemukan') !== 'Dalam Negeri') {
+                                        return [];
+                                    }
+                                    $provinsiName = $get('propinsi');
+                                    if (!$provinsiName) {
+                                        return [];
+                                    }
+
+                                    $wilayahService = app(WilayahApiService::class);
+                                    $allProvinsi = $wilayahService->getProvinsi();
+
+                                    $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
+                                    if (!$provinsiId) {
+                                        $provinsiId = $provinsiName;
+                                    }
+
+                                    $cities = $wilayahService->getKotaByProvinsi($provinsiId);
+                                    return collect($cities)
+                                        ->mapWithKeys(fn($name) => [$name => $name])
+                                        ->toArray();
+                                })
+                                ->searchable()
+                                ->live()
+                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
+                                ->afterStateHydrated(function ($state, Get $get, Set $set) {
+                                    if ($state && (preg_match('/^\d+\.\d+$/', $state) || is_numeric($state))) {
+                                        $provinsiName = $get('propinsi');
+                                        
+                                        $provinsiId = null;
+                                        $allProvinsi = app(WilayahApiService::class)->getProvinsi();
+                                        if ($provinsiName && !is_numeric($provinsiName)) {
+                                            $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
+                                        } else {
+                                            $provinsiId = $provinsiName;
+                                        }
+
+                                        if ($provinsiId) {
+                                            $cities = app(WilayahApiService::class)->getKotaByProvinsi($provinsiId);
+                                            if (isset($cities[$state])) {
+                                                $set('kota', $cities[$state]);
+                                            }
+                                        }
+                                    }
+                                }),
                             Forms\Components\TextInput::make('alamat')
                                 ->maxLength(255)
                                 ->columnSpanFull(),

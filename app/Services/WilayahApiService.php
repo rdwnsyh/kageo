@@ -28,7 +28,7 @@ class WilayahApiService
    * @param int $maxRetries Maximum number of retry attempts
    * @return array|null Returns response data or null on failure
    */
-  protected function makeRequest(string $endpoint, array $params = [], int $maxRetries = 3): ?array
+  protected function makeRequest(string $endpoint, array $params = [], int $maxRetries = 2): ?array
   {
     $retries = 0;
 
@@ -39,11 +39,19 @@ class WilayahApiService
           'client-secret' => $this->clientSecret,
         ])
           ->withOptions(['verify' => $this->verifySSL])
-          ->timeout(30)
+          ->timeout(5)
           ->get($this->baseUrl . $endpoint, $params);
 
         if ($response->successful()) {
           return $response->json();
+        }
+
+        if ($response->status() === 403) {
+          Log::warning('API request forbidden (403), aborting retries', [
+            'endpoint' => $endpoint,
+            'params' => $params
+          ]);
+          return null;
         }
 
         Log::warning('API request failed', [
@@ -81,7 +89,7 @@ class WilayahApiService
     $cacheKey = 'wilayah_provinsi';
     $cached = Cache::get($cacheKey);
 
-    if (is_array($cached) && count($cached) > 0) {
+    if (is_array($cached)) {
       return $cached;
     }
 
@@ -122,6 +130,20 @@ class WilayahApiService
 
       if (!empty($allProvinces)) {
         Cache::put($cacheKey, $allProvinces, now()->addDays(30));
+      } else {
+        Cache::put($cacheKey, [], now()->addMinutes(10));
+
+        if (class_exists(\Filament\Notifications\Notification::class)) {
+          try {
+            \Filament\Notifications\Notification::make()
+              ->title('Koneksi API Wilayah Gagal')
+              ->body('Gagal mengambil data provinsi dari server ESDM.')
+              ->warning()
+              ->send();
+          } catch (\Exception $e) {
+            // Ignore
+          }
+        }
       }
 
       Log::info('Provinces fetched', ['count' => count($allProvinces)]);
@@ -150,7 +172,7 @@ class WilayahApiService
     $cacheKey = "wilayah_kota_{$provinsiId}";
     $cached = Cache::get($cacheKey);
 
-    if (is_array($cached) && count($cached) > 0) {
+    if (is_array($cached)) {
       return $cached;
     }
 
@@ -165,7 +187,7 @@ class WilayahApiService
       $maxConsecutiveErrors = 5; // Allow 5 consecutive errors before giving up
 
       do {
-        $data = $this->makeRequest('/data-wilayah/kab-kota', ['page' => $page], 5); // Increase retry to 5
+        $data = $this->makeRequest('/data-wilayah/kab-kota', ['page' => $page], 2);
 
         // If request failed after all retries
         if (!$data || !isset($data['data'])) {
@@ -232,6 +254,20 @@ class WilayahApiService
 
       if (!empty($cities)) {
         Cache::put($cacheKey, $cities, now()->addDays(30));
+      } else {
+        Cache::put($cacheKey, [], now()->addMinutes(10));
+
+        if (class_exists(\Filament\Notifications\Notification::class)) {
+          try {
+            \Filament\Notifications\Notification::make()
+              ->title('Koneksi API Wilayah Gagal')
+              ->body('Gagal mengambil data kota/kabupaten dari server ESDM.')
+              ->warning()
+              ->send();
+          } catch (\Exception $e) {
+            // Ignore
+          }
+        }
       }
 
       Log::info('Cities fetched for province', [

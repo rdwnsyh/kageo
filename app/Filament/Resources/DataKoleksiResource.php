@@ -289,11 +289,20 @@ class DataKoleksiResource extends Resource
                                         ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
                                             return in_array($kode, $provinsiPrefixes);
                                         })
+                                        ->mapWithKeys(fn($name) => [$name => $name])
                                         ->toArray();
                                 })
                                 ->searchable()
                                 ->live()
                                 ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
+                                ->afterStateHydrated(function ($state, Set $set) {
+                                    if ($state && is_numeric($state)) {
+                                        $allProvinsi = app(WilayahApiService::class)->getProvinsi();
+                                        if (isset($allProvinsi[$state])) {
+                                            $set('propinsi', $allProvinsi[$state]);
+                                        }
+                                    }
+                                })
                                 ->afterStateUpdated(function (Set $set) {
                                     $set('kota', null);
                                 }),
@@ -304,19 +313,48 @@ class DataKoleksiResource extends Resource
                                     if ($get('ditemukan') !== 'Dalam Negeri') {
                                         return [];
                                     }
-                                    $provinsiId = $get('propinsi');
-                                    if (!$provinsiId) {
+                                    $provinsiName = $get('propinsi');
+                                    if (!$provinsiName) {
                                         return [];
                                     }
 
                                     $wilayahService = app(WilayahApiService::class);
-                                    return $wilayahService->getKotaByProvinsi($provinsiId);
+                                    $allProvinsi = $wilayahService->getProvinsi();
+
+                                    // Try mapping name to ID
+                                    $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
+                                    if (!$provinsiId) {
+                                        // Fallback to legacy ID
+                                        $provinsiId = $provinsiName;
+                                    }
+
+                                    $cities = $wilayahService->getKotaByProvinsi($provinsiId);
+                                    return collect($cities)
+                                        ->mapWithKeys(fn($name) => [$name => $name])
+                                        ->toArray();
                                 })
                                 ->searchable()
                                 ->live()
                                 ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
-                                ->afterStateUpdated(function (Set $set) {
-                                    // Reset dependent fields
+                                ->afterStateHydrated(function ($state, Get $get, Set $set) {
+                                    if ($state && (preg_match('/^\d+\.\d+$/', $state) || is_numeric($state))) {
+                                        $provinsiName = $get('propinsi');
+                                        
+                                        $provinsiId = null;
+                                        $allProvinsi = app(WilayahApiService::class)->getProvinsi();
+                                        if ($provinsiName && !is_numeric($provinsiName)) {
+                                            $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
+                                        } else {
+                                            $provinsiId = $provinsiName;
+                                        }
+
+                                        if ($provinsiId) {
+                                            $cities = app(WilayahApiService::class)->getKotaByProvinsi($provinsiId);
+                                            if (isset($cities[$state])) {
+                                                $set('kota', $cities[$state]);
+                                            }
+                                        }
+                                    }
                                 }),
                             
                             // ✅ Luar Negeri Fields

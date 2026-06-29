@@ -13,7 +13,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable implements FilamentUser, MustVerifyEmail
+use Filament\Models\Contracts\HasAvatar;
+
+class User extends Authenticatable implements FilamentUser, MustVerifyEmail, HasAvatar
 {
     use HasFactory, Notifiable, HasRoles, LogsActivity;
 
@@ -202,5 +204,13 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
         // Jika foto adalah path relatif
         return asset('storage/' . $this->foto);
+    }
+
+    /**
+     * Get Filament avatar URL
+     */
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return $this->foto_url;
     }
 }
