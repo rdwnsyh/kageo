@@ -64,9 +64,9 @@
                         <div class="hs-dropdown [--strategy:static] md:[--strategy:fixed] [--adaptive:none] md:[--trigger:hover] md:py-4">
                             <button type="button" class="flex items-center gap-x-2 w-full text-gray-500 hover:text-gray-400 font-medium dark:text-gray-400 dark:hover:text-gray-500">
                                 @if(auth()->user()->foto_url)
-                                    <img class="w-7 h-7 rounded-full object-cover border border-gray-200" src="{{ auth()->user()->foto_url }}" alt="Profile Photo">
+                                    <img class="w-8 h-8 rounded-full object-cover border-2 border-white shadow-sm" src="{{ auth()->user()->foto_url }}" alt="Profile Photo">
                                 @else
-                                    <div class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
+                                    <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs border-2 border-white shadow-sm">
                                         {{ substr(auth()->user()->name, 0, 1) }}
                                     </div>
                                 @endif

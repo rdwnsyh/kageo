@@ -11,8 +11,6 @@ use Filament\Forms\Form;
 
 class Dashboard extends BaseDashboard
 {
-    use BaseDashboard\Concerns\HasFiltersForm;
-
     public function mount(): void
     {
         $user = auth()->user();
@@ -32,29 +30,5 @@ class Dashboard extends BaseDashboard
                 return;
             }
         }
-    }
-
-    public function filtersForm(Form $form): Form
-    {
-        return $form
-            ->schema([
-                Section::make()
-                /*->schema([
-                        DatePicker::make('startDate')
-                            ->maxDate(fn (Get $get) => $get('endDate') ?: now()),
-                        DatePicker::make('endDate')
-                            ->minDate(fn (Get $get) => $get('startDate') ?: now())
-                            ->maxDate(now()),
-                    ])
-                    ->columns(2),*/
-            ]);
-    }
-
-    public function getFilters(): array
-    {
-        return [
-            'startDate' => $this->getFilter('startDate'),
-            'endDate' => $this->getFilter('endDate'),
-        ];
     }
 }
