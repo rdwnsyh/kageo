@@ -30,7 +30,8 @@ class CartManagement
         } else {
             $koleksi = DataKoleksi::where('id', $koleksi_id)->first(['id', 'nama_koleksi', 'gambar']);
             //dd($koleksi);
-            $image = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? $koleksi->gambar[0] : 'storage/default.jpg'; // Gambar default jika tidak ada
+            $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
+            $image = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg'; // Gambar default jika tidak ada
             if ($koleksi) {
                 $cart_items[] = [
                     'koleksi_id' => $koleksi_id,
@@ -68,7 +69,8 @@ class CartManagement
         } else {
             $koleksi = DataKoleksi::where('id', $koleksi_id)->first(['id', 'nama_koleksi', 'gambar']);
             //dd($koleksi);
-            $image = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? $koleksi->gambar[0] : 'storage/default.jpg'; // Gambar default jika tidak ada
+            $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
+            $image = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg'; // Gambar default jika tidak ada
             if ($koleksi) {
                 $cart_items[] = [
                     'koleksi_id' => $koleksi_id,

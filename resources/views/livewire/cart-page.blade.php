@@ -18,11 +18,10 @@
                             <tr wire:key="{{ $item['koleksi_id'] }}" class="border-b">
                                 <td class="py-4">
                                     <div class="flex flex-col items-center">
-                                        @if (!empty($item['gambar']))
-                                        <img class="h-16 w-16 mb-2" src="{{ url('storage', $item['gambar']) }}" alt="{{ $item['nama_koleksi'] }}">
-                                        @else
-                                        <img class="h-16 w-16 mb-2" src="{{ url('storage/default.jpg') }}" alt="Default Image">
-                                        @endif
+                                        @php
+                                            $gambarItem = !empty($item['gambar']) ? str_replace('storage/', '', $item['gambar']) : 'default.jpg';
+                                        @endphp
+                                        <img class="h-16 w-16 mb-2 object-cover rounded" src="{{ url('storage', $gambarItem) }}" alt="{{ $item['nama_koleksi'] }}">
                                         <span class="font-semibold text-center">{{ $item['nama_koleksi'] }}</span>
                                     </div>
                                 </td>

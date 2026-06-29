@@ -41,11 +41,11 @@
                             <div class="border border-gray-300 dark:border-gray-700">
                                 <div class="relative bg-gray-200">
                                     <a wire:navigate href="{{ route('koleksi.show', array_merge(['id' => $koleksi->id], request()->query())) }}" class="">
-                                        @if(!empty($koleksi->gambar) && is_array($koleksi->gambar))
-                                        <img src="{{ url('storage', $koleksi->gambar[0]) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full h-56 mx-auto">
-                                        @else
-                                        <img src="{{ url('storage', 'default.jpg') }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full h-56 mx-auto">
-                                        @endif
+                                        @php
+                                            $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
+                                            $firstGambar = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg';
+                                        @endphp
+                                        <img src="{{ url('storage', $firstGambar) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full h-56 mx-auto">
                                     </a>
                                 </div>
                                 <div class="p-3 ">

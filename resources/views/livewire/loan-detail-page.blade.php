@@ -151,17 +151,16 @@
                         @endphp
                         <tr wire:key="{{ $item->id }}">
                             <td class="py-4">
-                                <div class="flex items-center gap-4">
-                                @if (!empty($item->gambar))
-                                    <img class="h-16 w-16 mb-2" src="{{ url('storage', $item->gambar) }}" alt="{{ $item->koleksi->nama_koleksi }}">
-                                    @else
-                                    <img class="h-16 w-16 mb-2" src="{{ url('storage/default.jpg') }}" alt="Default Image">
-                                    @endif
-                                    <div class="flex flex-col">
-                                        <span class="font-semibold">{{ $item->nama_koleksi }}</span>
-                                        <!-- <span class="text-sm text-gray-500">{{ $item->koleksi->no_inventaris }}</span> -->
-                                    </div>
-                                </div>
+                                 <div class="flex items-center gap-4">
+                                     @php
+                                         $gambarItem = !empty($item->gambar) ? str_replace('storage/', '', $item->gambar) : 'default.jpg';
+                                     @endphp
+                                     <img class="h-16 w-16 mb-2 object-cover rounded" src="{{ url('storage', $gambarItem) }}" alt="{{ $item->nama_koleksi }}">
+                                     <div class="flex flex-col">
+                                         <span class="font-semibold">{{ $item->nama_koleksi }}</span>
+                                         <!-- <span class="text-sm text-gray-500">{{ $item->koleksi->no_inventaris }}</span> -->
+                                     </div>
+                                 </div>
                             </td>
                             <td class="py-4">
                                 <span class="text-center w-8">{{ $item->jumlah }}</span>

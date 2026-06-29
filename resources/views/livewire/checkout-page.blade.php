@@ -117,15 +117,18 @@
                     <ul class="divide-y divide-gray-200 dark:divide-gray-700" role="list">
                         @foreach ($cart_items as $ci)
                         <li class="py-3 sm:py-4" wire:key="{{ $ci['koleksi_id'] }}">
-                            <div class="flex items-center">
-                                <div class="flex-shrink-0">
-                                    <img alt="{{ $ci['nama_koleksi'] }}" class="w-12 h-12 rounded-full object-cover" src="{{ url('storage', $ci['gambar']) }}">
-                                </div>
-                                <div class="flex-1 min-w-0 ms-4">
-                                    <p class="text-sm font-medium text-gray-900 truncate dark:text-white">{{ $ci['nama_koleksi'] }}</p>
-                                    <p class="text-sm text-gray-500 truncate dark:text-gray-400">Quantity: {{ $ci['jumlah'] }}</p>
-                                </div>
-                            </div>
+                             <div class="flex items-center">
+                                 <div class="flex-shrink-0">
+                                     @php
+                                         $gambarCi = !empty($ci['gambar']) ? str_replace('storage/', '', $ci['gambar']) : 'default.jpg';
+                                     @endphp
+                                     <img alt="{{ $ci['nama_koleksi'] }}" class="w-12 h-12 rounded-full object-cover" src="{{ url('storage', $gambarCi) }}">
+                                 </div>
+                                 <div class="flex-1 min-w-0 ms-4">
+                                     <p class="text-sm font-medium text-gray-900 truncate dark:text-white">{{ $ci['nama_koleksi'] }}</p>
+                                     <p class="text-sm text-gray-500 truncate dark:text-gray-400">Quantity: {{ $ci['jumlah'] }}</p>
+                                 </div>
+                             </div>
                         </li>
                         @endforeach
                     </ul>

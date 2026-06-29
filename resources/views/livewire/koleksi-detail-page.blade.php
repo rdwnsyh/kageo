@@ -46,20 +46,26 @@
 
             <div class="flex flex-wrap -mx-4">
                 <!-- Gambar Koleksi -->
-                <div class="w-full mb-8 md:w-1/2 md:mb-0" x-data="{ mainImage: '{{ url('storage', $koleksi->gambar[0] ?? 'default.jpg') }}' }">
+                @php
+                    $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
+                    $firstGambar = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg';
+                @endphp
+                <div class="w-full mb-8 md:w-1/2 md:mb-0" x-data="{ mainImage: '{{ url('storage', $firstGambar) }}' }">
                     <div class="sticky top-[80px] z-10 overflow-hidden"> <!-- Atur top sesuai dengan tinggi navbar -->
                         <div class="relative mb-6 lg:mb-10 lg:h-2/4">
                             <img x-bind:src="mainImage" alt="" class="object-cover w-full lg:h-full">
                         </div>
                         <div class="flex-wrap hidden md:flex">
-                            @if (!empty($koleksi->gambar) && is_array($koleksi->gambar))
-                            @foreach ($koleksi->gambar as $gambar)
+                            @if (!empty($gambarKoleksi))
+                            @foreach ($gambarKoleksi as $gambar)
                             <div class="w-1/2 p-2 sm:w-1/4" x-on:click="mainImage='{{ url('storage', $gambar) }}'">
                                 <img src="{{ url('storage', $gambar) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full lg:h-20 cursor-pointer hover:border hover:border-blue-500">
                             </div>
                             @endforeach
                             @else
-                            <img src="{{ url('storage', 'default.jpg') }}" alt="Gambar Default">
+                            <div class="w-1/2 p-2 sm:w-1/4">
+                                <img src="{{ url('storage', 'default.jpg') }}" alt="Gambar Default" class="object-cover w-full lg:h-20">
+                            </div>
                             @endif
                         </div>
 
