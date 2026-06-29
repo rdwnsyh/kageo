@@ -42,12 +42,7 @@ class LoanResource extends Resource
                         ->schema([
                             Forms\Components\TextInput::make('number')
                                 ->label('Nomor Peminjaman')
-                                ->default(function () {
-                                    $userId = Auth::id();
-                                    $lastNomor = Loan::where('user_id', $userId)->count();
-                                    $nextNomor = $lastNomor + 1;
-                                    return 'LO-' . $userId . '-' . str_pad($nextNomor, 6, '0', STR_PAD_LEFT);
-                                })
+                                ->default(null)
                                 ->disabled()
                                 ->dehydrated()
                                 ->unique(ignoreRecord: true)
@@ -57,7 +52,8 @@ class LoanResource extends Resource
                                 ->relationship('user', 'name')
                                 ->searchable()
                                 ->required()
-                                ->default(fn () => Auth::id())
+                                ->placeholder('min 3 karakter untuk melakukan pencarian')
+                                ->searchPrompt('min 3 karakter untuk melakukan pencarian')
                                 ->live()
                                 ->afterStateUpdated(function ($state, callable $set) {
                                     if ($state) {

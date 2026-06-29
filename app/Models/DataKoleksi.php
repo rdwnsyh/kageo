@@ -99,4 +99,57 @@ class DataKoleksi extends Model implements HasMedia
         'gambar' => 'array',
         'lembar_peta_geologi' => 'array'
     ];
+
+    public static function parseTahunPerolehan(?string $value): array
+    {
+        if (empty($value)) {
+            return ['tgl' => null, 'bulan' => null, 'tahun' => null];
+        }
+
+        $decoded = json_decode($value, true);
+        if (is_array($decoded)) {
+            return [
+                'tgl' => $decoded['tgl'] ?? null,
+                'bulan' => $decoded['bulan'] ?? null,
+                'tahun' => $decoded['tahun'] ?? null,
+            ];
+        }
+
+        // Try standard formats like DD-MM-YYYY or YYYY-MM-DD
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $matches)) {
+            return ['tgl' => (int)$matches[3], 'bulan' => (int)$matches[2], 'tahun' => (int)$matches[1]];
+        }
+        if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $value, $matches)) {
+            return ['tgl' => (int)$matches[1], 'bulan' => (int)$matches[2], 'tahun' => (int)$matches[3]];
+        }
+        if (preg_match('/^(\d{2})-(\d{4})$/', $value, $matches)) {
+            return ['tgl' => null, 'bulan' => (int)$matches[1], 'tahun' => (int)$matches[2]];
+        }
+        if (preg_match('/^(\d{4})-(\d{2})$/', $value, $matches)) {
+            return ['tgl' => null, 'bulan' => (int)$matches[2], 'tahun' => (int)$matches[1]];
+        }
+        if (is_numeric($value)) {
+            return ['tgl' => null, 'bulan' => null, 'tahun' => (int)$value];
+        }
+
+        return ['tgl' => null, 'bulan' => null, 'tahun' => $value];
+    }
+
+    public static function formatTahunPerolehan(?string $value): string
+    {
+        $parsed = self::parseTahunPerolehan($value);
+        
+        $parts = [];
+        if (!empty($parsed['tgl'])) {
+            $parts[] = str_pad($parsed['tgl'], 2, '0', STR_PAD_LEFT);
+        }
+        if (!empty($parsed['bulan'])) {
+            $parts[] = str_pad($parsed['bulan'], 2, '0', STR_PAD_LEFT);
+        }
+        if (!empty($parsed['tahun'])) {
+            $parts[] = $parsed['tahun'];
+        }
+
+        return count($parts) > 0 ? implode('-', $parts) : '-';
+    }
 }

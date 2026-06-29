@@ -469,12 +469,69 @@ class ViewStorageResource extends Resource
                                     'Ekskavasi' => 'Ekskavasi',
                                 ])
                                 ->required(false),
-                            Forms\Components\DatePicker::make('tahun_perolehan')
-                                ->native(false)
-                                ->displayFormat('Y')
-                                ->format('Y'),
+                            // Dibagi menjadi tgl, bulan, tahun perolehan
+                            Forms\Components\Grid::make(3)
+                                ->schema([
+                                    Forms\Components\TextInput::make('tgl_perolehan')
+                                        ->label('Tgl Perolehan')
+                                        ->numeric()
+                                        ->minValue(1)
+                                        ->maxValue(31)
+                                        ->placeholder('HH')
+                                        ->dehydrated(false)
+                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                                            if ($record && $record->tahun_perolehan) {
+                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                                $set('tgl_perolehan', $parsed['tgl']);
+                                            }
+                                        }),
+                                    Forms\Components\TextInput::make('bulan_perolehan')
+                                        ->label('Bulan Perolehan')
+                                        ->numeric()
+                                        ->minValue(1)
+                                        ->maxValue(12)
+                                        ->placeholder('BB')
+                                        ->dehydrated(false)
+                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                                            if ($record && $record->tahun_perolehan) {
+                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                                $set('bulan_perolehan', $parsed['bulan']);
+                                            }
+                                        }),
+                                    Forms\Components\TextInput::make('tahun_perolehan_input')
+                                        ->label('Tahun Perolehan')
+                                        ->numeric()
+                                        ->minValue(1000)
+                                        ->maxValue(date('Y') + 10)
+                                        ->placeholder('TTTT')
+                                        ->dehydrated(false)
+                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                                            if ($record && $record->tahun_perolehan) {
+                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                                $set('tahun_perolehan_input', $parsed['tahun']);
+                                            }
+                                        }),
+                                    Forms\Components\Hidden::make('tahun_perolehan')
+                                        ->dehydrated(true)
+                                        ->dehydrateStateUsing(function ($state, Forms\Get $get) {
+                                            $tgl = $get('tgl_perolehan');
+                                            $bulan = $get('bulan_perolehan');
+                                            $tahun = $get('tahun_perolehan_input');
+
+                                            if (($tgl !== null && $tgl !== '') || ($bulan !== null && $bulan !== '') || ($tahun !== null && $tahun !== '')) {
+                                                return json_encode([
+                                                    'tgl' => $tgl !== null && $tgl !== '' ? (int)$tgl : null,
+                                                    'bulan' => $bulan !== null && $bulan !== '' ? (int)$bulan : null,
+                                                    'tahun' => $tahun !== null && $tahun !== '' ? (int)$tahun : null,
+                                                ]);
+                                            }
+                                            return null;
+                                        }),
+                                ])
+                                ->columnSpanFull(),
                             Forms\Components\TextInput::make('kolektor')
-                                ->maxLength(50),
+                                ->maxLength(50)
+                                ->columnSpanFull(),
                             Forms\Components\TextInput::make('kepemilikan_awal')
                                 ->maxLength(50),
                             Forms\Components\Textarea::make('publikasi'),
@@ -597,7 +654,10 @@ class ViewStorageResource extends Resource
                 Tables\Columns\TextColumn::make('lembar_peta_geologi')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('cara_perolehan'),
-                Tables\Columns\TextColumn::make('tahun_perolehan'),
+                Tables\Columns\TextColumn::make('tahun_perolehan')
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::formatTahunPerolehan($state))
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('kolektor')
                     ->searchable()
                     ->sortable(),
