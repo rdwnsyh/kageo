@@ -358,6 +358,16 @@ class UserResource extends Resource
                             ->native(false)
                             ->visible(fn(Get $get) => $get('type') === 'eksternal'),
 
+                        Forms\Components\DateTimePicker::make('password_changed_at')
+                            ->label('Password Terakhir Diubah')
+                            ->native(false)
+                            ->visible(fn(Get $get) => $get('type') === 'eksternal'),
+
+                        Forms\Components\Toggle::make('force_password_change')
+                            ->label('Paksa Ganti Password Pada Login Berikutnya')
+                            ->visible(fn(Get $get) => $get('type') === 'eksternal')
+                            ->inline(false),
+
                         // ✅ Password - HANYA untuk Eksternal
                         Forms\Components\TextInput::make('password')
                             ->label('Password')
