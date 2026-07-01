@@ -174,4 +174,42 @@ class DataKoleksi extends Model implements HasMedia
 
         return count($parts) > 0 ? implode('-', $parts) : '-';
     }
+
+    public static function generateNextNoRegistrasi(): string
+    {
+        $lastRecord = self::query()
+            ->where('no_registrasi', 'like', 'MGB%')
+            ->orderBy('no_registrasi', 'desc')
+            ->first();
+
+        $nextNumber = 1;
+        if ($lastRecord) {
+            $number = (int) substr($lastRecord->no_registrasi, 3);
+            $nextNumber = $number + 1;
+        }
+
+        return 'MGB' . str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+    }
+
+    public static function generateNextNoInventaris(?string $prefix): ?string
+    {
+        if (empty($prefix)) {
+            return null;
+        }
+
+        $lastRecord = self::query()
+            ->where('no_inventaris', 'like', $prefix . '%')
+            ->orderBy('no_inventaris', 'desc')
+            ->first();
+
+        $nextNumber = 1;
+        if ($lastRecord) {
+            $numberStr = substr($lastRecord->no_inventaris, strlen($prefix));
+            if (is_numeric($numberStr)) {
+                $nextNumber = (int) $numberStr + 1;
+            }
+        }
+
+        return $prefix . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+    }
 }

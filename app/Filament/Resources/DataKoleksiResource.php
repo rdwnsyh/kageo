@@ -55,19 +55,22 @@ class DataKoleksiResource extends Resource
                         ->schema([
                             Forms\Components\Select::make('kelompok_koleksi_id')
                                 ->label('Kelompok Koleksi')
-                                //->relationship(name: 'jenis_koleksi', titleAttribute: 'nama')
                                 ->required(fn (string $operation): bool => $operation !== 'view')
                                 ->preload()
                                 ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
                                 ->live()
-                                ->afterStateUpdated(function ($state, callable $set) {
+                                ->afterStateUpdated(function ($state, Set $set) {
                                     $koleksi = KelompokKoleksi::find($state);
                                     if ($koleksi) {
                                         $set('kategori_bmn', $koleksi->kategori_bmn);
+                                    } else {
+                                        $set('kategori_bmn', null);
                                     }
+                                    $set('jenis_koleksi_id', null);
+                                    $set('sub_jenis_koleksi_id', null);
+                                    $set('kode_koleksi', null);
+                                    $set('no_inventaris', null);
                                 })
-                                ->reactive()
-                                ->afterStateUpdated(fn(Set $set) => $set('jenis_koleksi_id', null))
                                 ->columnSpanFull(),
                             Forms\Components\TextInput::make('kategori_bmn')
                                 ->readOnly()
@@ -76,34 +79,18 @@ class DataKoleksiResource extends Resource
                                 ->label('NUP BMN')
                                 ->numeric()
                                 ->helperText('Nomor Urut Pendaftaran BMN (Hanya angka).'),
-                            Forms\Components\TextInput::make('no_registrasi')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->unique(ignoreRecord: true)
-                                ->maxLength(12),
-                            Forms\Components\TextInput::make('no_inventaris')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->maxLength(50)
-                                ->unique(ignoreRecord: true),
-                            Forms\Components\TextInput::make('no_awal')
-                                // ->required()
-                                // ->unique(ignoreRecord: true)
-                                ->maxLength(50),
-                            Forms\Components\Select::make('satuan')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->options([
-                                    'Buah' => 'Buah',
-                                    'Unit' => 'Unit',
-                                    'Set' => 'Set',
-                                ]),
                             Forms\Components\Select::make('jenis_koleksi_id')
                                 ->label('Jenis Koleksi')
                                 ->options(fn(Get $get): Collection => JenisKoleksi::query()
                                     ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
                                     ->pluck('nama_jenis_koleksi', 'id'))
                                 ->preload()
-                                ->reactive()
-                                ->afterStateUpdated(fn(Set $set) => $set('sub_jenis_koleksi_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('kode_koleksi', null))
+                                ->live()
+                                ->afterStateUpdated(function (Set $set) {
+                                    $set('sub_jenis_koleksi_id', null);
+                                    $set('kode_koleksi', null);
+                                    $set('no_inventaris', null);
+                                })
                                 ->required(fn (string $operation): bool => $operation !== 'view'),
                             Forms\Components\Select::make('sub_jenis_koleksi_id')
                                 ->label('Sub Jenis Koleksi')
@@ -112,16 +99,37 @@ class DataKoleksiResource extends Resource
                                     ->pluck('nama_subjenis_koleksi', 'id'))
                                 ->preload()
                                 ->live()
-                                ->afterStateUpdated(function ($state, callable $set) {
+                                ->afterStateUpdated(function ($state, Set $set) {
                                     $kode_koleksi = ModelsSubJenisKoleksi::find($state);
                                     if ($kode_koleksi) {
                                         $set('kode_koleksi', $kode_koleksi->kode);
+                                        $set('no_inventaris', DataKoleksi::generateNextNoInventaris($kode_koleksi->kode));
+                                    } else {
+                                        $set('kode_koleksi', null);
+                                        $set('no_inventaris', null);
                                     }
                                 })
-                                ->reactive()
                                 ->required(fn (string $operation): bool => $operation !== 'view'),
                             Forms\Components\TextInput::make('kode_koleksi')
                                 ->readOnly(),
+                            Forms\Components\TextInput::make('no_registrasi')
+                                ->required(fn (string $operation): bool => $operation !== 'view')
+                                ->readOnly()
+                                ->default(fn () => DataKoleksi::generateNextNoRegistrasi())
+                                ->maxLength(12),
+                            Forms\Components\TextInput::make('no_inventaris')
+                                ->required(fn (string $operation): bool => $operation !== 'view')
+                                ->readOnly()
+                                ->maxLength(50),
+                            Forms\Components\TextInput::make('no_awal')
+                                ->maxLength(50),
+                            Forms\Components\Select::make('satuan')
+                                ->required(fn (string $operation): bool => $operation !== 'view')
+                                ->options([
+                                    'Buah' => 'Buah',
+                                    'Unit' => 'Unit',
+                                    'Set' => 'Set',
+                                ]),
                             Forms\Components\Select::make('kondisi')
                                 ->options([
                                     'Baik' => 'Baik',
@@ -139,7 +147,40 @@ class DataKoleksiResource extends Resource
                                 ->helperText('Contoh satuan: Juta Tahun Lalu (Jtl) / M.a.'),
                             Forms\Components\Textarea::make('deskripsi_koleksi')
                                 ->columnSpanFull(),
-                        ])->columns(3),
+                        ])->columns(3)
+                        ->afterValidation(function ($state, $livewire) {
+                            $noRegistrasi = $state['no_registrasi'] ?? null;
+                            $noInventaris = $state['no_inventaris'] ?? null;
+                            $kodeKoleksi = $state['kode_koleksi'] ?? null;
+                            
+                            $regDuplicate = $noRegistrasi && \App\Models\DataKoleksi::where('no_registrasi', $noRegistrasi)->exists();
+                            $invDuplicate = $noInventaris && \App\Models\DataKoleksi::where('no_inventaris', $noInventaris)->exists();
+                            
+                            if ($regDuplicate || $invDuplicate) {
+                                if ($regDuplicate) {
+                                    $livewire->tempNewNoRegistrasi = \App\Models\DataKoleksi::generateNextNoRegistrasi();
+                                    $livewire->tempOldNoRegistrasi = $noRegistrasi;
+                                } else {
+                                    $livewire->tempNewNoRegistrasi = null;
+                                    $livewire->tempOldNoRegistrasi = null;
+                                }
+                                
+                                if ($invDuplicate) {
+                                    $livewire->tempNewNoInventaris = \App\Models\DataKoleksi::generateNextNoInventaris($kodeKoleksi);
+                                    $livewire->tempOldNoInventaris = $noInventaris;
+                                } else {
+                                    $livewire->tempNewNoInventaris = null;
+                                    $livewire->tempOldNoInventaris = null;
+                                }
+                                
+                                $livewire->tempCreateAnother = false;
+                                $livewire->tempIsSubmitting = false;
+                                
+                                $livewire->mountAction('confirmNoRegistrasiChanged');
+                                
+                                throw new \Filament\Support\Exceptions\Halt();
+                            }
+                        }),
                     Forms\Components\Wizard\Step::make('Tempat Penyimpanan')
                         ->schema([
                             Forms\Components\Select::make('ruang_penyimpanan')

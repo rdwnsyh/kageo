@@ -3,12 +3,22 @@
 namespace App\Filament\Resources\DataKoleksiResource\Pages;
 
 use App\Filament\Resources\DataKoleksiResource;
+use App\Models\DataKoleksi;
 use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Support\Exceptions\Halt;
+use Filament\Support\Facades\FilamentView;
 
 class CreateDataKoleksi extends CreateRecord
 {
     protected static string $resource = DataKoleksiResource::class;
+
+    public ?string $tempNewNoRegistrasi = null;
+    public ?string $tempOldNoRegistrasi = null;
+    public ?string $tempNewNoInventaris = null;
+    public ?string $tempOldNoInventaris = null;
+    public ?bool $tempCreateAnother = null;
+    public bool $tempIsSubmitting = false;
 
     protected function getHeaderActions(): array
     {
@@ -38,5 +48,165 @@ class CreateDataKoleksi extends CreateRecord
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
+    }
+
+    public function create(bool $another = false): void
+    {
+        $this->tempIsSubmitting = true;
+        $this->saveRecordWithDuplicateCheck($another);
+    }
+
+    public function saveRecordWithDuplicateCheck(bool $another = false): void
+    {
+        $this->authorizeAccess();
+
+        $this->isCreating = true;
+
+        try {
+            $this->callHook('beforeValidate');
+
+            $data = $this->form->getState();
+
+            $this->callHook('afterValidate');
+
+            $data = $this->mutateFormDataBeforeCreate($data);
+        } catch (\Throwable $exception) {
+            $this->isCreating = false;
+
+            throw $exception;
+        }
+
+        $noRegistrasi = $data['no_registrasi'] ?? null;
+        if (empty($noRegistrasi)) {
+            $noRegistrasi = DataKoleksi::generateNextNoRegistrasi();
+            $data['no_registrasi'] = $noRegistrasi;
+            $this->data['no_registrasi'] = $noRegistrasi;
+        }
+
+        $noInventaris = $data['no_inventaris'] ?? null;
+        $kodeKoleksi = $data['kode_koleksi'] ?? null;
+
+        $regDuplicate = $noRegistrasi && DataKoleksi::where('no_registrasi', $noRegistrasi)->exists();
+        $invDuplicate = $noInventaris && DataKoleksi::where('no_inventaris', $noInventaris)->exists();
+
+        if ($regDuplicate || $invDuplicate) {
+            if ($regDuplicate) {
+                $this->tempNewNoRegistrasi = DataKoleksi::generateNextNoRegistrasi();
+                $this->tempOldNoRegistrasi = $noRegistrasi;
+            } else {
+                $this->tempNewNoRegistrasi = null;
+                $this->tempOldNoRegistrasi = null;
+            }
+
+            if ($invDuplicate) {
+                $this->tempNewNoInventaris = DataKoleksi::generateNextNoInventaris($kodeKoleksi);
+                $this->tempOldNoInventaris = $noInventaris;
+            } else {
+                $this->tempNewNoInventaris = null;
+                $this->tempOldNoInventaris = null;
+            }
+
+            $this->tempCreateAnother = $another;
+            $this->tempIsSubmitting = true;
+            $this->isCreating = false;
+
+            // Trigger modal Action
+            $this->mountAction('confirmNoRegistrasiChanged');
+            return;
+        }
+
+        try {
+            $this->beginDatabaseTransaction();
+
+            $this->callHook('beforeCreate');
+
+            $this->record = $this->handleRecordCreation($data);
+
+            $this->form->model($this->getRecord())->saveRelationships();
+
+            $this->callHook('afterCreate');
+        } catch (Halt $exception) {
+            $exception->shouldRollbackDatabaseTransaction() ?
+                $this->rollBackDatabaseTransaction() :
+                $this->commitDatabaseTransaction();
+
+            $this->isCreating = false;
+
+            return;
+        } catch (\Throwable $exception) {
+            $this->rollBackDatabaseTransaction();
+
+            $this->isCreating = false;
+
+            throw $exception;
+        }
+
+        $this->commitDatabaseTransaction();
+
+        $this->rememberData();
+
+        $this->getCreatedNotification()?->send();
+
+        if ($another) {
+            $this->form->model($this->getRecord()::class);
+            $this->record = null;
+
+            $this->fillForm();
+
+            $this->isCreating = false;
+
+            return;
+        }
+
+        $redirectUrl = $this->getRedirectUrl();
+
+        $this->redirect($redirectUrl, navigate: FilamentView::hasSpaMode($redirectUrl));
+    }
+
+    public function confirmNoRegistrasiChangedAction(): Actions\Action
+    {
+        return Actions\Action::make('confirmNoRegistrasiChanged')
+            ->modalHeading('Nomor Registrasi / Inventaris Duplikat')
+            ->modalDescription(fn() => $this->getDuplicateModalDescription())
+            ->action(function () {
+                if ($this->tempNewNoRegistrasi) {
+                    $this->data['no_registrasi'] = $this->tempNewNoRegistrasi;
+                }
+                if ($this->tempNewNoInventaris) {
+                    $this->data['no_inventaris'] = $this->tempNewNoInventaris;
+                }
+
+                if ($this->tempIsSubmitting) {
+                    $this->saveRecordWithDuplicateCheck($this->tempCreateAnother ?? false);
+                } else {
+                    $msgParts = [];
+                    if ($this->tempNewNoRegistrasi) {
+                        $msgParts[] = "nomor registrasi menjadi {$this->tempNewNoRegistrasi}";
+                    }
+                    if ($this->tempNewNoInventaris) {
+                        $msgParts[] = "nomor inventaris menjadi {$this->tempNewNoInventaris}";
+                    }
+                    $msg = "Telah diperbarui: " . implode(" dan ", $msgParts) . ". Silakan klik 'Selanjutnya' untuk melanjutkan.";
+
+                    \Filament\Notifications\Notification::make()
+                        ->success()
+                        ->title('Data Diperbarui')
+                        ->body($msg)
+                        ->send();
+                }
+            })
+            ->modalSubmitActionLabel('Simpan dan Lanjutkan')
+            ->modalCancelActionLabel('Batal');
+    }
+
+    protected function getDuplicateModalDescription(): string
+    {
+        if ($this->tempNewNoRegistrasi && $this->tempNewNoInventaris) {
+            return "Nomor registrasi {$this->tempOldNoRegistrasi} dan nomor inventaris {$this->tempOldNoInventaris} sudah digunakan oleh data lain. Sistem telah men-generate nomor baru:\n- Nomor Registrasi: {$this->tempNewNoRegistrasi}\n- Nomor Inventaris: {$this->tempNewNoInventaris}\n\nApakah Anda setuju menggunakan nomor baru ini untuk melanjutkan?";
+        } elseif ($this->tempNewNoRegistrasi) {
+            return "Nomor registrasi {$this->tempOldNoRegistrasi} sudah digunakan oleh data lain. Sistem telah men-generate nomor registrasi baru yaitu {$this->tempNewNoRegistrasi}. Apakah Anda setuju menggunakan nomor registrasi baru ini untuk melanjutkan?";
+        } else {
+            return "Nomor inventaris {$this->tempOldNoInventaris} sudah digunakan oleh data lain. Sistem telah men-generate nomor inventaris baru yaitu {$this->tempNewNoInventaris}. Apakah Anda setuju menggunakan nomor inventaris baru ini untuk melanjutkan?";
+        }
     }
 }
