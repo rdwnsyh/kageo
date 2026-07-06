@@ -480,9 +480,9 @@ class DataKoleksiResource extends Resource
                                 ->schema([
                                     Forms\Components\TextInput::make('tgl_perolehan')
                                         ->label('Tgl Perolehan')
-                                        ->numeric()
-                                        ->minValue(1)
-                                        ->maxValue(31)
+                                        ->numeric(fn (string $operation): bool => $operation !== 'view')
+                                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1 : null)
+                                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? 31 : null)
                                         ->placeholder('HH')
                                         ->dehydrated(false)
                                         ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
@@ -493,9 +493,9 @@ class DataKoleksiResource extends Resource
                                         }),
                                     Forms\Components\TextInput::make('bulan_perolehan')
                                         ->label('Bulan Perolehan')
-                                        ->numeric()
-                                        ->minValue(1)
-                                        ->maxValue(12)
+                                        ->numeric(fn (string $operation): bool => $operation !== 'view')
+                                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1 : null)
+                                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? 12 : null)
                                         ->placeholder('BB')
                                         ->dehydrated(false)
                                         ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
@@ -506,9 +506,9 @@ class DataKoleksiResource extends Resource
                                         }),
                                     Forms\Components\TextInput::make('tahun_perolehan_input')
                                         ->label('Tahun Perolehan')
-                                        ->numeric()
-                                        ->minValue(1000)
-                                        ->maxValue(date('Y') + 10)
+                                        ->numeric(fn (string $operation): bool => $operation !== 'view')
+                                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1000 : null)
+                                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? date('Y') + 10 : null)
                                         ->placeholder('TTTT')
                                         ->dehydrated(false)
                                         ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
