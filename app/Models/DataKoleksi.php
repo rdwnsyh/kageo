@@ -39,6 +39,8 @@ class DataKoleksi extends Model implements HasMedia
         'deskripsi_koleksi',
         'nama_formasi',
         'umur_geologi',
+        'umur_geologi_bawah_id',
+        'umur_geologi_atas_id',
         'ditemukan',
         'pulau',
         'propinsi',
@@ -69,6 +71,96 @@ class DataKoleksi extends Model implements HasMedia
     {
         return LogOptions::defaults()
             ->logAll();
+    }
+
+    /**
+     * Kala umur geologi sebagai Batas Bawah (umur tertua / Mulai).
+     */
+    public function umur_geologi_bawah(): BelongsTo
+    {
+        return $this->belongsTo(UmurGeologi::class, 'umur_geologi_bawah_id');
+    }
+
+    /**
+     * Kala umur geologi sebagai Batas Atas (umur termuda / Berakhir).
+     */
+    public function umur_geologi_atas(): BelongsTo
+    {
+        return $this->belongsTo(UmurGeologi::class, 'umur_geologi_atas_id');
+    }
+
+    /**
+     * Opsi select untuk Batas Bawah (seluruh Kala), value = id, label = "urutan. kala".
+     *
+     * @return array<int, string>
+     */
+    public static function umurGeologiOptions(): array
+    {
+        return UmurGeologi::query()
+            ->orderBy('urutan')
+            ->get()
+            ->mapWithKeys(fn (UmurGeologi $item) => [$item->id => $item->label])
+            ->all();
+    }
+
+    /**
+     * Opsi select untuk Batas Atas: Kala yang sama atau lebih muda (urutan
+     * lebih kecil / sama) dengan Kala Batas Bawah yang dipilih.
+     *
+     * @return array<int, string>
+     */
+    public static function umurGeologiOptionsAtas($bawahId): array
+    {
+        $urutanBawah = self::umurGeologiUrutan($bawahId);
+
+        if ($urutanBawah === null) {
+            return [];
+        }
+
+        return UmurGeologi::query()
+            ->where('urutan', '<=', $urutanBawah)
+            ->orderBy('urutan')
+            ->get()
+            ->mapWithKeys(fn (UmurGeologi $item) => [$item->id => $item->label])
+            ->all();
+    }
+
+    /**
+     * Nomor urut sebuah Kala berdasarkan id-nya.
+     */
+    public static function umurGeologiUrutan($id): ?int
+    {
+        if (blank($id)) {
+            return null;
+        }
+
+        return UmurGeologi::query()->whereKey($id)->value('urutan');
+    }
+
+    /**
+     * Ringkasan gabungan umur geologi untuk disimpan di kolom `umur_geologi`.
+     * Contoh: "Pleistosen Bawah – Holosen Bawah (Greenlandian) (2.58–0.008 Jtl)".
+     */
+    public static function buildUmurGeologiRingkasan($bawahId, $atasId): ?string
+    {
+        $bawah = blank($bawahId) ? null : UmurGeologi::find($bawahId);
+        $atas = blank($atasId) ? null : UmurGeologi::find($atasId);
+
+        if ($bawah === null && $atas === null) {
+            return null;
+        }
+
+        $fmt = fn ($v) => rtrim(rtrim((string) $v, '0'), '.');
+
+        // Hanya satu Kala (atau keduanya sama) → tampilkan Kala itu dengan
+        // rentang internalnya sendiri, mis. "Pleistosen Bawah (2.58–0.774 Jtl)".
+        if ($bawah === null || $atas === null || $bawah->id === $atas->id) {
+            $k = $bawah ?? $atas;
+
+            return "{$k->kala} ({$fmt($k->batas_bawah)}–{$fmt($k->batas_atas)} Jtl)";
+        }
+
+        return "{$bawah->kala} – {$atas->kala} ({$fmt($bawah->batas_bawah)}–{$fmt($atas->batas_atas)} Jtl)";
     }
 
     public function kelompok_koleksi(): BelongsTo

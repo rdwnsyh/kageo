@@ -43,6 +43,17 @@ class DataKoleksiImporter extends Importer
             ImportColumn::make('deskripsi_koleksi')->rules(['nullable']),
             ImportColumn::make('nama_formasi')->rules(['nullable', 'max:255']),
             ImportColumn::make('umur_geologi')->rules(['nullable', 'max:100']),
+            ImportColumn::make('umur_geologi_bawah')
+                ->rules(['nullable', 'max:100'])
+                ->fillRecordUsing(function ($record, $state) {
+                    // Terima nama Kala ("Pleistosen Bawah") atau nomor urut ("6").
+                    $record->umur_geologi_bawah_id = \App\Models\UmurGeologi::resolveId($state);
+                }),
+            ImportColumn::make('umur_geologi_atas')
+                ->rules(['nullable', 'max:100'])
+                ->fillRecordUsing(function ($record, $state) {
+                    $record->umur_geologi_atas_id = \App\Models\UmurGeologi::resolveId($state);
+                }),
             ImportColumn::make('ditemukan')->rules(['nullable']),
             ImportColumn::make('pulau')->rules(['nullable', 'max:25']),
             ImportColumn::make('propinsi')->rules(['nullable', 'max:25']),
@@ -122,6 +133,42 @@ class DataKoleksiImporter extends Importer
 
     protected function beforeSave(): void
     {
+        // 0. Umur geologi.
+        $bawahId = $this->record->umur_geologi_bawah_id;
+        $atasId = $this->record->umur_geologi_atas_id;
+
+        // Jika Batas Bawah/Atas tidak diisi eksplisit, coba uraikan dari teks
+        // legacy pada kolom `umur_geologi` (mis. "Plistosen Bawah - Plistosen Tengah").
+        if (! $bawahId && ! $atasId && filled($this->record->umur_geologi)) {
+            $parsed = \App\Models\UmurGeologi::parseUmurGeologi($this->record->umur_geologi);
+
+            if ($parsed['matched']) {
+                $bawahId = $parsed['bawah_id'];
+                $atasId = $parsed['atas_id'];
+                $this->record->umur_geologi_bawah_id = $bawahId;
+                $this->record->umur_geologi_atas_id = $atasId;
+            }
+            // Tidak dikenali: biarkan teks legacy apa adanya, batas dibiarkan kosong.
+        }
+
+        if ($bawahId && $atasId) {
+            $urutanBawah = \App\Models\UmurGeologi::cached()->firstWhere('id', $bawahId)?->urutan;
+            $urutanAtas = \App\Models\UmurGeologi::cached()->firstWhere('id', $atasId)?->urutan;
+
+            // Batas Atas boleh sama, tetapi tidak boleh lebih tua dari Batas Bawah.
+            if ($urutanAtas > $urutanBawah) {
+                throw new \Filament\Actions\Imports\Exceptions\RowImportFailedException(
+                    'Umur Geologi Batas Atas tidak boleh lebih tua daripada Batas Bawah.'
+                );
+            }
+        }
+
+        // Hanya bangun ringkasan bila minimal satu batas terpetakan; jika tidak,
+        // pertahankan teks legacy pada kolom `umur_geologi`.
+        if ($bawahId || $atasId) {
+            $this->record->umur_geologi = DataKoleksi::buildUmurGeologiRingkasan($bawahId, $atasId);
+        }
+
         // 1. Format numeric values and coordinates (replace comma with dot) directly on the record
         $numericFields = ['nup_bmn', 'no_lajur', 'no_lemari', 'no_laci', 'no_slot', 'latitude', 'longitude', 'elevasi'];
         foreach ($numericFields as $field) {

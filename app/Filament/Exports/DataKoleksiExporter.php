@@ -38,6 +38,8 @@ class DataKoleksiExporter extends Exporter
             ExportColumn::make('deskripsi_koleksi'),
             ExportColumn::make('nama_formasi'),
             ExportColumn::make('umur_geologi'),
+            ExportColumn::make('umur_geologi_bawah.kala')->label('Umur Geologi Batas Bawah'),
+            ExportColumn::make('umur_geologi_atas.kala')->label('Umur Geologi Batas Atas'),
             ExportColumn::make('ditemukan'),
             ExportColumn::make('pulau'),
             ExportColumn::make('propinsi'),

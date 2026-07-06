@@ -142,9 +142,45 @@ class DataKoleksiResource extends Resource
                                 ->maxLength(255),
                             Forms\Components\TextInput::make('nama_formasi')
                                 ->maxLength(255),
-                            Forms\Components\TextInput::make('umur_geologi')
-                                ->maxLength(100)
-                                ->helperText('Contoh satuan: Juta Tahun Lalu (Jtl) / M.a.'),
+                            Forms\Components\Select::make('umur_geologi_bawah_id')
+                                ->label('Umur Geologi - Batas Bawah')
+                                ->options(fn (): array => \App\Models\DataKoleksi::umurGeologiOptions())
+                                ->searchable()
+                                ->live()
+                                ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                    // Batas Atas boleh sama atau lebih muda dari Batas Bawah.
+                                    // Reset hanya bila pilihan lama jadi lebih tua (tak valid).
+                                    $atas = $get('umur_geologi_atas_id');
+                                    $urutanBawah = \App\Models\DataKoleksi::umurGeologiUrutan($state);
+                                    $urutanAtas = \App\Models\DataKoleksi::umurGeologiUrutan($atas);
+
+                                    if ($urutanBawah === null || $urutanAtas === null || $urutanAtas > $urutanBawah) {
+                                        $set('umur_geologi_atas_id', null);
+                                    }
+                                })
+                                ->helperText(function (Get $get): string {
+                                    $kala = \App\Models\UmurGeologi::find($get('umur_geologi_bawah_id'));
+
+                                    return $kala
+                                        ? 'Hasil Batas Bawah: ' . rtrim(rtrim((string) $kala->batas_bawah, '0'), '.') . ' Jtl'
+                                        : 'Kala umur tertua (Mulai). Nilai Jtl lebih besar.';
+                                }),
+                            Forms\Components\Select::make('umur_geologi_atas_id')
+                                ->label('Umur Geologi - Batas Atas')
+                                ->options(fn (Get $get): array => \App\Models\DataKoleksi::umurGeologiOptionsAtas($get('umur_geologi_bawah_id')))
+                                ->searchable()
+                                ->live()
+                                ->helperText(function (Get $get): string {
+                                    if (blank($get('umur_geologi_bawah_id'))) {
+                                        return 'Pilih Batas Bawah terlebih dahulu.';
+                                    }
+
+                                    $kala = \App\Models\UmurGeologi::find($get('umur_geologi_atas_id'));
+
+                                    return $kala
+                                        ? 'Hasil Batas Atas: ' . rtrim(rtrim((string) $kala->batas_atas, '0'), '.') . ' Jtl'
+                                        : 'Kala yang sama atau lebih muda dari Batas Bawah.';
+                                }),
                             Forms\Components\Textarea::make('deskripsi_koleksi')
                                 ->columnSpanFull(),
                         ])->columns(3)
@@ -683,7 +719,17 @@ class DataKoleksiResource extends Resource
                 Tables\Columns\TextColumn::make('nama_formasi')
                     ->searchable()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('umur_geologi_bawah.kala')
+                    ->label('Umur Geologi (Batas Bawah)')
+                    ->searchable()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('umur_geologi_atas.kala')
+                    ->label('Umur Geologi (Batas Atas)')
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('umur_geologi')
+                    ->label('Umur Geologi (Ringkasan)')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(),
                 Tables\Columns\TextColumn::make('ditemukan')
                     ->sortable(),
