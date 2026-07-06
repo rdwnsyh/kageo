@@ -176,6 +176,43 @@ class DataKoleksi extends Model implements HasMedia
         return count($parts) > 0 ? implode('-', $parts) : '-';
     }
 
+    /**
+     * Format a storage number to two digits (e.g. 3 => "03").
+     * Empty values become null; non-numeric values are returned unchanged.
+     * Lantai (floor) is excluded and must never be passed through here.
+     */
+    public static function padStorageNumber($value)
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return is_numeric($value)
+            ? str_pad((string) (int) $value, 2, '0', STR_PAD_LEFT)
+            : $value;
+    }
+
+    // Normalize storage numbers to two digits on save (covers form, edit & import).
+    public function setNoLajurAttribute($value): void
+    {
+        $this->attributes['no_lajur'] = self::padStorageNumber($value);
+    }
+
+    public function setNoLemariAttribute($value): void
+    {
+        $this->attributes['no_lemari'] = self::padStorageNumber($value);
+    }
+
+    public function setNoLaciAttribute($value): void
+    {
+        $this->attributes['no_laci'] = self::padStorageNumber($value);
+    }
+
+    public function setNoSlotAttribute($value): void
+    {
+        $this->attributes['no_slot'] = self::padStorageNumber($value);
+    }
+
     public static function generateNextNoRegistrasi(): string
     {
         $lastRecord = self::query()

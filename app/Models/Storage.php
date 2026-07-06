@@ -15,6 +15,12 @@ class Storage extends Model
         'nama',
     ];
 
+    // No. Storage displays/stores as two digits when it is a plain number (e.g. 3 => "03").
+    public function setNamaAttribute($value): void
+    {
+        $this->attributes['nama'] = DataKoleksi::padStorageNumber($value);
+    }
+
     public function lantai(): HasMany
     {
         return $this->hasMany(Lantai::class);

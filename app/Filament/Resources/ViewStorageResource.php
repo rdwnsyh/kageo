@@ -44,6 +44,19 @@ class ViewStorageResource extends Resource
     protected static ?int $navigationSort = 2;
     protected static ?string $slug = 'lihat-data-storage';
 
+    /**
+     * Two-digit filter options (e.g. 1..8 => "01".."08") matching the stored text values.
+     */
+    protected static function paddedNumberOptions(int $max): array
+    {
+        return collect(range(1, $max))
+            ->mapWithKeys(function (int $n) {
+                $padded = str_pad((string) $n, 2, '0', STR_PAD_LEFT);
+                return [$padded => $padded];
+            })
+            ->all();
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -477,22 +490,21 @@ class ViewStorageResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('kode_koleksi'),
                 Tables\Columns\TextColumn::make('storage.nama')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('lantai.nama')
-                    ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_lajur')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_lemari')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_laci')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_slot')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('ruang_penyimpanan')
                     ->searchable()
@@ -589,25 +601,25 @@ class ViewStorageResource extends Resource
 
                         Forms\Components\Select::make('no_lajur')
                             ->label('No Lajur')
-                            ->options(array_combine(range(1, 8), range(1, 8)))
+                            ->options(self::paddedNumberOptions(8))
                             ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
                             ->columns(2),
 
                         Forms\Components\Select::make('no_lemari')
                             ->label('No Lemari')
-                            ->options(array_combine(range(1, 14), range(1, 14)))
+                            ->options(self::paddedNumberOptions(14))
                             ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
                             ->columns(2),
 
                         Forms\Components\Select::make('no_laci')
                             ->label('No Laci')
-                            ->options(array_combine(range(1, 11), range(1, 11)))
+                            ->options(self::paddedNumberOptions(11))
                             ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
                             ->columns(2),
 
                         Forms\Components\Select::make('no_slot')
                             ->label('No Slot')
-                            ->options(array_combine(range(1, 14), range(1, 14)))
+                            ->options(self::paddedNumberOptions(14))
                             ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
                             ->columns(2),
 
@@ -652,16 +664,16 @@ class ViewStorageResource extends Resource
                                 $label = 'Storage';
                                 if (!empty($data['storage_id'])) {
                                     $storage = \App\Models\Storage::find($data['storage_id']);
-                                    $label .= ' - ' . ($storage?->nama ?? '');
+                                    $label .= ' - ' . \App\Models\DataKoleksi::padStorageNumber($storage?->nama ?? '');
                                 }
                                 if (!empty($data['lantai_id'])) {
                                     $lantai = \App\Models\Lantai::find($data['lantai_id']);
                                     $label .= ' / Lantai: ' . ($lantai?->nama ?? '');
                                 }
-                                if (!empty($data['no_lajur'])) $label .= ' / Lajur: ' . $data['no_lajur'];
-                                if (!empty($data['no_lemari'])) $label .= ' / Lemari: ' . $data['no_lemari'];
-                                if (!empty($data['no_laci'])) $label .= ' / Laci: ' . $data['no_laci'];
-                                if (!empty($data['no_slot'])) $label .= ' / Slot: ' . $data['no_slot'];
+                                if (!empty($data['no_lajur'])) $label .= ' / Lajur: ' . \App\Models\DataKoleksi::padStorageNumber($data['no_lajur']);
+                                if (!empty($data['no_lemari'])) $label .= ' / Lemari: ' . \App\Models\DataKoleksi::padStorageNumber($data['no_lemari']);
+                                if (!empty($data['no_laci'])) $label .= ' / Laci: ' . \App\Models\DataKoleksi::padStorageNumber($data['no_laci']);
+                                if (!empty($data['no_slot'])) $label .= ' / Slot: ' . \App\Models\DataKoleksi::padStorageNumber($data['no_slot']);
                                 return $label;
                             }
                             if ($data['ruang_penyimpanan'] === 'Non Storage' && !empty($data['lokasi_search'])) {

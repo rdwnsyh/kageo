@@ -241,22 +241,22 @@ class DataKoleksiResource extends Resource
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lajur')
                                 ->maxLength(2)
-                                ->numeric()
+                                ->rule('numeric')
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lemari')
                                 ->maxLength(2)
-                                ->numeric()
+                                ->rule('numeric')
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_laci')
                                 ->maxLength(2)
-                                ->numeric()
+                                ->rule('numeric')
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_slot')
                                 ->maxLength(2)
-                                ->numeric()
+                                ->rule('numeric')
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('lokasi')
@@ -651,22 +651,23 @@ class DataKoleksiResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('kode_koleksi'),
                 Tables\Columns\TextColumn::make('storage.nama')
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('lantai.nama')
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_lajur')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_lemari')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_laci')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_slot')
-                    ->numeric()
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('ruang_penyimpanan')
                     ->searchable()
