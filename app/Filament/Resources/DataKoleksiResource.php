@@ -148,7 +148,16 @@ class DataKoleksiResource extends Resource
                             Forms\Components\Textarea::make('deskripsi_koleksi')
                                 ->columnSpanFull(),
                         ])->columns(3)
-                        ->afterValidation(function ($state, $livewire) {
+                        ->afterValidation(function ($state, $livewire, string $operation) {
+                            // The registration/inventory collision handling only applies when
+                            // creating a new record. On edit/view the record's own numbers
+                            // already exist in the DB, which would otherwise always trigger the
+                            // confirmation dialog (defined only on the Create page) and block the
+                            // wizard's "Next" button.
+                            if ($operation !== 'create') {
+                                return;
+                            }
+
                             $noRegistrasi = $state['no_registrasi'] ?? null;
                             $noInventaris = $state['no_inventaris'] ?? null;
                             $kodeKoleksi = $state['kode_koleksi'] ?? null;
