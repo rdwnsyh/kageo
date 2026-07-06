@@ -12,7 +12,7 @@ class EditLantai extends EditRecord
 
     protected function getRedirectUrl(): string
     {
-        return ->getResource()::getUrl('index');
+        return $this->getResource()::getUrl('index');
     }
 
     protected function getHeaderActions(): array
