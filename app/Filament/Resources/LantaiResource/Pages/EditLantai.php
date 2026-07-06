@@ -10,6 +10,11 @@ class EditLantai extends EditRecord
 {
     protected static string $resource = LantaiResource::class;
 
+    protected function getRedirectUrl(): string
+    {
+        return ->getResource()::getUrl('index');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

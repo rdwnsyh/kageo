@@ -10,6 +10,11 @@ class EditInbound extends EditRecord
 {
     protected static string $resource = InboundResource::class;
 
+    protected function getRedirectUrl(): string
+    {
+        return ->getResource()::getUrl('index');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

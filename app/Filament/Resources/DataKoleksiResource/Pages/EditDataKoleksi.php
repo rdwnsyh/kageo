@@ -10,6 +10,11 @@ class EditDataKoleksi extends EditRecord
 {
     protected static string $resource = DataKoleksiResource::class;
 
+    protected function getRedirectUrl(): string
+    {
+        return ->getResource()::getUrl('index');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

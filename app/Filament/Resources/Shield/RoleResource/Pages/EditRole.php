@@ -13,6 +13,11 @@ class EditRole extends EditRecord
 {
     protected static string $resource = RoleResource::class;
 
+    protected function getRedirectUrl(): string
+    {
+        return ->getResource()::getUrl('index');
+    }
+
     public Collection $permissions;
 
     protected function getActions(): array

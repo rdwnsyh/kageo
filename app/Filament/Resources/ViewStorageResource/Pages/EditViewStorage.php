@@ -10,6 +10,11 @@ class EditViewStorage extends EditRecord
 {
     protected static string $resource = ViewStorageResource::class;
 
+    protected function getRedirectUrl(): string
+    {
+        return ->getResource()::getUrl('index');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

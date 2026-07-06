@@ -10,6 +10,11 @@ class EditSubJenisKoleksi extends EditRecord
 {
     protected static string $resource = SubJenisKoleksiResource::class;
 
+    protected function getRedirectUrl(): string
+    {
+        return ->getResource()::getUrl('index');
+    }
+
     protected function getHeaderActions(): array
     {
         return [

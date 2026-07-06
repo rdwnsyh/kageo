@@ -10,6 +10,11 @@ class EditKelompokKoleksi extends EditRecord
 {
     protected static string $resource = KelompokKoleksiResource::class;
 
+    protected function getRedirectUrl(): string
+    {
+        return ->getResource()::getUrl('index');
+    }
+
     protected function getHeaderActions(): array
     {
         return [
