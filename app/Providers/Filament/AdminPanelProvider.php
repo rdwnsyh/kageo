@@ -33,6 +33,7 @@ use App\Filament\Resources\OutboundResource;
 use Filament\FontProviders\GoogleFontProvider;
 use App\Filament\Resources\DataKoleksiResource;
 use App\Filament\Resources\ViewStorageResource;
+use App\Filament\Resources\UmurGeologiResource;
 use App\Filament\Widgets\LoanReturnChartWidget;
 use App\Filament\Widgets\PeminjamanChartWidget;
 use Illuminate\Session\Middleware\StartSession;
@@ -188,6 +189,7 @@ class AdminPanelProvider extends PanelProvider
                         ->items([
                             ...(DataKoleksiResource::canViewAny() ? DataKoleksiResource::getNavigationItems() : []),
                             ...(ViewStorageResource::canViewAny() ? ViewStorageResource::getNavigationItems() : []),
+                            ...(UmurGeologiResource::canViewAny() ? UmurGeologiResource::getNavigationItems() : []),
                         ]),
                     NavigationGroup::make('Jenis Koleksi Geologi')
                         ->items([
