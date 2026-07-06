@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Blameable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class KelompokKoleksi extends Model
 {
+    use Blameable;
+
     protected $fillable = [
         'name',
         'kategori_bmn',

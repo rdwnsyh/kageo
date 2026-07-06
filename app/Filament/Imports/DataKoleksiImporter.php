@@ -193,6 +193,15 @@ class DataKoleksiImporter extends Importer
                 }
             }
         }
+
+        // 4. Stamp the uploading user. Imports run on the queue with no Auth
+        //    session, so the Blameable trait cannot detect the user here.
+        if ($userId = $this->import->user_id) {
+            if (! $this->record->exists) {
+                $this->record->created_by = $userId;
+            }
+            $this->record->updated_by = $userId;
+        }
     }
 
     public function saveRecord(): void
