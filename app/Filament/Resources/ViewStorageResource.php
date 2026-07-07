@@ -187,13 +187,17 @@ class ViewStorageResource extends Resource
                                 ->live()
                                 ->columnSpan(2),
                             Forms\Components\TextInput::make('no_lajur')
-                                ->numeric(),
+                                ->maxLength(2)
+                                ->rules(['regex:/^[0-9]+$/']),
                             Forms\Components\TextInput::make('no_lemari')
-                                ->numeric(),
+                                ->maxLength(2)
+                                ->rules(['regex:/^[0-9]+$/']),
                             Forms\Components\TextInput::make('no_laci')
-                                ->numeric(),
+                                ->maxLength(2)
+                                ->rules(['regex:/^[0-9]+$/']),
                             Forms\Components\TextInput::make('no_slot')
-                                ->numeric(),
+                                ->maxLength(2)
+                                ->rules(['regex:/^[0-9]+$/']),
                         ])->columns(4),
                     Forms\Components\Wizard\Step::make('Lokasi Temuan')
                         ->schema([

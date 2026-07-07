@@ -277,22 +277,22 @@ class DataKoleksiResource extends Resource
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lajur')
                                 ->maxLength(2)
-                                ->rule('numeric')
+                                ->rules(['regex:/^[0-9]+$/'])
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_lemari')
                                 ->maxLength(2)
-                                ->rule('numeric')
+                                ->rules(['regex:/^[0-9]+$/'])
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_laci')
                                 ->maxLength(2)
-                                ->rule('numeric')
+                                ->rules(['regex:/^[0-9]+$/'])
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('no_slot')
                                 ->maxLength(2)
-                                ->rule('numeric')
+                                ->rules(['regex:/^[0-9]+$/'])
                                 ->nullable()
                                 ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
                             Forms\Components\TextInput::make('lokasi')
