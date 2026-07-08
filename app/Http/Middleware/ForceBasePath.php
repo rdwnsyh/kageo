@@ -48,8 +48,11 @@ class ForceBasePath
                 $this->resetResolvedRequestCache($request);
             }
 
-            // Semua URL yang di-generate ikut prefix subpath, konsisten di semua konteks.
-            URL::forceRootUrl(rtrim(config('app.url'), '/') . $basePath);
+            // Semua URL yang di-generate ikut prefix subpath, dengan host & scheme
+            // MENGIKUTI request. Jadi aplikasi bisa diakses via domain MAUPUN IP
+            // (akses via IP tidak lagi dilempar ke domain). Prefix /kageo tetap ikut.
+            // Catatan: URL di CLI/queue tetap pakai APP_URL (ForceBasePath tak jalan di console).
+            URL::forceRootUrl($request->getSchemeAndHttpHost() . $basePath);
         }
 
         return $next($request);
