@@ -82,6 +82,18 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn() => $this->renderSipegUserInfo()
             )
+            // ✅ Beri nilai header penanda Livewire (agar tak dibuang proxy/WAF
+            //    yang menghapus header ber-nilai kosong). Server cek keberadaan saja.
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn() => '<script>
+                    document.addEventListener("livewire:init", () => {
+                        Livewire.hook("request", ({ options }) => {
+                            options.headers["X-Livewire"] = "1";
+                        });
+                    });
+                </script>'
+            )
             // ✅ Render Hook untuk custom dark mode sidebar
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
