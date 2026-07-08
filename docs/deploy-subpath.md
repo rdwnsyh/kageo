@@ -18,8 +18,16 @@ APP_BASE_PATH=/kageo  # /kageo  -> app diakses di https://domain/kageo
 - Karena prefix di-strip di sisi PHP, **konfigurasi web server jadi sederhana**:
   cukup arahkan `/kageo` ke folder `public/` dan teruskan request PHP ke
   `index.php`. Tidak perlu utak-atik `SCRIPT_NAME` di FastCGI.
-- Endpoint Livewire (`config/livewire.php`) & route upload juga otomatis mengikuti
-  `APP_BASE_PATH`.
+- Endpoint Livewire (`config/livewire.php`) mengikuti `APP_BASE_PATH`.
+- **Upload file Livewire** dilayani controller custom
+  `app/Http/Controllers/LivewireUploadController.php` yang memvalidasi signature
+  **relatif** (`hasValidSignature(absolute: false)`) — tahan proxy/multi-host.
+  Pasangannya: swap `GenerateSignedUploadUrl::forLocal()` di `AppServiceProvider`
+  yang menandatangani **path telanjang** (`/livewire/upload-file`) lalu memasang
+  prefix untuk browser. Lihat catatan penting di bawah (kalau tidak, upload → 401).
+- `APP_BASE_PATH` dibaca lewat **`config('app.base_path')`** (di `ForceBasePath` &
+  `AppServiceProvider`), **bukan `env()` langsung** — supaya tetap benar setelah
+  `php artisan config:cache` (env() di luar file config jadi `null` saat di-cache).
 - SSO/CAS (`SSOController`) memakai `route()`/`secure_url()`, jadi service-URL &
   redirect callback **otomatis** ikut `/kageo` — **tidak perlu diubah**.
 
@@ -46,6 +54,33 @@ npm run build            # asset Vite di-generate; URL-nya ikut prefix saat runt
 ```
 
 Mau balik ke root domain? Set `APP_BASE_PATH=` (kosong), lalu `config:cache` ulang.
+
+> **Kenapa upload file tidak 401 lagi.** `ForceBasePath` memaksa root URL =
+> `host + /kageo`, sehingga `temporarySignedRoute(absolute:false)` bawaan ikut
+> menandatangani prefix (`/kageo/livewire/upload-file`). Padahal controller
+> memvalidasi path **telanjang** `/livewire/upload-file` (prefix sudah di-strip)
+> → signature mismatch → `abort(401)`. Karena itu `forLocal()` menandatangani
+> path telanjang secara manual (`hash_hmac('sha256', '/livewire/upload-file?expires=…', config('app.key'))`).
+> Jangan kembalikan ke `temporarySignedRoute` tanpa memperhitungkan ini.
+
+---
+
+## Dev lokal (`php artisan serve` / `composer dev`)
+
+`artisan serve` (server bawaan PHP) memetakan URL langsung ke filesystem, jadi
+`/kageo/js/...` dicari di `public/kageo/...` yang tidak ada → **404 untuk semua
+aset statis** (Filament css/js, favicon, dll). Route tetap jalan (di-strip
+`ForceBasePath`), hanya file statis yang gagal.
+
+Workaround lokal — symlink `public/kageo` ke `public/` (sudah di-`.gitignore`):
+
+```bash
+ln -sfn . public/kageo
+```
+
+Alternatif: set `APP_BASE_PATH=` (kosong) di `.env` lokal → jalan di root, tanpa
+symlink. Di **produksi** ini bukan urusan aplikasi — nginx/Apache yang meng-`alias`
+`/kageo/` ke `public/` (lihat bawah).
 
 ---
 
@@ -165,6 +200,10 @@ Buka halaman & cek di HTML bahwa link/asset berawalan `/kageo/...`.
 | Halaman muncul tapi CSS/JS 404 | Static file tidak dilayani dari `public/` | Pastikan `try_files $uri` / `Alias` menunjuk ke `public/`, jalankan `npm run build` & `storage:link` |
 | URL/link jadi `/kageo/kageo/...` (dobel) | `APP_URL` sudah memuat `/kageo` | `APP_URL` isi domain saja |
 | Livewire error / tombol tidak jalan | Prefix Livewire tidak ikut | Pastikan `APP_BASE_PATH` benar lalu `php artisan config:cache` |
+| **Upload file gagal, `upload-file` → 401** | Signature ditandatangani atas `/kageo/...` tapi divalidasi atas path telanjang | Sudah diperbaiki di `GenerateSignedUploadUrl::forLocal()` (tanda tangan manual path telanjang). Pastikan kode ter-deploy + `config('app.key')` sama antara web & queue |
+| `/kageo` (tanpa trailing slash) → 404, tapi `/kageo/` & sub-path OK | Edge case path kosong setelah strip | Abaikan / redirect `/kageo` → `/kageo/` di web server |
+| Semua aset `/kageo/*` 404 **hanya di lokal** | `php artisan serve` tidak melayani `public/kageo/...` | Symlink `ln -sfn . public/kageo` (lihat "Dev lokal"), atau `APP_BASE_PATH=` kosong lokal |
+| `config:cache` di prod bikin `/kageo` hilang | `env('APP_BASE_PATH')` null saat config di-cache | Sudah diperbaiki: dibaca via `config('app.base_path')` (`config/app.php`). Pastikan kode ter-deploy |
 | Redirect SSO keluar dari `/kageo` | `APP_URL` salah / config lama ter-cache | Cek `APP_URL`, jalankan `config:cache` ulang |
 | Ganti env tapi tidak berubah | Config ter-cache | `php artisan config:cache` (bukan hanya `config:clear`) |
 
