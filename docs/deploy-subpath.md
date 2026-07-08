@@ -77,7 +77,7 @@ server {
             include fastcgi_params;
             fastcgi_param SCRIPT_FILENAME $request_filename;
             fastcgi_param REQUEST_URI     $request_uri;   # WAJIB: prefix /kageo ikut
-            fastcgi_pass unix:/var/run/php/php8.4-fpm.sock;
+            fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
         }
     }
 
@@ -112,7 +112,7 @@ server {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
         fastcgi_param REQUEST_URI     $request_uri;
-        fastcgi_pass unix:/var/run/php/php8.4-fpm.sock;
+        fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
     }
 }
 ```
@@ -167,3 +167,71 @@ Buka halaman & cek di HTML bahwa link/asset berawalan `/kageo/...`.
 | Livewire error / tombol tidak jalan | Prefix Livewire tidak ikut | Pastikan `APP_BASE_PATH` benar lalu `php artisan config:cache` |
 | Redirect SSO keluar dari `/kageo` | `APP_URL` salah / config lama ter-cache | Cek `APP_URL`, jalankan `config:cache` ulang |
 | Ganti env tapi tidak berubah | Config ter-cache | `php artisan config:cache` (bukan hanya `config:clear`) |
+
+---
+
+## Queue worker untuk fitur Import (Supervisor)
+
+Import Filament (`DataKoleksiImporter`) diproses lewat **queue** (`QUEUE_CONNECTION=database`).
+Tanpa worker, import "mulai" tapi tidak pernah selesai. Jalankan worker via Supervisor.
+
+### Prasyarat
+
+```bash
+cd /home/kolmusdev/koleksi-mg
+which php8.5                          # cek path binary PHP 8.5
+php8.5 artisan migrate               # tabel jobs, job_batches, imports, dll.
+chown -R kolmusdev:kolmusdev storage bootstrap/cache
+```
+
+`.env`: pastikan `DB_QUEUE_RETRY_AFTER=300` (harus > `--timeout` worker → cegah import diproses dobel).
+
+### Config Supervisor
+
+`/etc/supervisor/conf.d/kageo-worker.conf`:
+```ini
+[program:kageo-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=/usr/bin/php8.5 /home/kolmusdev/koleksi-mg/artisan queue:work --queue=default --sleep=3 --tries=3 --timeout=280 --max-time=3600
+directory=/home/kolmusdev/koleksi-mg
+user=kolmusdev
+numprocs=1
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=3600
+redirect_stderr=true
+stdout_logfile=/home/kolmusdev/koleksi-mg/storage/logs/worker.log
+stdout_logfile_maxbytes=50MB
+stdout_logfile_backups=3
+```
+
+- `--timeout=280` < `DB_QUEUE_RETRY_AFTER=300` → tidak ada double-processing.
+- `--max-time=3600` → daur-ulang worker tiap jam (cegah memory leak).
+- `stopwaitsecs=3600` → import yang sedang jalan diselesaikan dulu saat restart.
+- `numprocs` → naikkan ke 2+ bila import besar sering.
+
+### Aktifkan & verifikasi
+
+```bash
+sudo supervisorctl reread && sudo supervisorctl update
+sudo supervisorctl start kageo-worker:*
+sudo supervisorctl status kageo-worker:*        # -> RUNNING
+tail -f /home/kolmusdev/koleksi-mg/storage/logs/worker.log
+```
+
+### WAJIB setiap deploy
+
+Worker memuat kode ke memori — restart agar pakai kode baru (Supervisor start ulang otomatis):
+```bash
+php8.5 artisan queue:restart
+```
+
+### Troubleshooting queue
+
+| Gejala | Cek |
+|---|---|
+| Worker `FATAL`/`BACKOFF` | `tail storage/logs/worker.log` → path php salah / permission `storage/` |
+| Import mentok "processing" | `sudo supervisorctl status` (worker mati?) + `php8.5 artisan queue:failed` |
+| Job gagal berulang | `php8.5 artisan queue:failed` → perbaiki → `php8.5 artisan queue:retry all` |
