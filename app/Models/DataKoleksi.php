@@ -230,18 +230,47 @@ class DataKoleksi extends Model implements HasMedia
             ];
         }
 
+        // Normalize slashes to hyphens (e.g. 13/09/1969 -> 13-09-1969)
+        $normalized = str_replace('/', '-', $value);
+
         // Try standard formats like DD-MM-YYYY or YYYY-MM-DD
-        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $matches)) {
-            return ['tgl' => (int)$matches[3], 'bulan' => (int)$matches[2], 'tahun' => (int)$matches[1]];
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $normalized, $matches)) {
+            $tgl = (int)$matches[3];
+            $bulan = (int)$matches[2];
+            $tahun = (int)$matches[1];
+            return [
+                'tgl' => $tgl > 0 ? $tgl : null,
+                'bulan' => $bulan > 0 ? $bulan : null,
+                'tahun' => $tahun > 0 ? $tahun : null,
+            ];
         }
-        if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $value, $matches)) {
-            return ['tgl' => (int)$matches[1], 'bulan' => (int)$matches[2], 'tahun' => (int)$matches[3]];
+        if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $normalized, $matches)) {
+            $tgl = (int)$matches[1];
+            $bulan = (int)$matches[2];
+            $tahun = (int)$matches[3];
+            return [
+                'tgl' => $tgl > 0 ? $tgl : null,
+                'bulan' => $bulan > 0 ? $bulan : null,
+                'tahun' => $tahun > 0 ? $tahun : null,
+            ];
         }
-        if (preg_match('/^(\d{2})-(\d{4})$/', $value, $matches)) {
-            return ['tgl' => null, 'bulan' => (int)$matches[1], 'tahun' => (int)$matches[2]];
+        if (preg_match('/^(\d{2})-(\d{4})$/', $normalized, $matches)) {
+            $bulan = (int)$matches[1];
+            $tahun = (int)$matches[2];
+            return [
+                'tgl' => null,
+                'bulan' => $bulan > 0 ? $bulan : null,
+                'tahun' => $tahun > 0 ? $tahun : null,
+            ];
         }
-        if (preg_match('/^(\d{4})-(\d{2})$/', $value, $matches)) {
-            return ['tgl' => null, 'bulan' => (int)$matches[2], 'tahun' => (int)$matches[1]];
+        if (preg_match('/^(\d{4})-(\d{2})$/', $normalized, $matches)) {
+            $bulan = (int)$matches[2];
+            $tahun = (int)$matches[1];
+            return [
+                'tgl' => null,
+                'bulan' => $bulan > 0 ? $bulan : null,
+                'tahun' => $tahun > 0 ? $tahun : null,
+            ];
         }
         if (is_numeric($value)) {
             return ['tgl' => null, 'bulan' => null, 'tahun' => (int)$value];
