@@ -65,10 +65,10 @@ class KoleksiPage extends Component
 
         if (!empty($this->search)) {
             $koleksiQuery->where(function($query) {
-                $query->where('nama_koleksi', 'like', '%' . $this->search . '%')
-                      ->orWhere('no_registrasi', 'like', '%' . $this->search . '%')
-                      ->orWhere('no_inventaris', 'like', '%' . $this->search . '%')
-                      ->orWhere('deskripsi_koleksi', 'like', '%' . $this->search . '%');
+                $query->whereLike('nama_koleksi', '%' . $this->search . '%')
+                      ->orWhereLike('no_registrasi', '%' . $this->search . '%')
+                      ->orWhereLike('no_inventaris', '%' . $this->search . '%')
+                      ->orWhereLike('deskripsi_koleksi', '%' . $this->search . '%');
             });
         }
 

@@ -661,7 +661,7 @@ class ViewStorageResource extends Resource
                                 return $query->where('no_slot', $noSlot);
                             })
                             ->when($data['lokasi_search'] ?? null, function (Builder $query, $lokasi) {
-                                return $query->where('lokasi', 'like', "%{$lokasi}%");
+                                return $query->whereLike('lokasi', "%{$lokasi}%");
                             });
                     })
 

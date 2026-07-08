@@ -17,32 +17,56 @@ return new class extends Migration
     public function up(): void
     {
         // 1. Widen the integer columns to short strings so leading zeros persist.
-        Schema::table('data_koleksis', function (Blueprint $table) {
+        if (DB::getDriverName() === 'pgsql') {
+            // Postgres tidak bisa cast integer -> varchar otomatis; butuh USING.
             foreach ($this->koleksiFields as $field) {
-                $table->string($field, 2)->nullable()->change();
+                DB::statement("ALTER TABLE data_koleksis ALTER COLUMN {$field} TYPE VARCHAR(2) USING {$field}::VARCHAR");
+                DB::statement("ALTER TABLE data_koleksis ALTER COLUMN {$field} DROP NOT NULL");
             }
-        });
+        } else {
+            Schema::table('data_koleksis', function (Blueprint $table) {
+                foreach ($this->koleksiFields as $field) {
+                    $table->string($field, 2)->nullable()->change();
+                }
+            });
+        }
 
-        // 2. Backfill existing rows to zero-padded two-digit values.
+        // 2. Backfill existing rows to zero-padded two-digit values (portabel, di PHP).
         foreach ($this->koleksiFields as $field) {
             DB::table('data_koleksis')
                 ->whereNotNull($field)
                 ->where($field, '!=', '')
-                ->update([$field => DB::raw("LPAD(`{$field}`, 2, '0')")]);
+                ->pluck($field, 'id')
+                ->each(function ($value, $id) use ($field) {
+                    DB::table('data_koleksis')->where('id', $id)
+                        ->update([$field => str_pad((string) $value, 2, '0', STR_PAD_LEFT)]);
+                });
         }
 
         // 3. Pad purely-numeric storage names (No. Storage) to two digits.
         DB::table('storages')
-            ->whereRaw("`nama` REGEXP '^[0-9]+$'")
-            ->update(['nama' => DB::raw("LPAD(`nama`, 2, '0')")]);
+            ->whereNotNull('nama')
+            ->pluck('nama', 'id')
+            ->each(function ($nama, $id) {
+                if (ctype_digit((string) $nama)) {
+                    DB::table('storages')->where('id', $id)
+                        ->update(['nama' => str_pad((string) $nama, 2, '0', STR_PAD_LEFT)]);
+                }
+            });
     }
 
     public function down(): void
     {
-        Schema::table('data_koleksis', function (Blueprint $table) {
+        if (DB::getDriverName() === 'pgsql') {
             foreach ($this->koleksiFields as $field) {
-                $table->integer($field)->nullable()->change();
+                DB::statement("ALTER TABLE data_koleksis ALTER COLUMN {$field} TYPE INTEGER USING NULLIF({$field}, '')::INTEGER");
             }
-        });
+        } else {
+            Schema::table('data_koleksis', function (Blueprint $table) {
+                foreach ($this->koleksiFields as $field) {
+                    $table->integer($field)->nullable()->change();
+                }
+            });
+        }
     }
 };

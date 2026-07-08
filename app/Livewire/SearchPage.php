@@ -30,14 +30,14 @@ class SearchPage extends Component
             // Tambahkan kondisi pencarian untuk setiap kata
             $koleksiQuery->where(function ($query) use ($keywords) {
                 foreach ($keywords as $keyword) {
-                    $query->orWhere('nama_koleksi', 'like', '%' . $keyword . '%')
-                        ->orWhere('deskripsi_koleksi', 'like', '%' . $keyword . '%')
-                        ->orWhere('pulau', 'like', '%' . $keyword . '%')
-                        ->orWhere('alamat', 'like', '%' . $keyword . '%')
-                        ->orWhere('lembar_peta_geologi', 'like', '%' . $keyword . '%')
-                        ->orWhere('kolektor', 'like', '%' . $keyword . '%')
-                        ->orWhere('propinsi', 'like', '%' . $keyword . '%')
-                        ->orWhere('kota', 'like', '%' . $keyword . '%');
+                    $query->orWhereLike('nama_koleksi', '%' . $keyword . '%')
+                        ->orWhereLike('deskripsi_koleksi', '%' . $keyword . '%')
+                        ->orWhereLike('pulau', '%' . $keyword . '%')
+                        ->orWhereLike('alamat', '%' . $keyword . '%')
+                        ->orWhereLike('lembar_peta_geologi', '%' . $keyword . '%')
+                        ->orWhereLike('kolektor', '%' . $keyword . '%')
+                        ->orWhereLike('propinsi', '%' . $keyword . '%')
+                        ->orWhereLike('kota', '%' . $keyword . '%');
                 }
             });
 

@@ -1,7 +1,25 @@
 # Analisis Migrasi Database: MySQL → PostgreSQL
 
-> Dokumen analisis dampak. Belum ada perubahan kode yang dilakukan.
-> Dibuat: 2026-07-06
+> Dokumen analisis dampak.
+> Dibuat: 2026-07-06 · Perbaikan kode diterapkan: 2026-07-08
+
+## ✅ Status perbaikan (2026-07-08)
+
+Semua isu WAJIB & PERLU sudah diperbaiki agar kode portabel MySQL ⇄ PostgreSQL:
+
+| Isu | File | Perbaikan |
+|---|---|---|
+| `SET FOREIGN_KEY_CHECKS` (MySQL-only) | `database/seeders/PeminjamanPengembalianSeeder.php` | Driver-aware: `TRUNCATE … RESTART IDENTITY CASCADE` (pgsql) / `FOREIGN_KEY_CHECKS` (mysql) |
+| Backtick + `REGEXP` + `LPAD` di raw SQL | `database/migrations/2026_07_06_100000_convert_storage_numbers_to_string.php` | Backfill dipindah ke PHP (`str_pad`/`ctype_digit`); type-change pgsql pakai `ALTER … USING` |
+| `LIKE` case-sensitive di search | `KoleksiPage`, `KoleksiDetailPage`, `SearchPage`, `ViewStorageResource` | `whereLike`/`orWhereLike` → `ILIKE` di pgsql, `LIKE` di mysql (case-insensitive) |
+| `->change()` integer→string tanpa `USING` | migration di atas | Ditangani lewat cabang pgsql `ALTER … USING` |
+
+Yang **sengaja dibiarkan** (aman): `DataKoleksi.php:340,360` — `LIKE 'MGB%'` / prefix `no_inventaris`
+adalah pencocokan kode yang selalu uppercase, bukan search bebas-teks.
+
+Yang tetap manual saat deploy: set `.env` (pgsql) + pasang ekstensi `pdo_pgsql`.
+
+---
 
 ## Status saat ini
 

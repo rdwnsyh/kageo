@@ -19,13 +19,25 @@ class PeminjamanPengembalianSeeder extends Seeder
      */
     public function run(): void
     {
-        // Truncate tables to ensure a clean run
-        DB::statement('SET FOREIGN_KEY_CHECKS = 0;');
-        Loan::truncate();
-        LoanItem::truncate();
-        Pengembalian::truncate();
-        PengembalianItem::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS = 1;');
+        // Truncate tables to ensure a clean run (portable MySQL <-> PostgreSQL)
+        $tables = [
+            (new PengembalianItem)->getTable(),
+            (new Pengembalian)->getTable(),
+            (new LoanItem)->getTable(),
+            (new Loan)->getTable(),
+        ];
+
+        if (DB::getDriverName() === 'pgsql') {
+            // Satu statement TRUNCATE ... CASCADE menangani foreign key sekaligus.
+            $quoted = collect($tables)->map(fn ($t) => '"' . $t . '"')->implode(', ');
+            DB::statement("TRUNCATE {$quoted} RESTART IDENTITY CASCADE");
+        } else {
+            DB::statement('SET FOREIGN_KEY_CHECKS = 0;');
+            foreach ($tables as $table) {
+                DB::table($table)->truncate();
+            }
+            DB::statement('SET FOREIGN_KEY_CHECKS = 1;');
+        }
 
         $users = User::whereIn('id', [7, 10, 2])->get();
         if ($users->isEmpty()) {
