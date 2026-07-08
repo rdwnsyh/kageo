@@ -14,7 +14,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            UserSeeder::class,
+            ShieldSeeder::class,   // role + permission (harus sebelum UserSeeder)
+            UserSeeder::class,     // user + assign role
             UmurGeologiSeeder::class,
         ]);
     }
