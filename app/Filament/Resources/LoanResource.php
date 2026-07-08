@@ -180,6 +180,7 @@ class LoanResource extends Resource
                                 ])->columns(4)
                         ])
                 ])
+                ->skippable(fn (string $operation): bool => $operation === 'view')
                 ->submitAction(view('filament.components.wizard-submit'))
                 ->columnSpanFull()
             ]);

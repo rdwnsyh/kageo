@@ -160,6 +160,7 @@ class PengembalianResource extends Resource
                                 ->deletable(false)
                         ])
                 ])
+                ->skippable(fn (string $operation): bool => $operation === 'view')
                 ->submitAction(view('filament.components.wizard-submit'))
                 ->columnSpanFull()
             ]);
