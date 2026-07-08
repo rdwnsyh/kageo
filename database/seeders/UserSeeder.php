@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -58,6 +59,14 @@ class UserSeeder extends Seeder
             );
 
             $user->syncRoles($data['roles']);
+
+            // Model User::setPasswordAttribute memaksa password user internal jadi null
+            // (login via SSO). Untuk UAT — agar SEMUA akun (termasuk internal dgn NIP
+            // dummy) bisa login pakai "password" sesuai docs — set langsung via query,
+            // melewati mutator. Tidak mengganggu login SSO (SSO login by NIP, bukan password).
+            DB::table('users')->where('id', $user->id)->update([
+                'password' => Hash::make('password'),
+            ]);
         }
 
         // Bersihkan cache permission Spatie agar role langsung berlaku.
