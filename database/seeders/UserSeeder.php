@@ -1,0 +1,66 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
+/**
+ * Akun sesuai docs/daftar_akun_pengujian.md.
+ *
+ * ⚠️ Password semua akun = "password" — INI AKUN UJI/UAT.
+ * Untuk produksi nyata, ganti password atau jangan jalankan seeder ini.
+ *
+ * Idempotent: aman dijalankan ulang (updateOrCreate + syncRoles).
+ */
+class UserSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // 1. Pastikan semua role ada (guard 'web').
+        $roles = [
+            'super_admin', 'Administrator', 'Admin Koleksi', 'Data Entry',
+            'Auditor', 'Peminjam', 'Pengunjung', 'panel_user', 'user',
+        ];
+        foreach ($roles as $role) {
+            Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+        }
+
+        // 2. Akun sesuai docs (nama, email, type, nip, roles).
+        $users = [
+            ['name' => 'Admin',                              'email' => 'admin@admin.com',            'type' => 'internal',  'nip' => '1234567890',         'roles' => ['Administrator', 'Admin Koleksi', 'Data Entry']],
+            ['name' => 'Desrina Putri Mustikasari, M.MSI.',  'email' => 'desrina.putri@esdm.go.id',   'type' => 'internal',  'nip' => '198701012015032001', 'roles' => ['Administrator']],
+            ['name' => 'Administrator',                      'email' => 'admin@kageo.id',             'type' => 'eksternal', 'nip' => null,                 'roles' => ['Administrator']],
+            ['name' => 'Admin Koleksi',                      'email' => 'adminkoleksi@kageo.id',      'type' => 'internal',  'nip' => '9876543210',         'roles' => ['Admin Koleksi']],
+            ['name' => 'Data Entry',                         'email' => 'dataentry@kageo.id',         'type' => 'internal',  'nip' => '1122334455',         'roles' => ['Data Entry']],
+            ['name' => 'budi',                               'email' => 'budi1@mail',                 'type' => 'eksternal', 'nip' => null,                 'roles' => ['Data Entry']],
+            ['name' => 'Peminjam',                           'email' => 'peminjam@kageo.id',          'type' => 'eksternal', 'nip' => null,                 'roles' => ['Peminjam']],
+            ['name' => 'Auditor',                            'email' => 'auditor@kageo.id',           'type' => 'internal',  'nip' => '5566778899',         'roles' => ['Auditor']],
+            ['name' => 'Pengunjung',                         'email' => 'pengunjung@kageo.id',        'type' => 'eksternal', 'nip' => null,                 'roles' => ['Pengunjung']],
+            ['name' => 'Tri Haryanto, S.T.',                 'email' => 'tri.haryanto@esdm.go.id',    'type' => 'internal',  'nip' => '197505052003121001', 'roles' => ['Pengunjung']],
+        ];
+
+        foreach ($users as $data) {
+            $user = User::updateOrCreate(
+                ['email' => $data['email']],
+                [
+                    'name'                  => $data['name'],
+                    'nip'                   => $data['nip'],
+                    'type'                  => $data['type'],
+                    'password'              => Hash::make('password'),
+                    'email_verified_at'     => now(),
+                    'password_changed_at'   => now(),
+                    'force_password_change' => false,
+                ]
+            );
+
+            $user->syncRoles($data['roles']);
+        }
+
+        // Bersihkan cache permission Spatie agar role langsung berlaku.
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+}
