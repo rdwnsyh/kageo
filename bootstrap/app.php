@@ -16,11 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(at: '*');
 
-        // Register middleware alias
-        // Add global middleware untuk base path
-        $middleware->web(prepend: [
-            \App\Http\Middleware\ForceBasePath::class,
-        ]);
+        // Global middleware untuk subpath deployment — HARUS jalan sebelum
+        // routing agar prefix (APP_BASE_PATH) di-strip untuk pencocokan route.
+        $middleware->prepend(\App\Http\Middleware\ForceBasePath::class);
         $middleware->web(append: [
             \App\Http\Middleware\FrontendAccessControl::class,
         ]);

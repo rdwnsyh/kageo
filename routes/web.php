@@ -56,7 +56,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('password.expired.update');
 });
 
-// Livewire upload route with kageo prefix
-Route::post('/kageo/livewire/upload-file', [\Livewire\Features\SupportFileUploads\FileUploadController::class, 'handle'])
+// Livewire upload route, prefix mengikuti APP_BASE_PATH (lihat config/livewire.php)
+Route::post(config('livewire.upload_url'), [\Livewire\Features\SupportFileUploads\FileUploadController::class, 'handle'])
     ->middleware(['web'])
     ->name('kageo.livewire.upload-file');

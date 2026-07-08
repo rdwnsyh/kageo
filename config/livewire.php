@@ -184,7 +184,8 @@ return [
 
     'release_token' => 'a',
 
-    'update_uri' => env('APP_ENV') === 'local' ? '/livewire/update' : '/kageo/livewire/update',
-    // 'asset_url' => 'https://ngembangin.esdm.go.id/kageo'
-    'upload_url' => env('APP_ENV') === 'local' ? '/livewire/upload-file' : '/kageo/livewire/upload-file'
+    // Prefix subpath deployment (mis. "/kageo"). Kosong = deploy di root domain.
+    // Semua diturunkan dari satu env APP_BASE_PATH.
+    'update_uri' => rtrim((string) env('APP_BASE_PATH', ''), '/') . '/livewire/update',
+    'upload_url' => rtrim((string) env('APP_BASE_PATH', ''), '/') . '/livewire/upload-file',
 ];

@@ -42,13 +42,17 @@ class AppServiceProvider extends ServiceProvider
             $activity->properties = $properties;
         });
 
-        if (config('app.env') !== 'local') {
-            Livewire::setUpdateRoute(function ($handle) {
-               return Route::post(env('LIVEWIRE_UPDATE_URL'), $handle)->middleware(['web']);
+        // Subpath deployment: semua endpoint Livewire di-prefix dengan APP_BASE_PATH.
+        // Kosong = deploy di root, biarkan Livewire pakai default-nya.
+        $basePath = rtrim((string) env('APP_BASE_PATH', ''), '/');
+
+        if ($basePath !== '') {
+            Livewire::setUpdateRoute(function ($handle) use ($basePath) {
+                return Route::post($basePath . '/livewire/update', $handle)->middleware(['web']);
             });
 
-            Livewire::setScriptRoute(function ($handle) {
-                return Route::get('/kageo/livewire/livewire.js', $handle);
+            Livewire::setScriptRoute(function ($handle) use ($basePath) {
+                return Route::get($basePath . '/livewire/livewire.js', $handle);
             });
         }
     }
