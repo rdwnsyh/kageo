@@ -55,5 +55,26 @@ class AppServiceProvider extends ServiceProvider
                 return Route::get($basePath . '/livewire/livewire.js', $handle);
             });
         }
+
+        // Tandatangani URL upload Livewire secara RELATIF (path saja), lalu prepend
+        // base path. Tahan multi-host (domain/IP), proxy, dan beda http/https.
+        // Berpasangan dengan App\Http\Controllers\LivewireUploadController.
+        \Facades\Livewire\Features\SupportFileUploads\GenerateSignedUploadUrl::swap(
+            new class extends \Livewire\Features\SupportFileUploads\GenerateSignedUploadUrl {
+                public function forLocal()
+                {
+                    $basePath = rtrim((string) env('APP_BASE_PATH', ''), '/');
+
+                    $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+                        'livewire.upload-file',
+                        now()->addMinutes(\Livewire\Features\SupportFileUploads\FileUploadConfiguration::maxUploadTime()),
+                        [],
+                        absolute: false,
+                    );
+
+                    return $basePath . $url;
+                }
+            }
+        );
     }
 }
