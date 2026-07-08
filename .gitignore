@@ -22,3 +22,6 @@ yarn-error.log
 /.zed
 .env.*
 !.env.example
+
+# Local-only: symlink so `php artisan serve` resolves /kageo/* static assets (subpath dev)
+/public/kageo

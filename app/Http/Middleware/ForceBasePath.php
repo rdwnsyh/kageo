@@ -30,7 +30,7 @@ class ForceBasePath
 
     public function handle(Request $request, Closure $next): Response
     {
-        $basePath = rtrim((string) env('APP_BASE_PATH', ''), '/');
+        $basePath = (string) config('app.base_path', '');
 
         if ($basePath !== '' && ! app()->runningInConsole()) {
             $path = '/' . ltrim(explode('?', (string) $request->server->get('REQUEST_URI', ''), 2)[0], '/');

@@ -55,6 +55,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Base Path (subpath deployment)
+    |--------------------------------------------------------------------------
+    |
+    | Prefix subpath saat app dideploy bukan di root domain (mis. "/kageo").
+    | Kosong = deploy di root. DIBACA lewat config() (bukan env() langsung)
+    | supaya tetap benar setelah `php artisan config:cache` — env() di luar
+    | file config akan null saat config di-cache.
+    |
+    */
+
+    'base_path' => rtrim((string) env('APP_BASE_PATH', ''), '/'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

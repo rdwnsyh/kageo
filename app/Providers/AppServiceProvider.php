@@ -44,7 +44,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Subpath deployment: semua endpoint Livewire di-prefix dengan APP_BASE_PATH.
         // Kosong = deploy di root, biarkan Livewire pakai default-nya.
-        $basePath = rtrim((string) env('APP_BASE_PATH', ''), '/');
+        $basePath = (string) config('app.base_path', '');
 
         if ($basePath !== '') {
             Livewire::setUpdateRoute(function ($handle) use ($basePath) {
@@ -63,16 +63,41 @@ class AppServiceProvider extends ServiceProvider
             new class extends \Livewire\Features\SupportFileUploads\GenerateSignedUploadUrl {
                 public function forLocal()
                 {
-                    $basePath = rtrim((string) env('APP_BASE_PATH', ''), '/');
+                    $basePath = (string) config('app.base_path', '');
 
-                    $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
-                        'livewire.upload-file',
-                        now()->addMinutes(\Livewire\Features\SupportFileUploads\FileUploadConfiguration::maxUploadTime()),
-                        [],
-                        absolute: false,
+                    $expiration = now()->addMinutes(
+                        \Livewire\Features\SupportFileUploads\FileUploadConfiguration::maxUploadTime()
                     );
 
-                    return $basePath . $url;
+                    // Deploy di root domain: pakai perilaku standar Laravel (relatif).
+                    if ($basePath === '') {
+                        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+                            'livewire.upload-file', $expiration, [], absolute: false,
+                        );
+                    }
+
+                    // Deploy subpath (mis. /kageo): ForceBasePath memaksa root URL =
+                    // host + basePath, sehingga temporarySignedRoute(absolute:false)
+                    // IKUT menandatangani prefix ("/kageo/livewire/upload-file") — sebab
+                    // URL "relatif" hanya membuang scheme+host, BUKAN path dari forced
+                    // root. Padahal LivewireUploadController memvalidasi path TELANJANG
+                    // "/livewire/upload-file" (prefix sudah di-strip ForceBasePath),
+                    // sehingga signature tak pernah cocok -> 401.
+                    //
+                    // Solusi: tandatangani MANUAL terhadap path telanjang — identik dengan
+                    // string yang dihitung URL::hasValidSignature(absolute:false) di
+                    // controller (= '/'.$request->path().'?expires=...') — lalu pasang
+                    // prefix untuk browser. Scheme/host tidak masuk hitungan (relatif),
+                    // jadi tahan proxy/multi-host, TANPA memutasi state URL global
+                    // (aman untuk console/queue/test yang tidak melewati ForceBasePath).
+                    $relative = '/livewire/upload-file?expires=' . $expiration->getTimestamp();
+
+                    $key = \Illuminate\Support\Facades\Config::get('app.key');
+                    $key = is_array($key) ? ($key[0] ?? '') : $key;
+
+                    $signature = hash_hmac('sha256', $relative, $key);
+
+                    return $basePath . $relative . '&signature=' . $signature;
                 }
             }
         );
