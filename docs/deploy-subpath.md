@@ -79,7 +79,7 @@ ln -sfn . public/kageo
 ```
 
 Alternatif: set `APP_BASE_PATH=` (kosong) di `.env` lokal → jalan di root, tanpa
-symlink. Di **produksi** ini bukan urusan aplikasi — nginx/Apache yang meng-`alias`
+symlink. Di **produksi** ini bukan urusan aplikasi — nginx yang meng-`alias`
 `/kageo/` ke `public/` (lihat bawah).
 
 ---
@@ -112,7 +112,7 @@ server {
             include fastcgi_params;
             fastcgi_param SCRIPT_FILENAME $request_filename;
             fastcgi_param REQUEST_URI     $request_uri;   # WAJIB: prefix /kageo ikut
-            fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
+            fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
         }
     }
 
@@ -147,40 +147,10 @@ server {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
         fastcgi_param REQUEST_URI     $request_uri;
-        fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
+        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
     }
 }
 ```
-
----
-
-## Konfigurasi Apache
-
-Apache menangani subdirektori dengan mulus lewat `Alias`. `.htaccess` bawaan
-Laravel di `public/` sudah cukup.
-
-```apache
-<VirtualHost *:80>
-    ServerName kageo.my.id
-
-    Alias /kageo /var/www/kageo/public
-
-    <Directory /var/www/kageo/public>
-        Options -Indexes +FollowSymLinks
-        AllowOverride All
-        Require all granted
-    </Directory>
-</VirtualHost>
-```
-
-Jika rewrite di dalam subpath bermasalah, tambahkan di `public/.htaccess`
-(setelah `RewriteEngine On`):
-
-```apache
-RewriteBase /kageo/
-```
-
----
 
 ## Verifikasi cepat setelah deploy
 
@@ -196,8 +166,8 @@ Buka halaman & cek di HTML bahwa link/asset berawalan `/kageo/...`.
 
 | Gejala | Penyebab | Solusi |
 |---|---|---|
-| Semua halaman 404 | Web server tidak meneruskan `/kageo/*` ke `index.php` | Perbaiki block `location /kageo` / `Alias` |
-| Halaman muncul tapi CSS/JS 404 | Static file tidak dilayani dari `public/` | Pastikan `try_files $uri` / `Alias` menunjuk ke `public/`, jalankan `npm run build` & `storage:link` |
+| Semua halaman 404 | Web server tidak meneruskan `/kageo/*` ke `index.php` | Perbaiki block `location /kageo` / `alias` |
+| Halaman muncul tapi CSS/JS 404 | Static file tidak dilayani dari `public/` | Pastikan `try_files $uri` / `alias` menunjuk ke `public/`, jalankan `npm run build` & `storage:link` |
 | URL/link jadi `/kageo/kageo/...` (dobel) | `APP_URL` sudah memuat `/kageo` | `APP_URL` isi domain saja |
 | Livewire error / tombol tidak jalan | Prefix Livewire tidak ikut | Pastikan `APP_BASE_PATH` benar lalu `php artisan config:cache` |
 | **Upload file gagal, `upload-file` → 401** | Signature ditandatangani atas `/kageo/...` tapi divalidasi atas path telanjang | Sudah diperbaiki di `GenerateSignedUploadUrl::forLocal()` (tanda tangan manual path telanjang). Pastikan kode ter-deploy + `config('app.key')` sama antara web & queue |
@@ -218,8 +188,8 @@ Tanpa worker, import "mulai" tapi tidak pernah selesai. Jalankan worker via Supe
 
 ```bash
 cd /home/kolmusdev/koleksi-mg
-which php8.5                          # cek path binary PHP 8.5
-php8.5 artisan migrate               # tabel jobs, job_batches, imports, dll.
+which php8.3                          # cek path binary PHP 8.3
+php8.3 artisan migrate               # tabel jobs, job_batches, imports, dll.
 chown -R kolmusdev:kolmusdev storage bootstrap/cache
 ```
 
@@ -231,7 +201,7 @@ chown -R kolmusdev:kolmusdev storage bootstrap/cache
 ```ini
 [program:kageo-worker]
 process_name=%(program_name)s_%(process_num)02d
-command=/usr/bin/php8.5 /home/kolmusdev/koleksi-mg/artisan queue:work --queue=default --sleep=3 --tries=3 --timeout=280 --max-time=3600
+command=/usr/bin/php8.3 /home/kolmusdev/koleksi-mg/artisan queue:work --queue=default --sleep=3 --tries=3 --timeout=280 --max-time=3600
 directory=/home/kolmusdev/koleksi-mg
 user=kolmusdev
 numprocs=1
@@ -264,7 +234,7 @@ tail -f /home/kolmusdev/koleksi-mg/storage/logs/worker.log
 
 Worker memuat kode ke memori — restart agar pakai kode baru (Supervisor start ulang otomatis):
 ```bash
-php8.5 artisan queue:restart
+php8.3 artisan queue:restart
 ```
 
 ### Troubleshooting queue
@@ -272,5 +242,5 @@ php8.5 artisan queue:restart
 | Gejala | Cek |
 |---|---|
 | Worker `FATAL`/`BACKOFF` | `tail storage/logs/worker.log` → path php salah / permission `storage/` |
-| Import mentok "processing" | `sudo supervisorctl status` (worker mati?) + `php8.5 artisan queue:failed` |
-| Job gagal berulang | `php8.5 artisan queue:failed` → perbaiki → `php8.5 artisan queue:retry all` |
+| Import mentok "processing" | `sudo supervisorctl status` (worker mati?) + `php8.3 artisan queue:failed` |
+| Job gagal berulang | `php8.3 artisan queue:failed` → perbaiki → `php8.3 artisan queue:retry all` |
