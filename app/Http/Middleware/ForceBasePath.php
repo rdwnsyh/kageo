@@ -33,18 +33,33 @@ class ForceBasePath
         $basePath = (string) config('app.base_path', '');
 
         if ($basePath !== '' && ! app()->runningInConsole()) {
-            $path = '/' . ltrim(explode('?', (string) $request->server->get('REQUEST_URI', ''), 2)[0], '/');
+            $requestUri = (string) $request->server->get('REQUEST_URI', '');
+            [$path, $query] = array_pad(explode('?', $requestUri, 2), 2, null);
+            $path = '/' . ltrim($path, '/');
 
             // Hanya strip kalau web server memang meneruskan prefix (mis. /kageo/koleksi).
             // Kalau web server sudah menghapusnya, blok ini dilewati dengan aman.
             if ($path === $basePath || str_starts_with($path, $basePath . '/')) {
-                $request->server->set('SCRIPT_NAME', $basePath . '/index.php');
-                $request->server->set('PHP_SELF', $basePath . '/index.php');
-                // Deteksi baseUrl Symfony memakai basename(SCRIPT_FILENAME).
+                // Buang prefix LANGSUNG dari REQUEST_URI, lalu kosongkan SCRIPT_NAME.
+                // Dengan begitu Symfony menghitung pathInfo langsung dari URI bersih
+                // (baseUrl = ""), TIDAK lagi bergantung pada tebakan baseUrl dari
+                // SCRIPT_NAME. Tebakan itu benar untuk sub-path ("/kageo/koleksi")
+                // tapi MELESET untuk root telanjang "/kageo/": Symfony tetap
+                // menghasilkan pathInfo "/" namun router mengembalikan 405 (allow:
+                // HEAD). Strip eksplisit membuat "/kageo/" -> "/", "/kageo" -> "/",
+                // "/kageo/koleksi" -> "/koleksi" secara konsisten.
+                $stripped = substr($path, strlen($basePath));
+                if ($stripped === '') {
+                    $stripped = '/';
+                }
+
+                $request->server->set('REQUEST_URI', $stripped . ($query !== null ? '?' . $query : ''));
+                $request->server->set('SCRIPT_NAME', '');
+                $request->server->set('PHP_SELF', '');
                 $request->server->set('SCRIPT_FILENAME', public_path('index.php'));
 
                 // Request sudah sempat meng-cache path/baseUrl saat capture;
-                // reset agar dihitung ulang memakai SCRIPT_NAME yang baru.
+                // reset agar dihitung ulang memakai REQUEST_URI yang baru.
                 $this->resetResolvedRequestCache($request);
             }
 
