@@ -21,6 +21,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Subpath deployment di CONSOLE/QUEUE: ForceBasePath (yang menyetel
+        // URL::forceRootUrl + strip prefix) HANYA jalan di request web. Di queue
+        // worker / artisan, ia tidak jalan, sehingga URL yang di-generate (mis.
+        // link "download failed rows" pada notifikasi import, atau URL di email)
+        // memakai APP_URL tanpa prefix -> 404 di subpath. Set root manual dari
+        // APP_URL + base_path supaya URL di console/queue ikut prefix (mis. /kageo).
+        $consoleBasePath = (string) config('app.base_path', '');
+        if ($consoleBasePath !== '' && $this->app->runningInConsole()) {
+            URL::forceRootUrl(rtrim((string) config('app.url'), '/') . $consoleBasePath);
+        }
+
         // Grant all permissions to super_admin and Administrator roles
         Gate::before(function ($user, $ability) {
             return $user->hasAnyRole(['super_admin', 'Administrator']) ? true : null;
