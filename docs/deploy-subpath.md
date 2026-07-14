@@ -1,117 +1,114 @@
-# Deploy di Subpath (mis. `https://domain/kageo`)
+# Deploy di Subpath (`https://domain/kageo`)
 
-Aplikasi ini bisa dijalankan di **root domain** (`https://domain`) maupun di
-**subpath** (`https://domain/kageo`) hanya dengan mengubah **satu variabel env**:
-`APP_BASE_PATH`. Tidak ada path yang di-hardcode lagi.
+Dokumen ini mencerminkan **konfigurasi VPS produksi saat ini**
+(`ngembangin.esdm.go.id` / `10.22.4.207`, path `/kageo`).
 
-```env
-APP_BASE_PATH=        # kosong  -> deploy di root domain
-APP_BASE_PATH=/kageo  # /kageo  -> app diakses di https://domain/kageo
-```
+| Komponen | Nilai di VPS sekarang |
+|---|---|
+| Path project | `/home/kolmusdev/koleksi-mg` |
+| PHP-FPM | **8.3**, user **`www-data`**, socket `/var/run/php/php8.3-fpm.sock` |
+| Web server | nginx (`/etc/nginx/sites-enabled/koleksi-mg`) |
+| Database | PostgreSQL (`DB_CONNECTION=pgsql`) |
+| Session | Redis (`SESSION_DRIVER=redis`) |
+| Cache / Queue | `CACHE_STORE=database`, `QUEUE_CONNECTION=database` |
+| Queue worker | systemd service **`kageo-queue`** (user `www-data`) |
+| Akses | via domain **dan** IP, saat ini lewat **HTTP** |
 
-## Cara kerja (singkat)
+> **Aturan emas #1:** jalankan semua perintah `php artisan` di server sebagai
+> **`www-data`** (`sudo -u www-data php artisan …`) — sama dengan user PHP-FPM —
+> supaya kepemilikan file cache/log konsisten. Kalau dijalankan sebagai
+> `kolmusdev`, `route:cache`/log akan gagal `Permission denied`.
 
-- Middleware global `app/Http/Middleware/ForceBasePath.php` berjalan **sebelum
-  routing**. Ia menghapus prefix (`/kageo`) dari path sehingga router mencocokkan
-  route seperti biasa (`/koleksi`, `/admin`, …), lalu memaksa semua
-  `url()` / `asset()` / `route()` / `redirect()` menambahkan kembali prefix `/kageo`.
-- Karena prefix di-strip di sisi PHP, **konfigurasi web server jadi sederhana**:
-  cukup arahkan `/kageo` ke folder `public/` dan teruskan request PHP ke
-  `index.php`. Tidak perlu utak-atik `SCRIPT_NAME` di FastCGI.
-- Endpoint Livewire (`config/livewire.php`) mengikuti `APP_BASE_PATH`.
-- **Upload file Livewire** dilayani controller custom
-  `app/Http/Controllers/LivewireUploadController.php` yang memvalidasi signature
-  **relatif** (`hasValidSignature(absolute: false)`) — tahan proxy/multi-host.
-  Pasangannya: swap `GenerateSignedUploadUrl::forLocal()` di `AppServiceProvider`
-  yang menandatangani **path telanjang** (`/livewire/upload-file`) lalu memasang
-  prefix untuk browser. Lihat catatan penting di bawah (kalau tidak, upload → 401).
-- `APP_BASE_PATH` dibaca lewat **`config('app.base_path')`** (di `ForceBasePath` &
-  `AppServiceProvider`), **bukan `env()` langsung** — supaya tetap benar setelah
-  `php artisan config:cache` (env() di luar file config jadi `null` saat di-cache).
-- SSO/CAS (`SSOController`) memakai `route()`/`secure_url()`, jadi service-URL &
-  redirect callback **otomatis** ikut `/kageo` — **tidak perlu diubah**.
+---
 
-## Checklist `.env` produksi
+## 1. Cara kerja subpath (arsitektur)
+
+Aplikasi berjalan di root domain **atau** subpath hanya dengan satu env:
+`APP_BASE_PATH`. Prinsipnya **semua route ditulis TANPA prefix `/kageo`** —
+prefix diurus otomatis oleh middleware:
+
+- **`app/Http/Middleware/ForceBasePath.php`** (global, jalan **sebelum** routing):
+  1. **Strip prefix langsung dari `REQUEST_URI`** (`/kageo/koleksi` → `/koleksi`,
+     `/kageo/` → `/`). Tidak bergantung pada tebakan `baseUrl` Symfony via
+     `SCRIPT_NAME` (tebakan itu meleset untuk root telanjang `/kageo/` → dulu
+     menyebabkan **405**).
+  2. `URL::forceRootUrl(host + APP_BASE_PATH)` → semua `url()`/`asset()`/
+     `route()`/`redirect()` otomatis ber-prefix `/kageo`, mengikuti **host &
+     skema request** (jadi tetap benar via domain maupun IP, http maupun https).
+
+- **`AppServiceProvider::boot`**:
+  - **Route Livewire dibiarkan default (prefix-less)** — `/livewire/update`,
+    `/livewire/livewire.js`. **JANGAN** diprefix manual (`$basePath.'/livewire/...'`);
+    itu bikin endpoint dobel `/kageo/kageo/livewire/update` → **419 "Page Expired"**.
+  - Untuk **console/queue** (di mana `ForceBasePath` tidak jalan), root URL di-set
+    manual dari `APP_URL + APP_BASE_PATH`, supaya URL di job/notifikasi (mis. link
+    "download failed rows" import) tetap ber-prefix `/kageo`.
+
+- **`APP_BASE_PATH` dibaca via `config('app.base_path')`** (bukan `env()` langsung)
+  → tetap benar setelah `config:cache` (env() di luar file config jadi `null`
+  saat di-cache).
+
+- **SSO/CAS (`SSOController`)** memakai `route('login.sso')` (URL absolut, single
+  prefix, ikut skema request). **Jangan** pakai `secure_url(route('login.sso', [], false))`
+  — itu menambah root `/kageo` di atas path yang sudah `/kageo/...` → dobel
+  `/kageo/kageo/login/sso` + dipaksa https. Service CAS **tidak di-URL-encode**.
+
+- **Logout**: `FilamentSSOLogout` mengarahkan ke CAS Single Logout **hanya** bila
+  sesi ini hasil login SSO (flag session `login_via_sso` di-set `SSOController`).
+  Login via username/password → logout normal ke halaman login frontend
+  (tidak dilempar ke SSO), walau user bertipe `internal`.
+
+---
+
+## 2. Checklist `.env` produksi
 
 ```env
 APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://kageo.my.id     # DOMAIN SAJA, tanpa /kageo
-APP_BASE_PATH=/kageo            # <-- cukup ini untuk pindah ke subpath
+APP_DEBUG=false                       # ⚠️ di VPS sekarang masih 'true' — sebaiknya false di produksi
+APP_URL=https://ngembangin.esdm.go.id # DOMAIN SAJA, tanpa /kageo
+APP_BASE_PATH=/kageo                  # <-- cukup ini untuk pindah ke subpath
+ASSET_URL=                            # kosong = ikut host+prefix runtime
+
+DB_CONNECTION=pgsql
+SESSION_DRIVER=redis
+SESSION_COOKIE=kageo_session
+SESSION_SECURE_COOKIE=false           # lihat catatan HTTP vs HTTPS di bawah
+SESSION_SAME_SITE=lax
+
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+DB_QUEUE_RETRY_AFTER=700              # harus > --timeout worker (lihat §5)
 ```
 
-> Penting: `APP_URL` **tanpa** subpath. Prefix ditambahkan oleh middleware.
-> Jangan tulis `APP_URL=https://kageo.my.id/kageo` (akan dobel).
+> **`APP_URL` tanpa subpath.** Prefix ditambahkan middleware. Jangan tulis
+> `APP_URL=https://…/kageo` → akan dobel.
 
-Setelah mengubah env:
-
-```bash
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-php artisan storage:link
-npm run build            # asset Vite di-generate; URL-nya ikut prefix saat runtime
-```
-
-Mau balik ke root domain? Set `APP_BASE_PATH=` (kosong), lalu `config:cache` ulang.
-
-> **Kenapa upload file tidak 401 lagi.** `ForceBasePath` memaksa root URL =
-> `host + /kageo`, sehingga `temporarySignedRoute(absolute:false)` bawaan ikut
-> menandatangani prefix (`/kageo/livewire/upload-file`). Padahal controller
-> memvalidasi path **telanjang** `/livewire/upload-file` (prefix sudah di-strip)
-> → signature mismatch → `abort(401)`. Karena itu `forLocal()` menandatangani
-> path telanjang secara manual (`hash_hmac('sha256', '/livewire/upload-file?expires=…', config('app.key'))`).
-> Jangan kembalikan ke `temporarySignedRoute` tanpa memperhitungkan ini.
+> **`SESSION_SECURE_COOKIE`.** `true` = cookie ber-flag `Secure` → **hanya**
+> terkirim via HTTPS. Karena app ini juga diakses via **`http://10.22.4.207`**,
+> flag `Secure` membuat cookie dibuang di HTTP → sesi tidak tersimpan → login
+> password malah kelempar ke SSO. Maka di VPS ini **`false`**. Kalau nanti akses
+> **hanya** via HTTPS domain, kembalikan ke `true` demi keamanan.
 
 ---
 
-## Dev lokal (`php artisan serve` / `composer dev`)
+## 3. Konfigurasi Nginx (aktual VPS)
 
-`artisan serve` (server bawaan PHP) memetakan URL langsung ke filesystem, jadi
-`/kageo/js/...` dicari di `public/kageo/...` yang tidak ada → **404 untuk semua
-aset statis** (Filament css/js, favicon, dll). Route tetap jalan (di-strip
-`ForceBasePath`), hanya file statis yang gagal.
-
-Workaround lokal — symlink `public/kageo` ke `public/` (sudah di-`.gitignore`):
-
-```bash
-ln -sfn . public/kageo
-```
-
-Alternatif: set `APP_BASE_PATH=` (kosong) di `.env` lokal → jalan di root, tanpa
-symlink. Di **produksi** ini bukan urusan aplikasi — nginx yang meng-`alias`
-`/kageo/` ke `public/` (lihat bawah).
-
----
-
-## Konfigurasi Nginx
-
-Yang wajib disediakan web server hanya dua hal:
-1. Melayani file statis (`build/`, `images/`, `storage/`) dari `public/`.
-2. Meneruskan request `/kageo/*` lain ke `public/index.php` **dengan REQUEST_URI asli**.
-
-### Opsi A — `alias` (tanpa symlink)
+`/etc/nginx/sites-enabled/koleksi-mg`:
 
 ```nginx
 server {
-    listen 80;
-    server_name kageo.my.id;
+    listen 80 default_server;
+    server_name 10.22.4.207 ngembangin.esdm.go.id;
+    root /home/kolmusdev/koleksi-mg/public;
+    index index.php;
 
-    # root untuk sisa domain (opsional; boleh halaman lain / kosong)
-    root /var/www/other;
-    index index.php index.html;
-
-    # ---- Aplikasi KaGeo di /kageo ----
-    location ^~ /kageo {
-        alias /var/www/kageo/public;
-        index index.php;
-
+    location /kageo {
+        alias /home/kolmusdev/koleksi-mg/public;
         try_files $uri $uri/ @kageo;
 
         location ~ \.php$ {
-            include fastcgi_params;
+            include fastcgi_params;                          # menyediakan REQUEST_URI & QUERY_STRING
             fastcgi_param SCRIPT_FILENAME $request_filename;
-            fastcgi_param REQUEST_URI     $request_uri;   # WAJIB: prefix /kageo ikut
             fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
         }
     }
@@ -123,124 +120,186 @@ server {
 }
 ```
 
-### Opsi B — `root` + symlink (paling anti-ribet)
+> ### ⚠️ JANGAN pakai `?/$1` di `@kageo`
+> Versi lama memakai `rewrite /kageo/(.*)$ /kageo/index.php?/$1 last;`. Karena
+> replacement mengandung **`?`**, nginx **membuang query string asli** dan
+> menggantinya dengan `/$1`. Akibatnya `QUERY_STRING` untuk PHP jadi
+> `/livewire/upload-file` (bukan `expires=…&signature=…`) → validasi signature
+> upload gagal → **upload file 401**, dan **semua query param subpath** (mis.
+> `?page=2`) ikut hilang. Perbaikannya: hilangkan `?/$1` (seperti di atas). Laravel
+> tidak butuh `?/$1` karena `REQUEST_URI` sudah diteruskan lewat `fastcgi_params`.
 
-`alias` + `try_files` di Nginx kadang rewel. Alternatif yang paling stabil:
-buat symlink `public/` ke web root sebagai `kageo`, lalu pakai `root` biasa.
-
+Setelah edit nginx:
 ```bash
-ln -s /var/www/kageo/public /var/www/html/kageo
+sudo nginx -t && sudo systemctl reload nginx
 ```
-
-```nginx
-server {
-    listen 80;
-    server_name kageo.my.id;
-    root /var/www/html;          # /var/www/html/kageo -> symlink ke public
-    index index.php;
-
-    location /kageo {
-        try_files $uri $uri/ /kageo/index.php?$query_string;
-    }
-
-    location ~ \.php$ {
-        include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-        fastcgi_param REQUEST_URI     $request_uri;
-        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
-    }
-}
-```
-
-## Verifikasi cepat setelah deploy
-
-```bash
-curl -I https://kageo.my.id/kageo/up        # -> 200 (health check)
-curl -I https://kageo.my.id/kageo/login     # -> 200
-curl -I https://kageo.my.id/kageo/livewire/livewire.js   # -> 200
-```
-
-Buka halaman & cek di HTML bahwa link/asset berawalan `/kageo/...`.
-
-## Troubleshooting
-
-| Gejala | Penyebab | Solusi |
-|---|---|---|
-| Semua halaman 404 | Web server tidak meneruskan `/kageo/*` ke `index.php` | Perbaiki block `location /kageo` / `alias` |
-| Halaman muncul tapi CSS/JS 404 | Static file tidak dilayani dari `public/` | Pastikan `try_files $uri` / `alias` menunjuk ke `public/`, jalankan `npm run build` & `storage:link` |
-| URL/link jadi `/kageo/kageo/...` (dobel) | `APP_URL` sudah memuat `/kageo` | `APP_URL` isi domain saja |
-| Livewire error / tombol tidak jalan | Prefix Livewire tidak ikut | Pastikan `APP_BASE_PATH` benar lalu `php artisan config:cache` |
-| **Upload file gagal, `upload-file` → 401** | Signature ditandatangani atas `/kageo/...` tapi divalidasi atas path telanjang | Sudah diperbaiki di `GenerateSignedUploadUrl::forLocal()` (tanda tangan manual path telanjang). Pastikan kode ter-deploy + `config('app.key')` sama antara web & queue |
-| `/kageo` (tanpa trailing slash) → 404, tapi `/kageo/` & sub-path OK | Edge case path kosong setelah strip | Abaikan / redirect `/kageo` → `/kageo/` di web server |
-| Semua aset `/kageo/*` 404 **hanya di lokal** | `php artisan serve` tidak melayani `public/kageo/...` | Symlink `ln -sfn . public/kageo` (lihat "Dev lokal"), atau `APP_BASE_PATH=` kosong lokal |
-| `config:cache` di prod bikin `/kageo` hilang | `env('APP_BASE_PATH')` null saat config di-cache | Sudah diperbaiki: dibaca via `config('app.base_path')` (`config/app.php`). Pastikan kode ter-deploy |
-| Redirect SSO keluar dari `/kageo` | `APP_URL` salah / config lama ter-cache | Cek `APP_URL`, jalankan `config:cache` ulang |
-| Ganti env tapi tidak berubah | Config ter-cache | `php artisan config:cache` (bukan hanya `config:clear`) |
 
 ---
 
-## Queue worker untuk fitur Import (Supervisor)
-
-Import Filament (`DataKoleksiImporter`) diproses lewat **queue** (`QUEUE_CONNECTION=database`).
-Tanpa worker, import "mulai" tapi tidak pernah selesai. Jalankan worker via Supervisor.
-
-### Prasyarat
+## 4. Deploy / rilis kode
 
 ```bash
 cd /home/kolmusdev/koleksi-mg
-which php8.3                          # cek path binary PHP 8.3
-php8.3 artisan migrate               # tabel jobs, job_batches, imports, dll.
-chown -R kolmusdev:kolmusdev storage bootstrap/cache
+git pull
+
+# jalankan sebagai www-data (user PHP-FPM)
+sudo -u www-data php artisan optimize:clear
+sudo -u www-data php artisan config:cache
+sudo -u www-data php artisan route:cache      # penting: route Livewire ter-rebuild prefix-less
+sudo -u www-data php artisan view:cache
+sudo -u www-data php artisan migrate --force
+
+# asset frontend (mis. hook header X-Livewire) — jalankan sbg pemilik public/build
+npm run build
+
+# refresh opcache + kode worker
+sudo systemctl reload php8.3-fpm
+sudo systemctl restart kageo-queue            # worker cache kode di memori (WAJIB tiap deploy)
 ```
 
-`.env`: pastikan `DB_QUEUE_RETRY_AFTER=300` (harus > `--timeout` worker → cegah import diproses dobel).
+Balik ke root domain? `APP_BASE_PATH=` (kosong) lalu `config:cache` ulang.
 
-### Config Supervisor
+> **Header `X-Livewire`.** `resources/js/app.js` menyetel header `X-Livewire: 1`
+> pada tiap request Livewire (agar tidak dibuang WAF/proxy yang menghapus header
+> bernilai kosong). Nilai ini baru aktif setelah **`npm run build`** — kalau di
+> Network tab masih kosong, build di server belum ter-rebuild.
 
-`/etc/supervisor/conf.d/kageo-worker.conf`:
+---
+
+## 5. Queue worker (systemd) — WAJIB untuk Import
+
+Import Filament (`DataKoleksiImporter`) & notifikasi diproses lewat **queue**
+(`QUEUE_CONNECTION=database`). **Tanpa worker, import ke-upload tapi tidak pernah
+diproses** (job menumpuk di tabel `jobs`, data tak masuk).
+
+`/etc/systemd/system/kageo-queue.service` (aktual di VPS):
+
 ```ini
-[program:kageo-worker]
-process_name=%(program_name)s_%(process_num)02d
-command=/usr/bin/php8.3 /home/kolmusdev/koleksi-mg/artisan queue:work --queue=default --sleep=3 --tries=3 --timeout=280 --max-time=3600
-directory=/home/kolmusdev/koleksi-mg
-user=kolmusdev
-numprocs=1
-autostart=true
-autorestart=true
-stopasgroup=true
-killasgroup=true
-stopwaitsecs=3600
-redirect_stderr=true
-stdout_logfile=/home/kolmusdev/koleksi-mg/storage/logs/worker.log
-stdout_logfile_maxbytes=50MB
-stdout_logfile_backups=3
+[Unit]
+Description=KaGeo Laravel Queue Worker (imports, notifications)
+After=network.target postgresql.service
+
+[Service]
+User=www-data
+Group=www-data
+Restart=always
+RestartSec=3
+WorkingDirectory=/home/kolmusdev/koleksi-mg
+ExecStart=/usr/bin/php8.3 /home/kolmusdev/koleksi-mg/artisan queue:work database --sleep=3 --tries=3 --max-time=3600 --timeout=600
+TimeoutStopSec=630          # >= --timeout: beri worker waktu selesaikan job saat stop/restart
+StartLimitIntervalSec=0
+
+[Install]
+WantedBy=multi-user.target
 ```
 
-- `--timeout=280` < `DB_QUEUE_RETRY_AFTER=300` → tidak ada double-processing.
-- `--max-time=3600` → daur-ulang worker tiap jam (cegah memory leak).
-- `stopwaitsecs=3600` → import yang sedang jalan diselesaikan dulu saat restart.
-- `numprocs` → naikkan ke 2+ bila import besar sering.
+Aktifkan / kelola:
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now kageo-queue
+sudo systemctl status kageo-queue          # -> active (running)
+sudo journalctl -u kageo-queue -f          # log
+```
 
-### Aktifkan & verifikasi
+> **⚠️ Selaraskan `retry_after` dengan `--timeout`.** Koneksi queue `database`
+> memakai `retry_after = env('DB_QUEUE_RETRY_AFTER', 90)`. Kalau `retry_after`
+> (default **90**) **lebih kecil** dari `--timeout` (600), sebuah chunk yang jalan
+> >90 dtk bisa dianggap "kadaluarsa" lalu **diproses ulang** saat worker restart →
+> potensi baris dobel (untuk baris tanpa `no_registrasi`; baris ber-`no_registrasi`
+> aman karena importer meng-upsert). Set **`DB_QUEUE_RETRY_AFTER=700`** di `.env`
+> (> 600) lalu `config:cache`. `TimeoutStopSec=630` di unit juga mencegah systemd
+> mem-`SIGKILL` job yang sedang jalan saat restart.
+
+---
+
+## 6. Import Data Koleksi
+
+### Prasyarat: master data
+Import butuh master data (FK `exists:`): **kelompok_koleksis → jenis_koleksis →
+sub_jenis_koleksis**, dan **storages → lantais**. Isi lewat panel admin, atau
+seed data contoh:
 
 ```bash
-sudo supervisorctl reread && sudo supervisorctl update
-sudo supervisorctl start kageo-worker:*
-sudo supervisorctl status kageo-worker:*        # -> RUNNING
-tail -f /home/kolmusdev/koleksi-mg/storage/logs/worker.log
+sudo -u www-data php artisan db:seed --class=MasterDataDummySeeder
 ```
 
-### WAJIB setiap deploy
+### Cara import
+1. **UI Filament** (utama): DataKoleksi → tombol **Import CSV** → upload → map
+   kolom → jalan (diproses queue worker). Contoh file: `database/data/dummy-koleksi.csv`.
+2. **CLI** (data besar / import awal, tanpa upload & queue):
+   ```bash
+   sudo -u www-data php artisan koleksi:import-csv /path/ke/file.csv
+   ```
 
-Worker memuat kode ke memori — restart agar pakai kode baru (Supervisor start ulang otomatis):
+Catatan penting importer (`app/Filament/Imports/DataKoleksiImporter.php`):
+- Semua kolom `nullable`; baris ditemukan/di-update via **`no_registrasi`** (unik).
+- Koordinat menerima koma (`-6,9` → `-6.9`); enum (`kondisi`, `status_koleksi`,
+  `ditemukan`, `skala`, `cara_perolehan`) dinormalisasi; kolom melebihi panjang
+  di-truncate; `created_by/updated_by` di-stamp dari user pengunggah.
+- Umur geologi bisa via nama Kala atau nomor urut.
+
+---
+
+## 7. Permission file (VPS)
+
+`storage/` & `bootstrap/cache/` dimiliki **`www-data:www-data`** (sama dengan
+PHP-FPM). Karena itu artisan dijalankan sebagai `www-data`. Kalau kepemilikan
+berantakan:
 ```bash
-php8.3 artisan queue:restart
+sudo chown -R www-data:www-data storage bootstrap/cache
 ```
 
-### Troubleshooting queue
+---
 
-| Gejala | Cek |
-|---|---|
-| Worker `FATAL`/`BACKOFF` | `tail storage/logs/worker.log` → path php salah / permission `storage/` |
-| Import mentok "processing" | `sudo supervisorctl status` (worker mati?) + `php8.3 artisan queue:failed` |
-| Job gagal berulang | `php8.3 artisan queue:failed` → perbaiki → `php8.3 artisan queue:retry all` |
+## 8. Verifikasi cepat setelah deploy
+
+```bash
+# 200 semua:
+curl -I http://10.22.4.207/kageo/                       # beranda (bukan 405)
+curl -I http://10.22.4.207/kageo/login
+curl -I http://10.22.4.207/kageo/livewire/livewire.js
+
+# cookie sesi TIDAK ber-flag 'secure' (karena akses HTTP):
+curl -sD - -o /dev/null http://10.22.4.207/kageo/login | grep -i set-cookie
+
+# worker hidup:
+sudo systemctl is-active kageo-queue                    # active
+```
+
+Di HTML, pastikan link/asset berawalan `/kageo/...` (satu `/kageo`, bukan dobel).
+Saat interaksi Livewire, request ke `…/kageo/livewire/update` (bukan `/kageo/kageo/…`)
+dan header `X-Livewire: 1`.
+
+---
+
+## 9. Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| `/kageo/` → **405** (tapi `/kageo/koleksi` OK) | ForceBasePath lama andalkan tebakan baseUrl | Sudah diperbaiki: strip `REQUEST_URI` langsung. Pastikan kode ter-deploy |
+| Login → **419 "Page Expired"** | Endpoint Livewire dobel prefix `/kageo/kageo/livewire/update` | Route Livewire harus **prefix-less** (jangan diprefix di `AppServiceProvider`) + `route:cache` ulang |
+| **Upload file → 401** | nginx `@kageo` pakai `?/$1` → query string (`signature`) dibuang | Hapus `?/$1` (lihat §3) lalu `reload nginx` |
+| Login password → malah **ke SSO** | Cookie `Secure` + akses HTTP → sesi tak tersimpan | `SESSION_SECURE_COOKIE=false` **+ `config:cache` ulang** (atau akses via HTTPS) |
+| URL SSO **dobel** `/kageo/kageo/login/sso` / ter-encode | `secure_url(route('login.sso', [], false))` | Pakai `route('login.sso')`, service tanpa `urlencode` |
+| Logout (login biasa) → **ke SSO** | Keputusan logout pakai `$user->type` | Pakai flag session `login_via_sso`; non-SSO → `route('login')` |
+| Import "mulai" tapi data tak masuk | **Queue worker tidak jalan** | `sudo systemctl status kageo-queue`; start/enable |
+| Import baris dobel saat worker restart | `retry_after` < `--timeout` | `DB_QUEUE_RETRY_AFTER=700` + `TimeoutStopSec` di unit (§5) |
+| Link "download failed rows" 404 | URL dibuat di queue (tanpa forceRootUrl) | Sudah diperbaiki: forceRootUrl di console (`AppServiceProvider`) |
+| Query param subpath hilang (`?page=2`) | nginx `?/$1` menimpa `QUERY_STRING` | Hilangkan `?/$1` (§3) |
+| Ganti `.env` tapi tak berubah | Config ter-cache | `sudo -u www-data php artisan config:cache` (bukan hanya `config:clear`) |
+| `route:cache` gagal `CompiledRouteCollection` | Route cache lama masih ada | `route:clear` dulu, atau `optimize:clear` |
+| artisan `Permission denied` (log/cache) | Dijalankan sebagai `kolmusdev`, file milik `www-data` | Jalankan `sudo -u www-data php artisan …` |
+| Semua aset `/kageo/*` 404 **hanya di lokal** | `php artisan serve` tak melayani `public/kageo/...` | `ln -sfn . public/kageo`, atau `APP_BASE_PATH=` kosong di lokal |
+
+---
+
+## 10. Dev lokal (`php artisan serve` / `composer dev`)
+
+`artisan serve` memetakan URL langsung ke filesystem, jadi `/kageo/js/...` dicari
+di `public/kageo/...` → **404 aset statis**. Workaround (sudah di-`.gitignore`):
+
+```bash
+ln -sfn . public/kageo
+```
+
+Alternatif: `APP_BASE_PATH=` (kosong) di `.env` lokal → jalan di root, tanpa symlink.
