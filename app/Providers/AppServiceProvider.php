@@ -42,19 +42,23 @@ class AppServiceProvider extends ServiceProvider
             $activity->properties = $properties;
         });
 
-        // Subpath deployment: semua endpoint Livewire di-prefix dengan APP_BASE_PATH.
-        // Kosong = deploy di root, biarkan Livewire pakai default-nya.
-        $basePath = (string) config('app.base_path', '');
-
-        if ($basePath !== '') {
-            Livewire::setUpdateRoute(function ($handle) use ($basePath) {
-                return Route::post($basePath . '/livewire/update', $handle)->middleware(['web']);
-            });
-
-            Livewire::setScriptRoute(function ($handle) use ($basePath) {
-                return Route::get($basePath . '/livewire/livewire.js', $handle);
-            });
-        }
+        // Subpath deployment: route Livewire TIDAK boleh di-prefix manual.
+        // ForceBasePath sudah (a) meng-strip prefix dari REQUEST_URI sebelum
+        // routing, dan (b) memanggil URL::forceRootUrl(host + APP_BASE_PATH)
+        // sehingga SEMUA URL yang di-generate otomatis dapat prefix "/kageo".
+        //
+        // Kalau route di sini didaftarkan sebagai "/kageo/livewire/update",
+        // maka:
+        //   - Endpoint yang dikirim ke browser jadi DOBEL prefix
+        //     ("/kageo/kageo/livewire/update") karena getUpdateUri() memanggil
+        //     url()->toRoute() yang menambah forced-root "/kageo" DI ATAS uri
+        //     route yang sudah "/kageo/..." -> POST 419 "Page Expired".
+        //   - Request masuk (setelah di-strip jadi "/livewire/update") tak
+        //     cocok dengan route "/kageo/livewire/update".
+        //
+        // Maka: biarkan Livewire memakai default-nya yang prefix-less
+        // ("/livewire/update", "/livewire/livewire.js") — konsisten dengan
+        // route di routes/web.php. Prefix cukup dari forceRootUrl saja.
 
         // Tandatangani URL upload Livewire secara RELATIF (path saja), lalu prepend
         // base path. Tahan multi-host (domain/IP), proxy, dan beda http/https.
