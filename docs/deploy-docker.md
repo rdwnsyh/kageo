@@ -148,8 +148,13 @@ Seeder membuat akun UAT, **password semua = `password`**:
 
 ## 7. Operasi harian
 
+> **Ada `Makefile`** — semua perintah di bawah punya shortcut yang otomatis
+> menyertakan `--env-file .env.docker`. Jalankan `make help` untuk daftar lengkap.
+> Contoh: `make build`, `make up`, `make deploy`, `make logs s=queue`,
+> `make artisan cmd="route:list"`, `make key`, `make backup-db`, `make fresh`.
+
 ```bash
-# jalankan dengan --env-file agar konsisten (disingkat di bawah)
+# tanpa Makefile — jalankan dengan --env-file agar konsisten
 alias dc='docker compose --env-file .env.docker'
 
 dc ps                         # status service
