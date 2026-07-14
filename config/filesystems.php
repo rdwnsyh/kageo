@@ -40,7 +40,16 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            // URL storage dibuat ROOT-RELATIVE + sadar subpath (mis. "/kageo/storage").
+            // Filament ImageColumn/FileUpload/ImageEntry me-resolve gambar lewat
+            // Storage::disk('public')->url() — BUKAN asset()/url() — sehingga TIDAK
+            // ikut URL::forceRootUrl(host+/kageo) dari ForceBasePath. Kalau di-hardcode
+            // env('APP_URL').'/storage' hasilnya "https://domain/storage" (tanpa /kageo,
+            // dan terkunci ke domain) -> gambar 404 di subpath & saat akses via IP.
+            // Root-relative "/kageo/storage" ikut host+scheme halaman saat itu, jadi
+            // aman via domain MAUPUN IP, http MAUPUN https. Root deploy (APP_BASE_PATH
+            // kosong) -> "/storage" (perilaku relatif standar).
+            'url' => rtrim((string) env('APP_BASE_PATH', ''), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
         ],
@@ -48,7 +57,8 @@ return [
         'exports' => [
             'driver' => 'local',
             'root' => storage_path('app/exports'),
-            'url' => env('APP_URL').'/storage/exports',
+            // Root-relative + sadar subpath, alasan sama dengan disk 'public' di atas.
+            'url' => rtrim((string) env('APP_BASE_PATH', ''), '/').'/storage/exports',
             'visibility' => 'public',
             'throw' => false,
         ],
