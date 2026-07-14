@@ -62,16 +62,19 @@ class SSOController extends Controller
         $casPort = config('cas.cas_port', 443);
         $casUri = config('cas.cas_uri', '/cas');
 
-        // ✅ Service URL = route yang sama (/login/sso)
-       $serviceUrl = secure_url(route('login.sso', [], false));
+        // ✅ Service URL = route login.sso (absolut, single-prefix, ikut skema+host request).
+        // JANGAN pakai secure_url(route(...,false)): route(...,false) sudah menghasilkan
+        // "/kageo/login/sso" (prefix dari forceRootUrl), lalu secure_url menambah root
+        // "/kageo" LAGI -> dobel "/kageo/kageo/login/sso" + dipaksa https.
+        $serviceUrl = route('login.sso');
 
-        // Build CAS Login URL
+        // Build CAS Login URL (service TIDAK di-encode, sesuai permintaan).
         $casLoginUrl = sprintf(
             'https://%s:%d%s/login?service=%s',
             $casHostname,
             $casPort,
             $casUri,
-            urlencode($serviceUrl)
+            $serviceUrl
         );
 
         Log::info('CAS Login URL', [
@@ -131,6 +134,13 @@ class SSOController extends Controller
 
         // ✅ Login User
         Auth::login($user);
+
+        // Tandai sesi ini sebagai hasil login SSO. Dipakai FilamentSSOLogout untuk
+        // memutuskan apakah logout perlu diarahkan ke CAS Single Logout. Login via
+        // username/password TIDAK men-set flag ini, sehingga logout-nya normal
+        // (tidak dilempar ke SSO) — walau user bertipe 'internal'.
+        session(['login_via_sso' => true]);
+
         $user->update(['last_login_at' => now()]);
 
         // Update role jika belum ada
@@ -175,8 +185,8 @@ class SSOController extends Controller
             $casUri = config('cas.cas_uri', '/cas');
             $casVersion = config('cas.cas_version', '3.0');
 
-            // ✅ Service URL untuk validasi (harus sama dengan yang dikirim saat login)
-           $serviceUrl = secure_url(route('login.sso', [], false));
+            // ✅ Service URL untuk validasi (HARUS identik dengan yang dikirim saat login).
+            $serviceUrl = route('login.sso');
 
             // Pilih validation endpoint berdasarkan CAS version
             $validationEndpoint = match ($casVersion) {
@@ -763,19 +773,17 @@ class SSOController extends Controller
 
         // ✅ Service URL untuk redirect setelah logout
         // Akan redirect ke CAS Login dengan parameter service
-        $serviceUrl = $isAdminOrSimilar 
-            ? route('filament.admin.auth.login') 
-            : secure_url(route('login.sso', [], false));
+        $serviceUrl = $isAdminOrSimilar
+            ? route('filament.admin.auth.login')
+            : route('login.sso');
 
-        // ✅ Build CAS Logout URL
-        // Development: https://ngembangin.esdm.go.id:443/cas/logout?service=http://127.0.0.1:8000/login/sso
-        // Production: https://auth.esdm.go.id:443/cas/logout?service=https://kageo.esdm.go.id/login/sso
+        // ✅ Build CAS Logout URL (service single-prefix, TIDAK di-encode).
         $casLogoutUrl = sprintf(
             'https://%s:%d%s/logout?service=%s',
             $casHostname,
             $casPort,
             $casUri,
-            urlencode($serviceUrl)
+            $serviceUrl
         );
 
         Log::info('Internal User Logout - Single Logout from CAS', [

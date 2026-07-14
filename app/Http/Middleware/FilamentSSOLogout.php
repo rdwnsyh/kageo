@@ -29,8 +29,11 @@ class FilamentSSOLogout
                 'method' => $request->method()
             ]);
 
-            // ✅ If internal user (SSO), redirect to CAS Single Logout
-            if ($user && $user->type === 'internal') {
+            // ✅ Hanya sesi yang benar-benar login via SSO yang di-Single-Logout ke CAS.
+            //    Penanda 'login_via_sso' di-set SSOController saat Auth::login SSO.
+            //    User yang login via username/password (walau bertipe 'internal')
+            //    TIDAK punya flag ini → jatuh ke logout normal Filament (tanpa SSO).
+            if ($user && $request->session()->get('login_via_sso')) {
                 $userName = $user->name;
                 $userId = $user->id;
                 $isAdminOrSimilar = !$user->hasAnyRole(['Pengunjung', 'Peminjam']);
@@ -84,13 +87,22 @@ class FilamentSSOLogout
                 return redirect($casLogoutUrl);
             }
 
-            // ✅ If external user, let Filament handle normal logout
-            if ($user && $user->type === 'eksternal') {
-                Log::info('External User Logout from Filament', [
+            // ✅ Login via username/password (bukan SSO): logout biasa, lalu arahkan
+            //    ke halaman login FRONTEND. Kalau dibiarkan jatuh ke logout default
+            //    Filament, dia redirect ke /admin/login yang di produksi MEMAKSA SSO
+            //    (Login::mount) — padahal user ini tidak login via SSO.
+            if ($user) {
+                Log::info('Non-SSO Logout from Filament', [
                     'user_id' => $user->id,
                     'user_name' => $user->name,
-                    'redirect' => 'Normal Filament logout flow'
+                    'user_type' => $user->type,
                 ]);
+
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->route('login')->with('success', 'Logout berhasil');
             }
         }
 
