@@ -1,0 +1,39 @@
+# VCS & tooling
+.git
+.gitignore
+.github
+.idea
+.vscode
+
+# Dependencies (di-build ulang di dalam image)
+/vendor
+/node_modules
+
+# Build artefak (di-build ulang di stage assets)
+/public/build
+/public/hot
+# Symlink storage dibuat ulang saat build (lihat Dockerfile)
+/public/storage
+/public/kageo
+
+# Runtime / data lokal (JANGAN ikut ke image)
+/storage/app/public/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+!/storage/**/.gitignore
+
+# Environment & secret (di-inject saat runtime via env_file)
+.env
+.env.*
+
+# Compose & dokumentasi tidak perlu di dalam image
+docker-compose*.yml
+*.md
+/docs
+
+# Test & cache
+/tests
+.phpunit.result.cache
+.phpunit.cache

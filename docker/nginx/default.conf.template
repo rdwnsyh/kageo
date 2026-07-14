@@ -1,0 +1,49 @@
+# KaGeo — nginx TEMPLATE. Di-render otomatis oleh image nginx saat start
+# (envsubst) memakai env: ${BASE_LOCATION} dan ${BASE_PREFIX}.
+#
+# Subpath dikontrol SATU variabel APP_BASE_PATH (di .env.docker), yang
+# docker-compose turunkan jadi:
+#   APP_BASE_PATH=/kageo  -> BASE_LOCATION=/kageo  BASE_PREFIX=/kageo   (subpath)
+#   APP_BASE_PATH kosong  -> BASE_LOCATION=/       BASE_PREFIX=(kosong) (root)
+#
+# CATATAN envsubst: hanya ${BASE_LOCATION}/${BASE_PREFIX} yang disubstitusi
+# (keduanya ada di environment). Variabel nginx seperti $uri, $request_filename,
+# $query_string TIDAK ikut disubstitusi (bukan env var) -> aman.
+#
+# Prefix TIDAK di-strip di nginx: URI asli diteruskan ke PHP, lalu
+# App\Http\Middleware\ForceBasePath yang meng-strip + memaksa forceRootUrl.
+server {
+    listen 80 default_server;
+    server_name _;
+
+    root  /var/www/html/public;
+    index index.php;
+
+    client_max_body_size 50m;
+
+    # Trafik aplikasi. Subpath: /kageo. Root: /.
+    location ${BASE_LOCATION} {
+        alias /var/www/html/public;
+        try_files $uri $uri/ @app;
+
+        location ~ \.php$ {
+            include fastcgi_params;
+            fastcgi_param  SCRIPT_FILENAME $request_filename;
+            fastcgi_pass   app:9000;
+            fastcgi_read_timeout 300;
+            fastcgi_buffers 16 16k;
+            fastcgi_buffer_size 32k;
+        }
+    }
+
+    # Route non-file -> index.php (prefix dipertahankan; ForceBasePath yang strip).
+    location @app {
+        rewrite ^${BASE_PREFIX}/(.*)$ ${BASE_PREFIX}/index.php last;
+        rewrite ^${BASE_PREFIX}$      ${BASE_PREFIX}/index.php last;
+    }
+
+    # Jangan bocorkan file tersembunyi.
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}

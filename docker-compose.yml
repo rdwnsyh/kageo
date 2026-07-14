@@ -1,0 +1,132 @@
+# KaGeo (koleksi-mg) — stack produksi lengkap, deploy subpath /kageo.
+#
+#   docker compose build          # build image app + web (di VPS)
+#   docker compose up -d          # jalankan semua service
+#
+# Semua service di-container: app (php-fpm), web (nginx), queue, scheduler,
+# postgres, redis. Data persisten di named volume (pg-data, redis-data,
+# storage-data). Konfigurasi runtime dibaca dari .env.docker.
+#
+# Dokumentasi: docs/deploy-docker.md
+name: kageo
+
+services:
+  # ---------------------------------------------------------------- app (fpm)
+  app:
+    build:
+      context: .
+      target: app
+    image: kageo-app:latest
+    restart: unless-stopped
+    env_file: .env.docker
+    environment:
+      # Hanya service ini yang menjalankan migrate + seed.
+      RUN_MIGRATIONS: "true"
+    volumes:
+      - storage-data:/var/www/html/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks: [kageo]
+
+  # ---------------------------------------------------------------- web (nginx)
+  web:
+    build:
+      context: .
+      target: web
+    image: kageo-web:latest
+    restart: unless-stopped
+    environment:
+      # Subpath diturunkan dari APP_BASE_PATH (satu sumber di .env.docker):
+      #   /kageo -> location /kageo (subpath).  kosong -> location / (root).
+      BASE_LOCATION: "${APP_BASE_PATH:-/}"
+      BASE_PREFIX: "${APP_BASE_PATH:-}"
+    # Port container 80 dipetakan ke WEB_PORT host. Proxy/F5 di depan
+    # meneruskan trafik (dan terminasi TLS) ke port ini.
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    volumes:
+      # Read-only: nginx menyajikan /kageo/storage/* lewat symlink ke volume ini.
+      - storage-data:/var/www/html/storage:ro
+    depends_on:
+      - app
+    networks: [kageo]
+
+  # ---------------------------------------------------------------- queue worker
+  queue:
+    build:
+      context: .
+      target: app
+    image: kageo-app:latest
+    restart: unless-stopped
+    env_file: .env.docker
+    environment:
+      RUN_MIGRATIONS: "false"
+    # queue database — samakan dengan QUEUE_CONNECTION. --timeout < DB_QUEUE_RETRY_AFTER.
+    command: php artisan queue:work database --sleep=3 --tries=3 --max-time=3600 --timeout=600
+    stop_grace_period: 630s
+    volumes:
+      - storage-data:/var/www/html/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      app:
+        condition: service_started
+    networks: [kageo]
+
+  # ---------------------------------------------------------------- scheduler
+  scheduler:
+    build:
+      context: .
+      target: app
+    image: kageo-app:latest
+    restart: unless-stopped
+    env_file: .env.docker
+    environment:
+      RUN_MIGRATIONS: "false"
+    command: sh -c "while true; do php artisan schedule:run --no-ansi; sleep 60; done"
+    volumes:
+      - storage-data:/var/www/html/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      app:
+        condition: service_started
+    networks: [kageo]
+
+  # ---------------------------------------------------------------- postgres
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-kageo}
+      POSTGRES_USER: ${DB_USERNAME:-kageo}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-kageo} -d ${DB_DATABASE:-kageo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [kageo]
+
+  # ---------------------------------------------------------------- redis
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks: [kageo]
+
+volumes:
+  pg-data:
+  redis-data:
+  storage-data:
+
+networks:
+  kageo:
+    driver: bridge
