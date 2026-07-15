@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Storage extends Model
 {
-    use Blameable;
+    use Blameable, SyncsPostgresSequence;
 
     protected $fillable = [
         'nama',

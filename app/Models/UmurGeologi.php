@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class UmurGeologi extends Model
 {
-    use HasFactory, Blameable;
+    use HasFactory, Blameable, SyncsPostgresSequence;
 
     protected $table = 'umur_geologis';
 

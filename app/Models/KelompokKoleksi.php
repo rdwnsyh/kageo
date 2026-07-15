@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class KelompokKoleksi extends Model
 {
-    use Blameable;
+    use Blameable, SyncsPostgresSequence;
 
     protected $fillable = [
         'name',

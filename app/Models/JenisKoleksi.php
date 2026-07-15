@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class JenisKoleksi extends Model
 {
-    use SoftDeletes, Blameable;
+    use SoftDeletes, Blameable, SyncsPostgresSequence;
 
     protected $fillable = [
         'nama_jenis_koleksi',
