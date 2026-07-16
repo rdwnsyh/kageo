@@ -6,7 +6,7 @@ Dokumen ini mencerminkan **konfigurasi VPS produksi saat ini**
 | Komponen | Nilai di VPS sekarang |
 |---|---|
 | Path project | `/home/kolmusdev/koleksi-mg` |
-| PHP-FPM | **8.3**, user **`www-data`**, socket `/var/run/php/php8.3-fpm.sock` |
+| PHP-FPM | **8.5**, user **`www-data`**, socket `/var/run/php/php8.5-fpm.sock` (upgrade 8.4→8.5 pada 2026-07-16; composer butuh `php ^8.4`. 8.4 & 8.3 masih terpasang untuk rollback) |
 | Web server | nginx (`/etc/nginx/sites-enabled/koleksi-mg`) |
 | Database | PostgreSQL (`DB_CONNECTION=pgsql`) |
 | Session | Redis (`SESSION_DRIVER=redis`) |
@@ -109,7 +109,7 @@ server {
         location ~ \.php$ {
             include fastcgi_params;                          # menyediakan REQUEST_URI & QUERY_STRING
             fastcgi_param SCRIPT_FILENAME $request_filename;
-            fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
+            fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
         }
     }
 
@@ -153,7 +153,7 @@ sudo -u www-data php artisan migrate --force
 npm run build
 
 # refresh opcache + kode worker
-sudo systemctl reload php8.3-fpm
+sudo systemctl reload php8.5-fpm
 sudo systemctl restart kageo-queue            # worker cache kode di memori (WAJIB tiap deploy)
 ```
 
@@ -185,7 +185,7 @@ Group=www-data
 Restart=always
 RestartSec=3
 WorkingDirectory=/home/kolmusdev/koleksi-mg
-ExecStart=/usr/bin/php8.3 /home/kolmusdev/koleksi-mg/artisan queue:work database --sleep=3 --tries=3 --max-time=3600 --timeout=600
+ExecStart=/usr/bin/php8.5 /home/kolmusdev/koleksi-mg/artisan queue:work database --sleep=3 --tries=3 --max-time=3600 --timeout=600
 TimeoutStopSec=630          # >= --timeout: beri worker waktu selesaikan job saat stop/restart
 StartLimitIntervalSec=0
 
