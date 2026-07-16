@@ -1,6 +1,6 @@
 {
     "name": "laravel/laravel",
-    "version": "11.0",
+    "version": "12.0",
     "type": "project",
     "description": "The skeleton application for the Laravel framework.",
     "keywords": ["laravel", "framework"],
@@ -13,12 +13,11 @@
         "filament/spatie-laravel-media-library-plugin": "^3.2",
         "filament/widgets": "^3.2",
         "jantinnerezo/livewire-alert": "^3.0",
-        "laravel/framework": "^11.9",
+        "laravel/framework": "^12.0",
         "laravel/tinker": "^2.9",
         "mansoor/blade-lets-icons": "^1.0",
         "predis/predis": "^3.2",
         "rmsramos/activitylog": "^1.0",
-        "ryangjchandler/blade-tabler-icons": "^2.3",
         "spatie/laravel-activitylog": "^4.9",
         "stancl/tenancy": "^3.9",
         "subfission/cas": "^5.1"
@@ -72,6 +71,15 @@
             "dont-discover": []
         }
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/subfission/cas",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",

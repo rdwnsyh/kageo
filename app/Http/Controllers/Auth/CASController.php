@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Subfission\Cas\Facades\Cas;
 use App\Models\User;
 
@@ -113,7 +114,7 @@ class CASController extends Controller
             'nip' => $nip,
             'cas_username' => $casUser,
             'cas_attributes' => json_encode($sipegData),
-            'password' => bcrypt(str_random(16))
+            'password' => bcrypt(Str::random(16))
         ];
 
         if (!$user) {
