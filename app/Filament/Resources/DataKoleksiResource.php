@@ -798,7 +798,49 @@ class DataKoleksiResource extends Resource
                     ->label('Import CSV')
                     ->icon('heroicon-m-arrow-down-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->fileRules([
+                        function () {
+                            return function (string $attribute, mixed $value, \Closure $fail) {
+                                if (! $value instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile) {
+                                    return;
+                                }
+
+                                $filePath = $value->getRealPath();
+                                if (! $filePath || ! file_exists($filePath)) {
+                                    return;
+                                }
+
+                                $content = file_get_contents($filePath);
+                                if (empty($content)) {
+                                    return;
+                                }
+
+                                $firstLine = strtok($content, "\r\n");
+                                if (empty($firstLine)) {
+                                    return;
+                                }
+
+                                $delimiter = str_contains($firstLine, ';') ? ';' : ',';
+                                $lines = preg_split('/\r\n|\r|\n/', $content);
+                                $modified = false;
+                                $cleanedLines = [];
+
+                                foreach ($lines as $line) {
+                                    $pattern = '/' . preg_quote($delimiter, '/') . '+\s*$/';
+                                    $cleanedLine = preg_replace($pattern, '', $line);
+                                    if ($cleanedLine !== $line) {
+                                        $modified = true;
+                                    }
+                                    $cleanedLines[] = $cleanedLine;
+                                }
+
+                                if ($modified) {
+                                    file_put_contents($filePath, implode("\n", $cleanedLines));
+                                }
+                            };
+                        },
+                    ]),
                 ExportAction::make()->exporter(DataKoleksiExporter::class)
                     ->label('Export CSV')
                     ->icon('heroicon-m-arrow-up-tray')
