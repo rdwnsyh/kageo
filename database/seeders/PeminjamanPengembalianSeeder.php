@@ -2,14 +2,14 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\DataKoleksi;
 use App\Models\Loan;
 use App\Models\LoanItem;
 use App\Models\Pengembalian;
 use App\Models\PengembalianItem;
 use App\Models\User;
-use App\Models\DataKoleksi;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 class PeminjamanPengembalianSeeder extends Seeder
@@ -19,7 +19,7 @@ class PeminjamanPengembalianSeeder extends Seeder
      */
     public function run(): void
     {
-        // Truncate tables to ensure a clean run (portable MySQL <-> PostgreSQL)
+        // Truncate tables to ensure a clean run
         $tables = [
             (new PengembalianItem)->getTable(),
             (new Pengembalian)->getTable(),
@@ -28,7 +28,6 @@ class PeminjamanPengembalianSeeder extends Seeder
         ];
 
         if (DB::getDriverName() === 'pgsql') {
-            // Satu statement TRUNCATE ... CASCADE menangani foreign key sekaligus.
             $quoted = collect($tables)->map(fn ($t) => '"' . $t . '"')->implode(', ');
             DB::statement("TRUNCATE {$quoted} RESTART IDENTITY CASCADE");
         } else {
@@ -39,47 +38,51 @@ class PeminjamanPengembalianSeeder extends Seeder
             DB::statement('SET FOREIGN_KEY_CHECKS = 1;');
         }
 
-        $users = User::whereIn('id', [7, 10, 2])->get();
+        $users = User::all();
         if ($users->isEmpty()) {
-            $users = User::limit(3)->get();
-        }
-
-        $collections = DataKoleksi::limit(15)->get();
-        if ($collections->isEmpty()) {
-            echo "No collections found. Run import/seeder first.\n";
+            $this->command->warn('⚠️ Tidak ada User. Jalankan UserSeeder terlebih dahulu.');
             return;
         }
 
+        $collections = DataKoleksi::all();
+        if ($collections->isEmpty()) {
+            $this->command->warn('⚠️ Tidak ada DataKoleksi. Jalankan DataKoleksiSeeder terlebih dahulu.');
+            return;
+        }
+
+        $adminUser = $users->first();
+        $adminId = $adminUser->id;
+
         $statuses = ['Baru', 'Diproses', 'Disetujui', 'Ditolak', 'Dikembalikan'];
 
-        echo "Seeding loans and returns dummy data...\n";
+        $this->command->info('Seeding loans and returns dummy data...');
 
         for ($i = 1; $i <= 10; $i++) {
             $user = $users->random();
-            $status = $statuses[($i - 1) % count($statuses)]; // Even distribution of statuses
-            
-            $loanDate = Carbon::now()->subDays(20 - $i);
+            $status = $statuses[($i - 1) % count($statuses)];
+
+            $loanDate = Carbon::now()->subDays(25 - $i);
             $startDate = (clone $loanDate)->addDays(2);
             $endDate = (clone $startDate)->addDays(14);
 
             $loan = Loan::create([
-                'user_id' => $user->id,
-                'number' => 'LO-' . $user->id . '-' . str_pad($i + 10, 6, '0', STR_PAD_LEFT),
-                'deskripsi' => 'Permohonan peminjaman koleksi dummy ke-' . $i . ' untuk keperluan penelitian geologi.',
-                'loan_date' => $loanDate->toDateString(),
+                'user_id'    => $user->id,
+                'number'     => 'LO-' . str_pad($user->id, 2, '0', STR_PAD_LEFT) . '-' . str_pad($i + 10, 6, '0', STR_PAD_LEFT),
+                'deskripsi'  => 'Permohonan peminjaman koleksi dummy ke-' . $i . ' untuk penelitian analisis struktur geologi.',
+                'loan_date'  => $loanDate->toDateString(),
                 'start_date' => $startDate->toDateString(),
-                'end_date' => $endDate->toDateString(),
-                'ktp' => 'ktp/dummy_ktp_' . $i . '.png',
-                'surat' => 'surat/dummy_surat_' . $i . '.pdf',
-                'status' => $status,
-                'notes' => $status === 'Ditolak' ? 'Dokumen persyaratan kurang lengkap.' : ($status === 'Disetujui' || $status === 'Dikembalikan' ? 'Peminjaman disetujui petugas.' : null),
+                'end_date'   => $endDate->toDateString(),
+                'ktp'        => 'ktp/dummy_ktp_' . $i . '.png',
+                'surat'      => 'surat/dummy_surat_' . $i . '.pdf',
+                'status'     => $status,
+                'notes'      => $status === 'Ditolak' ? 'Dokumen permohonan kurang lengkap.' : ($status === 'Disetujui' || $status === 'Dikembalikan' ? 'Permohonan disetujui oleh kurator museum.' : 'Sedang diverifikasi.'),
+                'created_by' => $user->id,
+                'updated_by' => $adminId,
             ]);
 
-            // Add 1 to 3 items
-            $numItems = rand(1, 3);
+            $numItems = min(rand(1, 3), $collections->count());
             $selectedCollections = $collections->random($numItems);
 
-            // Determine item status based on loan status
             $itemStatus = 'Diproses';
             if ($status === 'Disetujui' || $status === 'Dikembalikan') {
                 $itemStatus = 'Disetujui';
@@ -90,41 +93,42 @@ class PeminjamanPengembalianSeeder extends Seeder
             $loanItems = [];
             foreach ($selectedCollections as $coll) {
                 $loanItems[] = LoanItem::create([
-                    'loan_id' => $loan->id,
-                    'koleksi_id' => $coll->id,
-                    'nama_koleksi' => $coll->nama_koleksi,
-                    'jumlah' => rand(1, 5),
-                    'gambar' => 'default.jpg',
-                    'status' => $itemStatus,
+                    'loan_id'      => $loan->id,
+                    'koleksi_id'   => $coll->id,
+                    'nama_koleksi' => substr($coll->nama_koleksi, 0, 35),
+                    'jumlah'       => rand(1, 5),
+                    'gambar'       => 'default.jpg',
+                    'status'       => $itemStatus,
                 ]);
             }
 
-            // If status is Dikembalikan, create the Return (Pengembalian) records
             if ($status === 'Dikembalikan') {
                 $returnDate = (clone $startDate)->addDays(rand(5, 12));
-                
+
                 $pengembalian = Pengembalian::create([
-                    'number' => 'RT-' . $user->id . '-' . str_pad($i + 10, 6, '0', STR_PAD_LEFT),
-                    'loan_id' => $loan->id,
-                    'user_id' => $user->id,
-                    'loan_date' => $loanDate->toDateString(),
+                    'number'      => 'RT-' . str_pad($user->id, 2, '0', STR_PAD_LEFT) . '-' . str_pad($i + 10, 6, '0', STR_PAD_LEFT),
+                    'loan_id'     => $loan->id,
+                    'user_id'     => $user->id,
+                    'loan_date'   => $loanDate->toDateString(),
                     'return_date' => $returnDate->toDateString(),
-                    'surat' => 'surat/dummy_pengembalian_' . $i . '.pdf',
-                    'notes' => 'Koleksi dikembalikan dalam kondisi lengkap dan baik.',
+                    'surat'       => 'surat/dummy_pengembalian_' . $i . '.pdf',
+                    'notes'       => 'Koleksi dikembalikan dalam kondisi lengkap dan baik.',
+                    'created_by'  => $user->id,
+                    'updated_by'  => $adminId,
                 ]);
 
                 foreach ($loanItems as $item) {
                     PengembalianItem::create([
                         'pengembalian_id' => $pengembalian->id,
-                        'loan_item_id' => $item->id,
-                        'koleksi_id' => $item->koleksi_id,
-                        'jumlah' => $item->jumlah,
-                        'kondisi' => 'Baik',
+                        'loan_item_id'    => $item->id,
+                        'koleksi_id'      => $item->koleksi_id,
+                        'jumlah'          => $item->jumlah,
+                        'kondisi'         => 'Baik',
                     ]);
                 }
             }
         }
 
-        echo "Dummy data seeding completed successfully!\n";
+        $this->command->info('✅ Berhasil membuat data dummy peminjaman dan pengembalian');
     }
 }

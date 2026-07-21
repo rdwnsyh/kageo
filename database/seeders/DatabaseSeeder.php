@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -14,9 +12,14 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            ShieldSeeder::class,   // role + permission (harus sebelum UserSeeder)
-            UserSeeder::class,     // user + assign role
-            UmurGeologiSeeder::class,
+            ShieldSeeder::class,                // Role + permission (harus pertama)
+            UserSeeder::class,                  // User + assign role
+            KategoriBmnSeeder::class,           // Master Kategori BMN
+            UmurGeologiSeeder::class,           // Master Umur Geologi
+            MasterDataDummySeeder::class,       // Master Storage, Lantai, Kelompok, Jenis, SubJenis
+            DataKoleksiSeeder::class,           // Data Koleksi (semua kolom terisi 100%)
+            InboundOutboundSeeder::class,       // Transaksi Inbound & Outbound
+            PeminjamanPengembalianSeeder::class,// Transaksi Peminjaman & Pengembalian
         ]);
     }
 }

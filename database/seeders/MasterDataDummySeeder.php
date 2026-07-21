@@ -7,60 +7,138 @@ use App\Models\KelompokKoleksi;
 use App\Models\Lantai;
 use App\Models\Storage;
 use App\Models\SubJenisKoleksi;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Master data minimal untuk pengujian / bootstrap awal.
+ * Master data lengkap untuk pengujian / bootstrap awal.
  *
- * Mengisi tabel yang jadi FK wajib pada import Data Koleksi:
+ * Mengisi tabel master:
  *   kelompok_koleksis -> jenis_koleksis -> sub_jenis_koleksis, serta storages -> lantais.
- *
- * Idempotent (firstOrCreate), aman dijalankan berulang:
- *   php artisan db:seed --class=MasterDataDummySeeder
  */
 class MasterDataDummySeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Storage & Lantai
-        $gudang = Storage::firstOrCreate(['nama' => 'Gudang Utama']);
-        Lantai::firstOrCreate(['storage_id' => $gudang->id, 'nama' => 'Lantai 1']);
-        Lantai::firstOrCreate(['storage_id' => $gudang->id, 'nama' => 'Lantai 2']);
+        $adminUser = User::first();
+        $adminId = $adminUser ? $adminUser->id : null;
 
-        // 2. Kelompok -> Jenis -> SubJenis (kode = maks 3 karakter)
+        // 1. Storage & Lantai (dengan semua kolom terisi)
+        $storagesData = [
+            ['nama' => 'Gudang Utama - Gedung A', 'lantais' => ['Lantai 1 Utama', 'Lantai 2 Utama']],
+            ['nama' => 'Gudang Penyimpanan B',     'lantais' => ['Lantai 1 Gudang B', 'Lantai 2 Gudang B']],
+            ['nama' => 'Ruang Konservasi C',      'lantais' => ['Lantai Dasar Ruang C']],
+        ];
+
+        foreach ($storagesData as $sData) {
+            $gudang = Storage::firstOrCreate(
+                ['nama' => $sData['nama']],
+                [
+                    'created_by' => $adminId,
+                    'updated_by' => $adminId,
+                ]
+            );
+
+            foreach ($sData['lantais'] as $lantaiNama) {
+                Lantai::firstOrCreate(
+                    [
+                        'storage_id' => $gudang->id,
+                        'nama'       => $lantaiNama,
+                    ],
+                    [
+                        'created_by' => $adminId,
+                        'updated_by' => $adminId,
+                    ]
+                );
+            }
+        }
+
+        // 2. Kelompok -> Jenis -> SubJenis (lengkap dengan semua kolom)
         $struktur = [
             'Batuan' => [
-                'Batuan Beku'     => [['nama' => 'Granit', 'kode' => 'BBG'], ['nama' => 'Basalt', 'kode' => 'BBB']],
-                'Batuan Sedimen'  => [['nama' => 'Batupasir', 'kode' => 'BSP']],
+                'kategori_bmn' => '13.02.05.01.01',
+                'gambar'       => 'kelompok/batuan.png',
+                'jenis' => [
+                    'Batuan Beku' => [
+                        ['nama' => 'Granit', 'kode' => 'BBG'],
+                        ['nama' => 'Basalt', 'kode' => 'BBB'],
+                        ['nama' => 'Andesit', 'kode' => 'BBA'],
+                    ],
+                    'Batuan Sedimen' => [
+                        ['nama' => 'Batupasir', 'kode' => 'BSP'],
+                        ['nama' => 'Batu gamping', 'kode' => 'BSG'],
+                    ],
+                    'Batuan Metamorf' => [
+                        ['nama' => 'Marmer', 'kode' => 'BMM'],
+                        ['nama' => 'Gneis', 'kode' => 'BMG'],
+                    ]
+                ],
             ],
             'Fosil' => [
-                'Fosil Vertebrata' => [['nama' => 'Tulang', 'kode' => 'FVT']],
+                'kategori_bmn' => '13.02.05.02.01',
+                'gambar'       => 'kelompok/fosil.png',
+                'jenis' => [
+                    'Fosil Vertebrata' => [
+                        ['nama' => 'Tulang', 'kode' => 'FVT'],
+                        ['nama' => 'Gigi Mammut', 'kode' => 'FVG'],
+                    ],
+                    'Fosil Invertebrata' => [
+                        ['nama' => 'Mollusca', 'kode' => 'FIM'],
+                    ]
+                ],
             ],
             'Mineral' => [
-                'Mineral Logam' => [['nama' => 'Emas', 'kode' => 'MLE']],
+                'kategori_bmn' => '13.02.05.03.01',
+                'gambar'       => 'kelompok/mineral.png',
+                'jenis' => [
+                    'Mineral Logam' => [
+                        ['nama' => 'Emas', 'kode' => 'MLE'],
+                        ['nama' => 'Pirit', 'kode' => 'MLP'],
+                    ],
+                    'Mineral Non-Logam' => [
+                        ['nama' => 'Kuarsa', 'kode' => 'MNK'],
+                        ['nama' => 'Kalsit', 'kode' => 'MNL'],
+                    ]
+                ],
             ],
         ];
 
-        foreach ($struktur as $namaKelompok => $jenisList) {
+        foreach ($struktur as $namaKelompok => $dataKelompok) {
             $kelompok = KelompokKoleksi::firstOrCreate(
                 ['name' => $namaKelompok],
-                ['kategori_bmn' => 'Aset Tetap'],
+                [
+                    'kategori_bmn' => $dataKelompok['kategori_bmn'],
+                    'gambar'       => $dataKelompok['gambar'],
+                    'created_by'   => $adminId,
+                    'updated_by'   => $adminId,
+                ]
             );
 
-            foreach ($jenisList as $namaJenis => $subList) {
-                $jenis = JenisKoleksi::firstOrCreate([
-                    'nama_jenis_koleksi'  => $namaJenis,
-                    'kelompok_koleksi_id' => $kelompok->id,
-                ]);
+            foreach ($dataKelompok['jenis'] as $namaJenis => $subList) {
+                $jenis = JenisKoleksi::firstOrCreate(
+                    [
+                        'nama_jenis_koleksi'  => $namaJenis,
+                        'kelompok_koleksi_id' => $kelompok->id,
+                    ],
+                    [
+                        'created_by' => $adminId,
+                        'updated_by' => $adminId,
+                    ]
+                );
 
                 foreach ($subList as $sub) {
-                    SubJenisKoleksi::firstOrCreate([
-                        'nama_subjenis_koleksi' => $sub['nama'],
-                        'jenis_koleksi_id'      => $jenis->id,
-                        'kelompok_koleksi_id'   => $kelompok->id,
-                    ], [
-                        'kode' => $sub['kode'],
-                    ]);
+                    SubJenisKoleksi::firstOrCreate(
+                        [
+                            'nama_subjenis_koleksi' => $sub['nama'],
+                            'jenis_koleksi_id'      => $jenis->id,
+                            'kelompok_koleksi_id'   => $kelompok->id,
+                        ],
+                        [
+                            'kode'       => $sub['kode'],
+                            'created_by' => $adminId,
+                            'updated_by' => $adminId,
+                        ]
+                    );
                 }
             }
         }
