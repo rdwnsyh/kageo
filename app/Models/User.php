@@ -213,4 +213,26 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
     {
         return $this->foto_url;
     }
+
+    /**
+     * Check if user's password has expired
+     */
+    public function passwordHasExpired(): bool
+    {
+        if (!config('auth.password_expiration.enabled', true) || $this->isInternal()) {
+            return false;
+        }
+
+        if ($this->force_password_change) {
+            return true;
+        }
+
+        $lastChanged = $this->password_changed_at ?? $this->created_at;
+        if (!$lastChanged) {
+            return false;
+        }
+
+        $months = config('auth.password_expiration.months', 3);
+        return \Carbon\Carbon::parse($lastChanged)->diffInMonths(now()) >= $months;
+    }
 }

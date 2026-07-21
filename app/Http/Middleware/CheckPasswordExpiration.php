@@ -16,7 +16,9 @@ class CheckPasswordExpiration
         'password.expired.show',
         'password.expired.update',
         'logout',
-        'login'
+        'login',
+        'filament.admin.auth.logout',
+        'filament.admin.auth.login',
     ];
 
     /**
@@ -26,6 +28,11 @@ class CheckPasswordExpiration
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Skip if expiration check is disabled in config
+        if (!config('auth.password_expiration.enabled', true)) {
+            return $next($request);
+        }
+
         // Skip if user not logged in, is internal (SSO/CAS), or accessing excluded routes
         if (!auth()->check() || auth()->user()->isInternal() || $this->shouldSkipCheck($request)) {
             return $next($request);
@@ -49,6 +56,10 @@ class CheckPasswordExpiration
      */
     protected function shouldSkipCheck(Request $request): bool
     {
+        if ($request->is('livewire/*') || $request->is('*/livewire/*')) {
+            return true;
+        }
+
         return collect($this->excludedRoutes)->contains(function ($route) use ($request) {
             return $request->routeIs($route);
         });

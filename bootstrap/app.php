@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(\App\Http\Middleware\ForceBasePath::class);
         $middleware->web(append: [
             \App\Http\Middleware\FrontendAccessControl::class,
+            \App\Http\Middleware\CheckPasswordExpiration::class,
         ]);
         $middleware->alias([
             'cas.auth' => \App\Http\Middleware\CasAuthenticate::class,
