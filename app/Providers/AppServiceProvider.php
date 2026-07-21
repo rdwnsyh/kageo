@@ -21,6 +21,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        // Naikkan batas memori PHP untuk proses berat seperti impor CSV / Filament action
+        @ini_set('memory_limit', '512M');
         // Subpath deployment di CONSOLE/QUEUE: ForceBasePath (yang menyetel
         // URL::forceRootUrl + strip prefix) HANYA jalan di request web. Di queue
         // worker / artisan, ia tidak jalan, sehingga URL yang di-generate (mis.
