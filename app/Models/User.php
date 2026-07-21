@@ -24,13 +24,13 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         parent::boot();
 
         static::creating(function ($user) {
-            if ($user->password) {
+            if ($user->password && !$user->password_changed_at) {
                 $user->password_changed_at = now();
             }
         });
 
         static::updating(function ($user) {
-            if ($user->isDirty('password')) {
+            if ($user->isDirty('password') && !$user->isDirty('password_changed_at')) {
                 $user->password_changed_at = now();
             }
         });
@@ -219,12 +219,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
      */
     public function passwordHasExpired(): bool
     {
-        if (!config('auth.password_expiration.enabled', true) || $this->isInternal()) {
+        if (!config('auth.password_expiration.enabled', true)) {
             return false;
         }
 
         if ($this->force_password_change) {
             return true;
+        }
+
+        if ($this->isInternal()) {
+            return false;
         }
 
         $lastChanged = $this->password_changed_at ?? $this->created_at;

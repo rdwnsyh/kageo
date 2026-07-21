@@ -33,12 +33,18 @@ class CheckPasswordExpiration
             return $next($request);
         }
 
-        // Skip if user not logged in, is internal (SSO/CAS), or accessing excluded routes
-        if (!auth()->check() || auth()->user()->isInternal() || $this->shouldSkipCheck($request)) {
+        // Skip if user not logged in or accessing excluded routes
+        if (!auth()->check() || $this->shouldSkipCheck($request)) {
             return $next($request);
         }
 
         $user = auth()->user();
+
+        // Skip internal users (SSO/CAS) unless force_password_change is enabled
+        if ($user->isInternal() && !$user->force_password_change) {
+            return $next($request);
+        }
+
         $lastChanged = $user->password_changed_at ?? $user->created_at;
         $monthsSinceChange = (int) Carbon::parse($lastChanged)->diffInMonths(now());
 

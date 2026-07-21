@@ -35,9 +35,9 @@ class PasswordExpirationPage extends Component
         ]);
 
         if ($user->getPermissionCount() > 0) {
-            return $this->redirect('/admin');
+            return redirect()->to(url('/admin'));
         }
-        return $this->redirect('/');
+        return redirect()->to(url('/'));
     }
 
     public function render()

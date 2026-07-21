@@ -361,11 +361,13 @@ class UserResource extends Resource
                         Forms\Components\DateTimePicker::make('password_changed_at')
                             ->label('Password Terakhir Diubah')
                             ->native(false)
-                            ->visible(fn(Get $get) => $get('type') === 'eksternal'),
+                            ->helperText('Dapat diubah secara manual oleh Admin/Super Admin untuk keperluan testing/reset.')
+                            ->visible(fn(Get $get) => filled($get('type'))),
 
                         Forms\Components\Toggle::make('force_password_change')
                             ->label('Paksa Ganti Password Pada Login Berikutnya')
-                            ->visible(fn(Get $get) => $get('type') === 'eksternal')
+                            ->helperText('Jika diaktifkan, user akan dipaksa mengganti password saat login berikutnya.')
+                            ->visible(fn(Get $get) => filled($get('type')))
                             ->inline(false),
 
                         // ✅ Password - HANYA untuk Eksternal
