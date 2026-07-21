@@ -40,7 +40,7 @@ class CheckPasswordExpiration
 
         $user = auth()->user();
         $lastChanged = $user->password_changed_at ?? $user->created_at;
-        $monthsSinceChange = Carbon::parse($lastChanged)->diffInMonths(now());
+        $monthsSinceChange = (int) Carbon::parse($lastChanged)->diffInMonths(now());
 
         // Check if password is older than 3 months or force change is enabled
         if ($this->isPasswordExpired($monthsSinceChange, $user)) {
