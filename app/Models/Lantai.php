@@ -7,10 +7,12 @@ use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Lantai extends Model
 {
-    use HasFactory, Blameable, SyncsPostgresSequence;
+    use HasFactory, SoftDeletes, Blameable, SyncsPostgresSequence;
 
     protected $fillable = [
         'storage_id',
@@ -20,5 +22,10 @@ class Lantai extends Model
     public function storage(): BelongsTo
     {
         return $this->belongsTo(Storage::class);
+    }
+
+    public function dataKoleksi(): HasMany
+    {
+        return $this->hasMany(DataKoleksi::class, 'lantai_id');
     }
 }

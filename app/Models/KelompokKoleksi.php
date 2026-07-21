@@ -6,10 +6,11 @@ use App\Models\Concerns\Blameable;
 use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class KelompokKoleksi extends Model
 {
-    use Blameable, SyncsPostgresSequence;
+    use SoftDeletes, Blameable, SyncsPostgresSequence;
 
     protected $fillable = [
         'name',
@@ -29,5 +30,15 @@ class KelompokKoleksi extends Model
     public function dataKoleksi(): HasMany
     {
         return $this->hasMany(DataKoleksi::class, 'kelompok_koleksi_id');
+    }
+
+    public function jenisKoleksi(): HasMany
+    {
+        return $this->hasMany(JenisKoleksi::class, 'kelompok_koleksi_id');
+    }
+
+    public function subJenisKoleksi(): HasMany
+    {
+        return $this->hasMany(SubJenisKoleksi::class, 'kelompok_koleksi_id');
     }
 }

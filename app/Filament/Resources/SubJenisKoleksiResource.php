@@ -88,11 +88,53 @@ class SubJenisKoleksiResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+                Tables\Filters\TrashedFilter::make(),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make()
+                    ->modalHeading(function (\App\Models\SubJenisKoleksi $record) {
+                        if ($record->dataKoleksi()->exists()) {
+                            return 'Soft Delete Data';
+                        }
+                        return 'Hapus Sub Jenis Koleksi';
+                    })
+                    ->modalDescription(function (\App\Models\SubJenisKoleksi $record) {
+                        if ($record->dataKoleksi()->exists()) {
+                            return 'Data ini sedang digunakan pada data lain. Apakah Anda yakin ingin melakukan Soft Delete untuk menyembunyikan data ini dari list?';
+                        }
+                        return 'Apakah Anda yakin ingin menghapus data ini?';
+                    })
+                    ->modalSubmitActionLabel(function (\App\Models\SubJenisKoleksi $record) {
+                        if ($record->dataKoleksi()->exists()) {
+                            return 'Soft Delete';
+                        }
+                        return 'Hapus';
+                    })
+                    ->action(function (Tables\Actions\DeleteAction $action, \App\Models\SubJenisKoleksi $record) {
+                        $record->delete();
+
+                        \Filament\Notifications\Notification::make()
+                            ->title('Berhasil Menghapus')
+                            ->body('Data Sub Jenis Koleksi telah disembunyikan dari list.')
+                            ->success()
+                            ->send();
+                    }),
+                Tables\Actions\ForceDeleteAction::make()
+                    ->before(function (Tables\Actions\ForceDeleteAction $action, \App\Models\SubJenisKoleksi $record) {
+                        if ($record->dataKoleksi()->exists()) {
+                            \Filament\Notifications\Notification::make()
+                                ->title('Gagal Menghapus Permanen')
+                                ->body('Data Sub Jenis Koleksi tidak dapat dihapus permanen karena sedang digunakan pada data lain.')
+                                ->warning()
+                                ->persistent()
+                                ->send();
+
+                            $action->cancel();
+                        }
+                    }),
+                Tables\Actions\RestoreAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

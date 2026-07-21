@@ -6,10 +6,12 @@ use App\Models\Concerns\Blameable;
 use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class UmurGeologi extends Model
 {
-    use HasFactory, Blameable, SyncsPostgresSequence;
+    use HasFactory, SoftDeletes, Blameable, SyncsPostgresSequence;
 
     protected $table = 'umur_geologis';
 
@@ -32,6 +34,16 @@ class UmurGeologi extends Model
     public function getLabelAttribute(): string
     {
         return "{$this->urutan}. {$this->kala}";
+    }
+
+    public function dataKoleksiBawah(): HasMany
+    {
+        return $this->hasMany(DataKoleksi::class, 'umur_geologi_bawah_id');
+    }
+
+    public function dataKoleksiAtas(): HasMany
+    {
+        return $this->hasMany(DataKoleksi::class, 'umur_geologi_atas_id');
     }
 
     /**

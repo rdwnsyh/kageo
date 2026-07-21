@@ -7,10 +7,12 @@ use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SubJenisKoleksi extends Model
 {
-    use HasFactory, Blameable, SyncsPostgresSequence;
+    use HasFactory, SoftDeletes, Blameable, SyncsPostgresSequence;
 
     protected $fillable = [
         'jenis_koleksi_id',
@@ -27,5 +29,10 @@ class SubJenisKoleksi extends Model
     public function kelompok_koleksi(): BelongsTo
     {
         return $this->belongsTo(KelompokKoleksi::class);
+    }
+
+    public function dataKoleksi(): HasMany
+    {
+        return $this->hasMany(DataKoleksi::class, 'sub_jenis_koleksi_id');
     }
 }

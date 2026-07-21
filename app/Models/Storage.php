@@ -7,10 +7,11 @@ use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Storage extends Model
 {
-    use Blameable, SyncsPostgresSequence;
+    use SoftDeletes, Blameable, SyncsPostgresSequence;
 
     protected $fillable = [
         'nama',
@@ -25,5 +26,10 @@ class Storage extends Model
     public function lantai(): HasMany
     {
         return $this->hasMany(Lantai::class);
+    }
+
+    public function dataKoleksi(): HasMany
+    {
+        return $this->hasMany(DataKoleksi::class, 'storage_id');
     }
 }

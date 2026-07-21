@@ -82,11 +82,53 @@ class UmurGeologiResource extends Resource
             ])
             ->defaultSort('urutan', 'asc')
             ->filters([
-                //
+                Tables\Filters\TrashedFilter::make(),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make()
+                    ->modalHeading(function (\App\Models\UmurGeologi $record) {
+                        if ($record->dataKoleksiBawah()->exists() || $record->dataKoleksiAtas()->exists()) {
+                            return 'Soft Delete Data';
+                        }
+                        return 'Hapus Umur Geologi';
+                    })
+                    ->modalDescription(function (\App\Models\UmurGeologi $record) {
+                        if ($record->dataKoleksiBawah()->exists() || $record->dataKoleksiAtas()->exists()) {
+                            return 'Data ini sedang digunakan pada data lain. Apakah Anda yakin ingin melakukan Soft Delete untuk menyembunyikan data ini dari list?';
+                        }
+                        return 'Apakah Anda yakin ingin menghapus data ini?';
+                    })
+                    ->modalSubmitActionLabel(function (\App\Models\UmurGeologi $record) {
+                        if ($record->dataKoleksiBawah()->exists() || $record->dataKoleksiAtas()->exists()) {
+                            return 'Soft Delete';
+                        }
+                        return 'Hapus';
+                    })
+                    ->action(function (Tables\Actions\DeleteAction $action, \App\Models\UmurGeologi $record) {
+                        $record->delete();
+
+                        \Filament\Notifications\Notification::make()
+                            ->title('Berhasil Menghapus')
+                            ->body('Data Umur Geologi telah disembunyikan dari list.')
+                            ->success()
+                            ->send();
+                    }),
+                Tables\Actions\ForceDeleteAction::make()
+                    ->before(function (Tables\Actions\ForceDeleteAction $action, \App\Models\UmurGeologi $record) {
+                        if ($record->dataKoleksiBawah()->exists() || $record->dataKoleksiAtas()->exists()) {
+                            \Filament\Notifications\Notification::make()
+                                ->title('Gagal Menghapus Permanen')
+                                ->body('Data Umur Geologi tidak dapat dihapus permanen karena sedang digunakan pada data lain.')
+                                ->warning()
+                                ->persistent()
+                                ->send();
+
+                            $action->cancel();
+                        }
+                    }),
+                Tables\Actions\RestoreAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
