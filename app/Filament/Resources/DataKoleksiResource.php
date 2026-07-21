@@ -453,7 +453,7 @@ class DataKoleksiResource extends Resource
                                 ->dehydrated(false),
                             Forms\Components\TextInput::make('propinsi_luar')
                                 ->label('Provinsi / Negara Bagian')
-                                ->maxLength(25)
+                                ->maxLength(50)
                                 ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                                 ->dehydrated(false),
                             Forms\Components\TextInput::make('kota_luar')

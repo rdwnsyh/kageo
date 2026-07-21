@@ -56,7 +56,7 @@ class DataKoleksiImporter extends Importer
                 }),
             ImportColumn::make('ditemukan')->rules(['nullable']),
             ImportColumn::make('pulau')->rules(['nullable', 'max:25']),
-            ImportColumn::make('propinsi')->rules(['nullable', 'max:25']),
+            ImportColumn::make('propinsi')->rules(['nullable', 'max:50']),
             ImportColumn::make('kota')->rules(['nullable', 'max:35']),
             ImportColumn::make('alamat')->rules(['nullable', 'max:255']),
             ImportColumn::make('latitude')->rules(['nullable']),
@@ -231,6 +231,7 @@ class DataKoleksiImporter extends Importer
             'no_awal' => 50,
             'satuan' => 50,
             'kolektor' => 100,
+            'propinsi' => 50,
         ];
 
         foreach ($limits as $field => $maxLen) {
