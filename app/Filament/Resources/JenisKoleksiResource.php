@@ -43,9 +43,14 @@ class JenisKoleksiResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('kelompok_koleksi.name')
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('nama_jenis_koleksi')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
@@ -161,14 +166,6 @@ class JenisKoleksiResource extends Resource
         return [
             //
         ];
-    }
-
-    public static function getEloquentQuery(): Builder
-    {
-        return parent::getEloquentQuery()
-            ->withoutGlobalScopes([
-                SoftDeletingScope::class,
-            ]);
     }
 
     public static function getPages(): array

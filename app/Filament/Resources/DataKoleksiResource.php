@@ -48,148 +48,570 @@ class DataKoleksiResource extends Resource
 
     public static function form(Form $form): Form
     {
+        $step1Schema = [
+            Forms\Components\Select::make('kelompok_koleksi_id')
+                ->label('Kelompok Koleksi')
+                ->required(fn (string $operation): bool => $operation !== 'view')
+                ->preload()
+                ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
+                ->live()
+                ->afterStateUpdated(function ($state, Set $set) {
+                    $koleksi = KelompokKoleksi::find($state);
+                    if ($koleksi) {
+                        $set('kategori_bmn', $koleksi->kategori_bmn);
+                    } else {
+                        $set('kategori_bmn', null);
+                    }
+                    $set('jenis_koleksi_id', null);
+                    $set('sub_jenis_koleksi_id', null);
+                    $set('kode_koleksi', null);
+                    $set('no_inventaris', null);
+                })
+                ->columnSpanFull(),
+            Forms\Components\TextInput::make('kategori_bmn')
+                ->readOnly()
+                ->label('Kategori BMN'),
+            Forms\Components\TextInput::make('nup_bmn')
+                ->label('NUP BMN')
+                ->numeric()
+                ->helperText('Nomor Urut Pendaftaran BMN (Hanya angka).'),
+            Forms\Components\Select::make('jenis_koleksi_id')
+                ->label('Jenis Koleksi')
+                ->options(fn(Get $get): Collection => JenisKoleksi::query()
+                    ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
+                    ->pluck('nama_jenis_koleksi', 'id'))
+                ->preload()
+                ->live()
+                ->afterStateUpdated(function (Set $set) {
+                    $set('sub_jenis_koleksi_id', null);
+                    $set('kode_koleksi', null);
+                    $set('no_inventaris', null);
+                })
+                ->required(fn (string $operation): bool => $operation !== 'view'),
+            Forms\Components\Select::make('sub_jenis_koleksi_id')
+                ->label('Sub Jenis Koleksi')
+                ->options(fn(Get $get): Collection => ModelsSubJenisKoleksi::query()
+                    ->where('jenis_koleksi_id', $get('jenis_koleksi_id'))
+                    ->pluck('nama_subjenis_koleksi', 'id'))
+                ->preload()
+                ->live()
+                ->afterStateUpdated(function ($state, Set $set) {
+                    $kode_koleksi = ModelsSubJenisKoleksi::find($state);
+                    if ($kode_koleksi) {
+                        $set('kode_koleksi', $kode_koleksi->kode);
+                        $set('no_inventaris', DataKoleksi::generateNextNoInventaris($kode_koleksi->kode));
+                    } else {
+                        $set('kode_koleksi', null);
+                        $set('no_inventaris', null);
+                    }
+                })
+                ->required(fn (string $operation): bool => $operation !== 'view'),
+            Forms\Components\TextInput::make('kode_koleksi')
+                ->readOnly(),
+            Forms\Components\TextInput::make('no_registrasi')
+                ->required(fn (string $operation): bool => $operation !== 'view')
+                ->readOnly()
+                ->default(fn () => DataKoleksi::generateNextNoRegistrasi())
+                ->maxLength(12),
+            Forms\Components\TextInput::make('no_inventaris')
+                ->required(fn (string $operation): bool => $operation !== 'view')
+                ->readOnly()
+                ->maxLength(50),
+            Forms\Components\TextInput::make('no_awal')
+                ->maxLength(50),
+            Forms\Components\Select::make('satuan')
+                ->required(fn (string $operation): bool => $operation !== 'view')
+                ->options([
+                    'Buah' => 'Buah',
+                    'Unit' => 'Unit',
+                    'Set' => 'Set',
+                ]),
+            Forms\Components\Select::make('kondisi')
+                ->options([
+                    'Baik' => 'Baik',
+                    'Rusak Ringan' => 'Rusak Ringan',
+                    'Rusak Berat' => 'Rusak Berat',
+                ])
+                ->required(fn (string $operation): bool => $operation !== 'view'),
+            Forms\Components\TextInput::make('nama_koleksi')
+                ->required(fn (string $operation): bool => $operation !== 'view')
+                ->maxLength(255),
+            Forms\Components\TextInput::make('nama_formasi')
+                ->maxLength(255),
+            Forms\Components\Select::make('umur_geologi_bawah_id')
+                ->label('Umur Geologi - Batas Bawah')
+                ->options(fn (): array => \App\Models\DataKoleksi::umurGeologiOptions())
+                ->searchable()
+                ->live()
+                ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                    $atas = $get('umur_geologi_atas_id');
+                    $urutanBawah = \App\Models\DataKoleksi::umurGeologiUrutan($state);
+                    $urutanAtas = \App\Models\DataKoleksi::umurGeologiUrutan($atas);
+
+                    if ($urutanBawah === null || $urutanAtas === null || $urutanAtas > $urutanBawah) {
+                        $set('umur_geologi_atas_id', null);
+                    }
+                })
+                ->helperText(function (Get $get): string {
+                    $kala = \App\Models\UmurGeologi::find($get('umur_geologi_bawah_id'));
+
+                    return $kala
+                        ? 'Hasil Batas Bawah: ' . rtrim(rtrim((string) $kala->batas_bawah, '0'), '.') . ' Jtl'
+                        : 'Kala umur tertua (Mulai). Nilai Jtl lebih besar.';
+                }),
+            Forms\Components\Select::make('umur_geologi_atas_id')
+                ->label('Umur Geologi - Batas Atas')
+                ->options(fn (Get $get): array => \App\Models\DataKoleksi::umurGeologiOptionsAtas($get('umur_geologi_bawah_id')))
+                ->searchable()
+                ->live()
+                ->helperText(function (Get $get): string {
+                    if (blank($get('umur_geologi_bawah_id'))) {
+                        return 'Pilih Batas Bawah terlebih dahulu.';
+                    }
+
+                    $kala = \App\Models\UmurGeologi::find($get('umur_geologi_atas_id'));
+
+                    return $kala
+                        ? 'Hasil Batas Atas: ' . rtrim(rtrim((string) $kala->batas_atas, '0'), '.') . ' Jtl'
+                        : 'Kala yang sama atau lebih muda dari Batas Bawah.';
+                }),
+            Forms\Components\Textarea::make('deskripsi_koleksi')
+                ->columnSpanFull(),
+        ];
+
+        $step2Schema = [
+            Forms\Components\Select::make('ruang_penyimpanan')
+                ->required(fn (string $operation): bool => $operation !== 'view')
+                ->options([
+                    'Storage' => 'Storage',
+                    'Non Storage' => 'Non Storage',
+                ])
+                ->preload()
+                ->live()
+                ->afterStateUpdated(function (string $state, Set $set) {
+                    if ($state === 'Non Storage') {
+                        $set('storage_id', null);
+                        $set('lantai_id', null);
+                        $set('no_lajur', null);
+                        $set('no_lemari', null);
+                        $set('no_laci', null);
+                        $set('no_slot', null);
+                    } else {
+                        $set('lokasi', null);
+                    }
+                }),
+
+            Forms\Components\Select::make('storage_id')
+                ->label('No. Storage')
+                ->preload()
+                ->options(Storage::query()->orderBy('id', 'asc')->pluck('nama', 'id'))
+                ->afterStateUpdated(fn(Set $set) => $set('lantai_id', null))
+                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
+                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
+                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
+                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
+                ->live()
+                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+
+            Forms\Components\Select::make('lantai_id')
+                ->label('No. Lantai')
+                ->options(fn(Get $get): Collection => Lantai::query()
+                    ->where('storage_id', $get('storage_id'))
+                    ->orderBy('id', 'asc')
+                    ->pluck('nama', 'id'))
+                ->preload()
+                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
+                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
+                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
+                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
+                ->live()
+                ->columnSpan(2)
+                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+            Forms\Components\TextInput::make('no_lajur')
+                ->maxLength(2)
+                ->rules(['regex:/^[0-9]+$/'])
+                ->nullable()
+                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+            Forms\Components\TextInput::make('no_lemari')
+                ->maxLength(2)
+                ->rules(['regex:/^[0-9]+$/'])
+                ->nullable()
+                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+            Forms\Components\TextInput::make('no_laci')
+                ->maxLength(2)
+                ->rules(['regex:/^[0-9]+$/'])
+                ->nullable()
+                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+            Forms\Components\TextInput::make('no_slot')
+                ->maxLength(2)
+                ->rules(['regex:/^[0-9]+$/'])
+                ->nullable()
+                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
+            Forms\Components\TextInput::make('lokasi')
+                ->maxLength(255)
+                ->nullable()
+                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Non Storage'),
+        ];
+
+        $step3Schema = [
+            Forms\Components\Select::make('ditemukan')
+                ->options([
+                    'Dalam Negeri' => 'Dalam Negeri',
+                    'Luar Negeri' => 'Luar Negeri',
+                ])
+                ->preload()
+                ->live()
+                ->afterStateUpdated(function (Set $set) {
+                    $set('pulau', null);
+                    $set('propinsi', null);
+                    $set('kota', null);
+                    $set('kecamatan', null);
+                    $set('desa', null);
+                    $set('pulau_luar', null);
+                    $set('propinsi_luar', null);
+                    $set('kota_luar', null);
+                })
+                ->required(fn (string $operation): bool => $operation !== 'view'),
+            Forms\Components\Select::make('pulau')
+                ->options(fn(Get $get): array => match ($get('ditemukan')) {
+                    'Dalam Negeri' => [
+                        'SUMATERA' => 'SUMATERA',
+                        'JAWA dan MADURA' => 'JAWA dan MADURA',
+                        'NUSA TENGGARA dan TIMOR' => 'NUSA TENGGARA dan TIMOR',
+                        'KALIMANTAN' => 'KALIMANTAN',
+                        'SULAWESI' => 'SULAWESI',
+                        'MALUKU' => 'MALUKU',
+                        'IRIAN' => 'IRIAN',
+                    ],
+                    default => [],
+                })
+                ->preload()
+                ->live()
+                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
+                ->afterStateUpdated(function (Set $set) {
+                    $set('propinsi', null);
+                    $set('kota', null);
+                    $set('kecamatan', null);
+                    $set('desa', null);
+                }),
+            Forms\Components\Select::make('propinsi')
+                ->label('Provinsi')
+                ->options(function (Get $get) {
+                    if ($get('ditemukan') !== 'Dalam Negeri') {
+                        return [];
+                    }
+
+                    $pulau = $get('pulau');
+                    if (!$pulau) {
+                        return [];
+                    }
+
+                    $provinsiPrefixes = match ($pulau) {
+                        'SUMATERA' => ['11', '12', '13', '14', '15', '16', '17', '18', '19', '21'],
+                        'JAWA dan MADURA' => ['31', '32', '33', '34', '35', '36'],
+                        'NUSA TENGGARA dan TIMOR' => ['51', '52', '53'],
+                        'KALIMANTAN' => ['61', '62', '63', '64', '65'],
+                        'SULAWESI' => ['71', '72', '73', '74', '75', '76'],
+                        'MALUKU' => ['81', '82'],
+                        'IRIAN' => ['91', '92', '93', '94', '95', '96'],
+                        default => [],
+                    };
+
+                    $wilayahService = app(WilayahApiService::class);
+                    $allProvinsi = $wilayahService->getProvinsi();
+
+                    return collect($allProvinsi)
+                        ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
+                            return in_array($kode, $provinsiPrefixes);
+                        })
+                        ->mapWithKeys(fn($name) => [$name => $name])
+                        ->toArray();
+                })
+                ->searchable()
+                ->live()
+                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
+                ->afterStateHydrated(function ($state, $record, Set $set) {
+                    $raw = $record ? $record->getRawOriginal('propinsi') : $state;
+                    if ($raw && is_numeric($raw)) {
+                        $allProvinsi = app(WilayahApiService::class)->getProvinsi();
+                        if (isset($allProvinsi[$raw])) {
+                            $set('propinsi', $allProvinsi[$raw]);
+                        }
+                    }
+                })
+                ->afterStateUpdated(function (Set $set) {
+                    $set('kota', null);
+                }),
+            Forms\Components\Select::make('kota')
+                ->label('Kota/Kabupaten')
+                ->options(function (Get $get) {
+                    if ($get('ditemukan') !== 'Dalam Negeri') {
+                        return [];
+                    }
+                    $provinsiName = $get('propinsi');
+                    if (!$provinsiName) {
+                        return [];
+                    }
+
+                    $wilayahService = app(WilayahApiService::class);
+                    $allProvinsi = $wilayahService->getProvinsi();
+
+                    $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
+                    if (!$provinsiId) {
+                        $provinsiId = $provinsiName;
+                    }
+
+                    $cities = $wilayahService->getKotaByProvinsi($provinsiId);
+                    return collect($cities)
+                        ->mapWithKeys(fn($name) => [$name => $name])
+                        ->toArray();
+                })
+                ->searchable()
+                ->live()
+                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
+                ->afterStateHydrated(function ($state, $record, Get $get, Set $set) {
+                    $raw = $record ? $record->getRawOriginal('kota') : $state;
+                    if ($raw && (preg_match('/^\d+\.\d+$/', $raw) || is_numeric($raw))) {
+                        $provinsiName = $get('propinsi');
+                        
+                        $provinsiId = null;
+                        $allProvinsi = app(WilayahApiService::class)->getProvinsi();
+                        if ($provinsiName && !is_numeric($provinsiName)) {
+                            $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
+                        } else {
+                            $provinsiId = $provinsiName;
+                        }
+
+                        if ($provinsiId) {
+                            $cities = app(WilayahApiService::class)->getKotaByProvinsi($provinsiId);
+                            if (isset($cities[$raw])) {
+                                $set('kota', $cities[$raw]);
+                            }
+                        }
+                    }
+                }),
+            
+            Forms\Components\TextInput::make('pulau_luar')
+                ->label('Negara/Benua')
+                ->maxLength(25)
+                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
+                ->dehydrated(false),
+            Forms\Components\TextInput::make('propinsi_luar')
+                ->label('Provinsi / Negara Bagian')
+                ->maxLength(50)
+                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
+                ->dehydrated(false),
+            Forms\Components\TextInput::make('kota_luar')
+                ->label('Kota')
+                ->maxLength(35)
+                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
+                ->dehydrated(false),
+            Forms\Components\TextInput::make('alamat')
+                ->maxLength(255)
+                ->columnSpanFull(),
+            Forms\Components\TextInput::make('latitude')
+                ->helperText('Format derajat desimal. Contoh: -6.1754'),
+            Forms\Components\TextInput::make('longitude')
+                ->helperText('Format derajat desimal. Contoh: 106.8272'),
+            Forms\Components\TextInput::make('elevasi')
+                ->numeric()
+                ->suffix('mdpl')
+                ->helperText('Dalam meter (mdpl). Contoh: 750'),
+            Forms\Components\Select::make('skala')
+                ->options([
+                    '1:10000' => '1:10000',
+                    '1:25000' => '1:25000',
+                    '1:50000' => '1:50000',
+                    '1:100000' => '1:100000',
+                    '1:250000' => '1:250000',
+                    '1:500000' => '1:500000',
+                    '1:1000000' => '1:1000000',
+                ])
+                ->columnSpan(2),
+
+            Forms\Components\TextInput::make('lembar_peta_geologi')
+                ->label('Lembar Peta Geologi')
+                ->maxLength(50)
+                ->columnSpan(2),
+
+            Forms\Components\Select::make('cara_perolehan')
+                ->options([
+                    'Pembelian' => 'Pembelian',
+                    'Pembuatan' => 'Pembuatan',
+                    'Hibah' => 'Hibah',
+                    'Barter' => 'Barter',
+                    'Penyelidikan Geologi' => 'Penyelidikan Geologi',
+                    'Ekskavasi' => 'Ekskavasi',
+                ])
+                ->columnSpan(2),
+
+            Forms\Components\Grid::make(3)
+                ->schema([
+                    Forms\Components\TextInput::make('tgl_perolehan')
+                        ->label('Tgl Perolehan')
+                        ->numeric(fn (string $operation): bool => $operation !== 'view')
+                        ->nullable()
+                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1 : null)
+                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? 31 : null)
+                        ->placeholder('HH')
+                        ->dehydrated(false)
+                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                            if ($record && $record->tahun_perolehan) {
+                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                $set('tgl_perolehan', $parsed['tgl']);
+                            }
+                        }),
+                    Forms\Components\TextInput::make('bulan_perolehan')
+                        ->label('Bulan Perolehan')
+                        ->numeric(fn (string $operation): bool => $operation !== 'view')
+                        ->nullable()
+                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1 : null)
+                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? 12 : null)
+                        ->placeholder('BB')
+                        ->dehydrated(false)
+                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                            if ($record && $record->tahun_perolehan) {
+                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                $set('bulan_perolehan', $parsed['bulan']);
+                            }
+                        }),
+                    Forms\Components\TextInput::make('tahun_perolehan_input')
+                        ->label('Tahun Perolehan')
+                        ->numeric(fn (string $operation): bool => $operation !== 'view')
+                        ->nullable()
+                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1000 : null)
+                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? date('Y') + 10 : null)
+                        ->placeholder('TTTT')
+                        ->dehydrated(false)
+                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                            if ($record && $record->tahun_perolehan) {
+                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                $set('tahun_perolehan_input', $parsed['tahun']);
+                            }
+                        }),
+                    Forms\Components\Hidden::make('tahun_perolehan')
+                        ->dehydrated(true)
+                        ->dehydrateStateUsing(function ($state, Forms\Get $get) {
+                            $tgl = $get('tgl_perolehan');
+                            $bulan = $get('bulan_perolehan');
+                            $tahun = $get('tahun_perolehan_input');
+
+                            if (($tgl !== null && $tgl !== '') || ($bulan !== null && $bulan !== '') || ($tahun !== null && $tahun !== '')) {
+                                return json_encode([
+                                    'tgl' => $tgl !== null && $tgl !== '' ? (int)$tgl : null,
+                                    'bulan' => $bulan !== null && $bulan !== '' ? (int)$bulan : null,
+                                    'tahun' => $tahun !== null && $tahun !== '' ? (int)$tahun : null,
+                                ]);
+                            }
+                            return null;
+                        }),
+                ])
+                ->columnSpanFull(),
+
+            Forms\Components\TextInput::make('kolektor')
+                ->label('Kolektor')
+                ->maxLength(100)
+                ->columnSpanFull(),
+
+            Forms\Components\TextInput::make('kepemilikan_awal')
+                ->label('Kepemilikan Awal')
+                ->maxLength(255)
+                ->columnSpan(1),
+
+            Forms\Components\Textarea::make('publikasi')
+                ->label('Publikasi')
+                ->rows(3)
+                ->columnSpan(1),
+
+            Forms\Components\TextInput::make('url')
+                ->label('URL')
+                ->url()
+                ->maxLength(255)
+                ->columnSpan(2),
+
+            Forms\Components\TextInput::make('determinator')
+                ->label('Determinator')
+                ->maxLength(255)
+                ->columnSpan(2),
+
+            Forms\Components\Textarea::make('keterangan')
+                ->label('Keterangan')
+                ->rows(3)
+                ->columnSpan(2),
+
+            Forms\Components\Select::make('status_koleksi')
+                ->label('Status Koleksi')
+                ->options([
+                    'Disimpan' => 'Disimpan',
+                    'Dipinjam' => 'Dipinjam',
+                    'Dikonservasi/ Diperbaiki' => 'Dikonservasi/ Diperbaiki',
+                    'Dihapus' => 'Dihapus',
+                ])
+                ->selectablePlaceholder(false)
+                ->required(fn (string $operation): bool => $operation !== 'view')
+                ->columnSpan(2),
+        ];
+
+        $step4Schema = [
+            Forms\Components\FileUpload::make('gambar')
+                ->image()
+                ->multiple()
+                ->directory('storage')
+                ->maxSize(2048)
+                ->openable()
+                ->nullable()
+                ->disk('public')
+                ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB per file.'),
+            Forms\Components\FileUpload::make('audio')
+                ->directory('audio')
+                ->maxSize(5120)
+                ->nullable()
+                ->disk('public')
+                ->helperText('Format: MP3, WAV, M4A. Maksimal: 5MB.'),
+            Forms\Components\FileUpload::make('video')
+                ->directory('video')
+                ->maxSize(10240)
+                ->openable()
+                ->nullable()
+                ->downloadable()
+                ->disk('public')
+                ->helperText('Format: MP4, MOV, AVI. Maksimal: 10MB.'),
+            Forms\Components\FileUpload::make('document')
+                ->directory('document')
+                ->maxSize(2048)
+                ->openable()
+                ->nullable()
+                ->downloadable()
+                ->acceptedFileTypes(['application/pdf'])
+                ->disk('public')
+                ->helperText('Format: PDF. Maksimal: 2MB.'),
+        ];
+
+        if ($form->getOperation() === 'view') {
+            return $form
+                ->schema([
+                    Forms\Components\Section::make('Informasi BMN & Koleksi')
+                        ->schema($step1Schema)
+                        ->columns(3),
+                    Forms\Components\Section::make('Tempat Penyimpanan')
+                        ->schema($step2Schema)
+                        ->columns(4),
+                    Forms\Components\Section::make('Lokasi Temuan')
+                        ->schema($step3Schema)
+                        ->columns(4),
+                    Forms\Components\Section::make('Gambar/Audio/Video')
+                        ->schema($step4Schema)
+                        ->columns(2),
+                ]);
+        }
+
         return $form
             ->schema([
                 Forms\Components\Wizard::make([
                     Forms\Components\Wizard\Step::make('Informasi BMN & Koleksi')
-                        ->schema([
-                            Forms\Components\Select::make('kelompok_koleksi_id')
-                                ->label('Kelompok Koleksi')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->preload()
-                                ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
-                                ->live()
-                                ->afterStateUpdated(function ($state, Set $set) {
-                                    $koleksi = KelompokKoleksi::find($state);
-                                    if ($koleksi) {
-                                        $set('kategori_bmn', $koleksi->kategori_bmn);
-                                    } else {
-                                        $set('kategori_bmn', null);
-                                    }
-                                    $set('jenis_koleksi_id', null);
-                                    $set('sub_jenis_koleksi_id', null);
-                                    $set('kode_koleksi', null);
-                                    $set('no_inventaris', null);
-                                })
-                                ->columnSpanFull(),
-                            Forms\Components\TextInput::make('kategori_bmn')
-                                ->readOnly()
-                                ->label('Kategori BMN'),
-                            Forms\Components\TextInput::make('nup_bmn')
-                                ->label('NUP BMN')
-                                ->numeric()
-                                ->helperText('Nomor Urut Pendaftaran BMN (Hanya angka).'),
-                            Forms\Components\Select::make('jenis_koleksi_id')
-                                ->label('Jenis Koleksi')
-                                ->options(fn(Get $get): Collection => JenisKoleksi::query()
-                                    ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
-                                    ->pluck('nama_jenis_koleksi', 'id'))
-                                ->preload()
-                                ->live()
-                                ->afterStateUpdated(function (Set $set) {
-                                    $set('sub_jenis_koleksi_id', null);
-                                    $set('kode_koleksi', null);
-                                    $set('no_inventaris', null);
-                                })
-                                ->required(fn (string $operation): bool => $operation !== 'view'),
-                            Forms\Components\Select::make('sub_jenis_koleksi_id')
-                                ->label('Sub Jenis Koleksi')
-                                ->options(fn(Get $get): Collection => ModelsSubJenisKoleksi::query()
-                                    ->where('jenis_koleksi_id', $get('jenis_koleksi_id'))
-                                    ->pluck('nama_subjenis_koleksi', 'id'))
-                                ->preload()
-                                ->live()
-                                ->afterStateUpdated(function ($state, Set $set) {
-                                    $kode_koleksi = ModelsSubJenisKoleksi::find($state);
-                                    if ($kode_koleksi) {
-                                        $set('kode_koleksi', $kode_koleksi->kode);
-                                        $set('no_inventaris', DataKoleksi::generateNextNoInventaris($kode_koleksi->kode));
-                                    } else {
-                                        $set('kode_koleksi', null);
-                                        $set('no_inventaris', null);
-                                    }
-                                })
-                                ->required(fn (string $operation): bool => $operation !== 'view'),
-                            Forms\Components\TextInput::make('kode_koleksi')
-                                ->readOnly(),
-                            Forms\Components\TextInput::make('no_registrasi')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->readOnly()
-                                ->default(fn () => DataKoleksi::generateNextNoRegistrasi())
-                                ->maxLength(12),
-                            Forms\Components\TextInput::make('no_inventaris')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->readOnly()
-                                ->maxLength(50),
-                            Forms\Components\TextInput::make('no_awal')
-                                ->maxLength(50),
-                            Forms\Components\Select::make('satuan')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->options([
-                                    'Buah' => 'Buah',
-                                    'Unit' => 'Unit',
-                                    'Set' => 'Set',
-                                ]),
-                            Forms\Components\Select::make('kondisi')
-                                ->options([
-                                    'Baik' => 'Baik',
-                                    'Rusak Ringan' => 'Rusak Ringan',
-                                    'Rusak Berat' => 'Rusak Berat',
-                                ])
-                                ->required(fn (string $operation): bool => $operation !== 'view'),
-                            Forms\Components\TextInput::make('nama_koleksi')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->maxLength(255),
-                            Forms\Components\TextInput::make('nama_formasi')
-                                ->maxLength(255),
-                            Forms\Components\Select::make('umur_geologi_bawah_id')
-                                ->label('Umur Geologi - Batas Bawah')
-                                ->options(fn (): array => \App\Models\DataKoleksi::umurGeologiOptions())
-                                ->searchable()
-                                ->live()
-                                ->afterStateUpdated(function ($state, Set $set, Get $get) {
-                                    // Batas Atas boleh sama atau lebih muda dari Batas Bawah.
-                                    // Reset hanya bila pilihan lama jadi lebih tua (tak valid).
-                                    $atas = $get('umur_geologi_atas_id');
-                                    $urutanBawah = \App\Models\DataKoleksi::umurGeologiUrutan($state);
-                                    $urutanAtas = \App\Models\DataKoleksi::umurGeologiUrutan($atas);
-
-                                    if ($urutanBawah === null || $urutanAtas === null || $urutanAtas > $urutanBawah) {
-                                        $set('umur_geologi_atas_id', null);
-                                    }
-                                })
-                                ->helperText(function (Get $get): string {
-                                    $kala = \App\Models\UmurGeologi::find($get('umur_geologi_bawah_id'));
-
-                                    return $kala
-                                        ? 'Hasil Batas Bawah: ' . rtrim(rtrim((string) $kala->batas_bawah, '0'), '.') . ' Jtl'
-                                        : 'Kala umur tertua (Mulai). Nilai Jtl lebih besar.';
-                                }),
-                            Forms\Components\Select::make('umur_geologi_atas_id')
-                                ->label('Umur Geologi - Batas Atas')
-                                ->options(fn (Get $get): array => \App\Models\DataKoleksi::umurGeologiOptionsAtas($get('umur_geologi_bawah_id')))
-                                ->searchable()
-                                ->live()
-                                ->helperText(function (Get $get): string {
-                                    if (blank($get('umur_geologi_bawah_id'))) {
-                                        return 'Pilih Batas Bawah terlebih dahulu.';
-                                    }
-
-                                    $kala = \App\Models\UmurGeologi::find($get('umur_geologi_atas_id'));
-
-                                    return $kala
-                                        ? 'Hasil Batas Atas: ' . rtrim(rtrim((string) $kala->batas_atas, '0'), '.') . ' Jtl'
-                                        : 'Kala yang sama atau lebih muda dari Batas Bawah.';
-                                }),
-                            Forms\Components\Textarea::make('deskripsi_koleksi')
-                                ->columnSpanFull(),
-                        ])->columns(3)
+                        ->schema($step1Schema)
+                        ->columns(3)
                         ->afterValidation(function ($state, $livewire, string $operation) {
-                            // The registration/inventory collision handling only applies when
-                            // creating a new record. On edit/view the record's own numbers
-                            // already exist in the DB, which would otherwise always trigger the
-                            // confirmation dialog (defined only on the Create page) and block the
-                            // wizard's "Next" button.
                             if ($operation !== 'create') {
                                 return;
                             }
@@ -227,434 +649,16 @@ class DataKoleksiResource extends Resource
                             }
                         }),
                     Forms\Components\Wizard\Step::make('Tempat Penyimpanan')
-                        ->schema([
-                            Forms\Components\Select::make('ruang_penyimpanan')
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->options([
-                                    'Storage' => 'Storage',
-                                    'Non Storage' => 'Non Storage',
-                                ])
-                                ->preload()
-                                ->live()
-                                ->afterStateUpdated(function (string $state, Set $set) {
-                                    if ($state === 'Non Storage') {
-                                        $set('storage_id', null);
-                                        $set('lantai_id', null);
-                                        $set('no_lajur', null);
-                                        $set('no_lemari', null);
-                                        $set('no_laci', null);
-                                        $set('no_slot', null);
-                                    } else {
-                                        $set('lokasi', null);
-                                    }
-                                }),
-
-                            Forms\Components\Select::make('storage_id')
-                                ->label('No. Storage')
-                                ->preload()
-                                ->options(Storage::query()->orderBy('id', 'asc')->pluck('nama', 'id'))
-                                ->afterStateUpdated(fn(Set $set) => $set('lantai_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
-                                ->live()
-                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
-
-                            Forms\Components\Select::make('lantai_id')
-                                ->label('No. Lantai')
-                                ->options(fn(Get $get): Collection => Lantai::query()
-                                    ->where('storage_id', $get('storage_id'))
-                                    ->orderBy('id', 'asc')
-                                    ->pluck('nama', 'id'))
-                                ->preload()
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
-                                ->live()
-                                ->columnSpan(2)
-                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
-                            Forms\Components\TextInput::make('no_lajur')
-                                ->maxLength(2)
-                                ->rules(['regex:/^[0-9]+$/'])
-                                ->nullable()
-                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
-                            Forms\Components\TextInput::make('no_lemari')
-                                ->maxLength(2)
-                                ->rules(['regex:/^[0-9]+$/'])
-                                ->nullable()
-                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
-                            Forms\Components\TextInput::make('no_laci')
-                                ->maxLength(2)
-                                ->rules(['regex:/^[0-9]+$/'])
-                                ->nullable()
-                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
-                            Forms\Components\TextInput::make('no_slot')
-                                ->maxLength(2)
-                                ->rules(['regex:/^[0-9]+$/'])
-                                ->nullable()
-                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Storage'),
-                            Forms\Components\TextInput::make('lokasi')
-                                ->maxLength(255)
-                                ->nullable()
-                                ->visible(fn(Get $get): bool => $get('ruang_penyimpanan') === 'Non Storage'),
-                        ])->columns(4),
+                        ->schema($step2Schema)
+                        ->columns(4),
                     Forms\Components\Wizard\Step::make('Lokasi Temuan')
-                        ->schema([
-                            Forms\Components\Select::make('ditemukan')
-                                ->options([
-                                    'Dalam Negeri' => 'Dalam Negeri',
-                                    'Luar Negeri' => 'Luar Negeri',
-                                ])
-                                ->preload()
-                                ->live()
-                                ->afterStateUpdated(function (Set $set) {
-                                    $set('pulau', null);
-                                    $set('propinsi', null);
-                                    $set('kota', null);
-                                    $set('kecamatan', null);
-                                    $set('desa', null);
-                                    $set('pulau_luar', null);
-                                    $set('propinsi_luar', null);
-                                    $set('kota_luar', null);
-                                })
-                                ->required(fn (string $operation): bool => $operation !== 'view'),
-                            Forms\Components\Select::make('pulau')
-                                ->options(fn(Get $get): array => match ($get('ditemukan')) {
-                                    'Dalam Negeri' => [
-                                        'SUMATERA' => 'SUMATERA',
-                                        'JAWA dan MADURA' => 'JAWA dan MADURA',
-                                        'NUSA TENGGARA dan TIMOR' => 'NUSA TENGGARA dan TIMOR',
-                                        'KALIMANTAN' => 'KALIMANTAN',
-                                        'SULAWESI' => 'SULAWESI',
-                                        'MALUKU' => 'MALUKU',
-                                        'IRIAN' => 'IRIAN',
-                                    ],
-                                    default => [],
-                                })
-                                ->preload()
-                                ->live()
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
-                                ->afterStateUpdated(function (Set $set) {
-                                    $set('propinsi', null);
-                                    $set('kota', null);
-                                    $set('kecamatan', null);
-                                    $set('desa', null);
-                                }),
-                            // ✅ Provinsi - Dynamic from API filtered by Pulau
-                            Forms\Components\Select::make('propinsi')
-                                ->label('Provinsi')
-                                ->options(function (Get $get) {
-                                    if ($get('ditemukan') !== 'Dalam Negeri') {
-                                        return [];
-                                    }
-
-                                    $pulau = $get('pulau');
-                                    if (!$pulau) {
-                                        return [];
-                                    }
-
-                                    // Mapping pulau to province code prefixes
-                                    $provinsiPrefixes = match ($pulau) {
-                                        'SUMATERA' => ['11', '12', '13', '14', '15', '16', '17', '18', '19', '21'],
-                                        'JAWA dan MADURA' => ['31', '32', '33', '34', '35', '36'],
-                                        'NUSA TENGGARA dan TIMOR' => ['51', '52', '53'],
-                                        'KALIMANTAN' => ['61', '62', '63', '64', '65'],
-                                        'SULAWESI' => ['71', '72', '73', '74', '75', '76'],
-                                        'MALUKU' => ['81', '82'],
-                                        'IRIAN' => ['91', '92', '93', '94', '95', '96'],
-                                        default => [],
-                                    };
-
-                                    $wilayahService = app(WilayahApiService::class);
-                                    $allProvinsi = $wilayahService->getProvinsi();
-
-                                    // Filter provinces based on selected island
-                                    return collect($allProvinsi)
-                                        ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
-                                            return in_array($kode, $provinsiPrefixes);
-                                        })
-                                        ->mapWithKeys(fn($name) => [$name => $name])
-                                        ->toArray();
-                                })
-                                ->searchable()
-                                ->live()
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
-                                ->afterStateHydrated(function ($state, $record, Set $set) {
-                                    $raw = $record ? $record->getRawOriginal('propinsi') : $state;
-                                    if ($raw && is_numeric($raw)) {
-                                        $allProvinsi = app(WilayahApiService::class)->getProvinsi();
-                                        if (isset($allProvinsi[$raw])) {
-                                            $set('propinsi', $allProvinsi[$raw]);
-                                        }
-                                    }
-                                })
-                                ->afterStateUpdated(function (Set $set) {
-                                    $set('kota', null);
-                                }),
-                            // ✅ Kota - Dynamic from API based on Provinsi
-                            Forms\Components\Select::make('kota')
-                                ->label('Kota/Kabupaten')
-                                ->options(function (Get $get) {
-                                    if ($get('ditemukan') !== 'Dalam Negeri') {
-                                        return [];
-                                    }
-                                    $provinsiName = $get('propinsi');
-                                    if (!$provinsiName) {
-                                        return [];
-                                    }
-
-                                    $wilayahService = app(WilayahApiService::class);
-                                    $allProvinsi = $wilayahService->getProvinsi();
-
-                                    // Try mapping name to ID
-                                    $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
-                                    if (!$provinsiId) {
-                                        // Fallback to legacy ID
-                                        $provinsiId = $provinsiName;
-                                    }
-
-                                    $cities = $wilayahService->getKotaByProvinsi($provinsiId);
-                                    return collect($cities)
-                                        ->mapWithKeys(fn($name) => [$name => $name])
-                                        ->toArray();
-                                })
-                                ->searchable()
-                                ->live()
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
-                                ->afterStateHydrated(function ($state, $record, Get $get, Set $set) {
-                                    $raw = $record ? $record->getRawOriginal('kota') : $state;
-                                    if ($raw && (preg_match('/^\d+\.\d+$/', $raw) || is_numeric($raw))) {
-                                        $provinsiName = $get('propinsi');
-                                        
-                                        $provinsiId = null;
-                                        $allProvinsi = app(WilayahApiService::class)->getProvinsi();
-                                        if ($provinsiName && !is_numeric($provinsiName)) {
-                                            $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
-                                        } else {
-                                            $provinsiId = $provinsiName;
-                                        }
-
-                                        if ($provinsiId) {
-                                            $cities = app(WilayahApiService::class)->getKotaByProvinsi($provinsiId);
-                                            if (isset($cities[$raw])) {
-                                                $set('kota', $cities[$raw]);
-                                            }
-                                        }
-                                    }
-                                }),
-                            
-                            // ✅ Luar Negeri Fields
-                            Forms\Components\TextInput::make('pulau_luar')
-                                ->label('Negara/Benua')
-                                ->maxLength(25)
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                                ->dehydrated(false),
-                            Forms\Components\TextInput::make('propinsi_luar')
-                                ->label('Provinsi / Negara Bagian')
-                                ->maxLength(50)
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                                ->dehydrated(false),
-                            Forms\Components\TextInput::make('kota_luar')
-                                ->label('Kota')
-                                ->maxLength(35)
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                                ->dehydrated(false),
-                            Forms\Components\TextInput::make('alamat')
-                                ->maxLength(255)
-                                ->columnSpanFull(),
-                            Forms\Components\TextInput::make('latitude')
-                                ->helperText('Format derajat desimal. Contoh: -6.1754'),
-                            Forms\Components\TextInput::make('longitude')
-                                ->helperText('Format derajat desimal. Contoh: 106.8272'),
-                            Forms\Components\TextInput::make('elevasi')
-                                ->numeric()
-                                ->suffix('mdpl')
-                                ->helperText('Dalam meter (mdpl). Contoh: 750'),
-                            // Forms\Components\Select::make('peta')
-                            //     ->label('Peta')
-                            //     ->multiple()
-                            //     ->options([
-                            //         'Rupabumi' => 'Rupabumi',
-                            //         'Geologi' => 'Geologi',
-                            //         'Blad' => 'Blad',
-                            //         'Lainnya' => 'Lainnya',
-                            //     ])
-                            //     ->preload(),
-                            Forms\Components\Select::make('skala')
-                                ->options([
-                                    '1:10000' => '1:10000',
-                                    '1:25000' => '1:25000',
-                                    '1:50000' => '1:50000',
-                                    '1:100000' => '1:100000',
-                                    '1:250000' => '1:250000',
-                                    '1:500000' => '1:500000',
-                                    '1:1000000' => '1:1000000',
-                                ])
-                                ->columnSpan(2),
-
-                            Forms\Components\TextInput::make('lembar_peta_geologi')
-                                ->label('Lembar Peta Geologi')
-                                ->maxLength(50)
-                                ->columnSpan(2),
-
-                            Forms\Components\Select::make('cara_perolehan')
-                                ->options([
-                                    'Pembelian' => 'Pembelian',
-                                    'Pembuatan' => 'Pembuatan',
-                                    'Hibah' => 'Hibah',
-                                    'Barter' => 'Barter',
-                                    'Penyelidikan Geologi' => 'Penyelidikan Geologi',
-                                    'Ekskavasi' => 'Ekskavasi',
-                                ])
-                                // ->required()
-                                ->columnSpan(2),
-
-                            // Baris baru dengan 4 kolom (dibagi menjadi tgl, bulan, tahun perolehan)
-                            Forms\Components\Grid::make(3)
-                                ->schema([
-                                    Forms\Components\TextInput::make('tgl_perolehan')
-                                        ->label('Tgl Perolehan')
-                                        ->numeric(fn (string $operation): bool => $operation !== 'view')
-                                        ->nullable()
-                                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1 : null)
-                                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? 31 : null)
-                                        ->placeholder('HH')
-                                        ->dehydrated(false)
-                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
-                                            if ($record && $record->tahun_perolehan) {
-                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
-                                                $set('tgl_perolehan', $parsed['tgl']);
-                                            }
-                                        }),
-                                    Forms\Components\TextInput::make('bulan_perolehan')
-                                        ->label('Bulan Perolehan')
-                                        ->numeric(fn (string $operation): bool => $operation !== 'view')
-                                        ->nullable()
-                                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1 : null)
-                                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? 12 : null)
-                                        ->placeholder('BB')
-                                        ->dehydrated(false)
-                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
-                                            if ($record && $record->tahun_perolehan) {
-                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
-                                                $set('bulan_perolehan', $parsed['bulan']);
-                                            }
-                                        }),
-                                    Forms\Components\TextInput::make('tahun_perolehan_input')
-                                        ->label('Tahun Perolehan')
-                                        ->numeric(fn (string $operation): bool => $operation !== 'view')
-                                        ->nullable()
-                                        ->minValue(fn (string $operation): ?int => $operation !== 'view' ? 1000 : null)
-                                        ->maxValue(fn (string $operation): ?int => $operation !== 'view' ? date('Y') + 10 : null)
-                                        ->placeholder('TTTT')
-                                        ->dehydrated(false)
-                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
-                                            if ($record && $record->tahun_perolehan) {
-                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
-                                                $set('tahun_perolehan_input', $parsed['tahun']);
-                                            }
-                                        }),
-                                    Forms\Components\Hidden::make('tahun_perolehan')
-                                        ->dehydrated(true)
-                                        ->dehydrateStateUsing(function ($state, Forms\Get $get) {
-                                            $tgl = $get('tgl_perolehan');
-                                            $bulan = $get('bulan_perolehan');
-                                            $tahun = $get('tahun_perolehan_input');
-
-                                            if (($tgl !== null && $tgl !== '') || ($bulan !== null && $bulan !== '') || ($tahun !== null && $tahun !== '')) {
-                                                return json_encode([
-                                                    'tgl' => $tgl !== null && $tgl !== '' ? (int)$tgl : null,
-                                                    'bulan' => $bulan !== null && $bulan !== '' ? (int)$bulan : null,
-                                                    'tahun' => $tahun !== null && $tahun !== '' ? (int)$tahun : null,
-                                                ]);
-                                            }
-                                            return null;
-                                        }),
-                                ])
-                                ->columnSpanFull(),
-
-                            Forms\Components\TextInput::make('kolektor')
-                                ->label('Kolektor')
-                                // ->required()
-                                ->maxLength(100)
-                                ->columnSpanFull(),
-
-                            Forms\Components\TextInput::make('kepemilikan_awal')
-                                ->label('Kepemilikan Awal')
-                                ->maxLength(255)
-                                ->columnSpan(1),
-
-                            Forms\Components\Textarea::make('publikasi')
-                                ->label('Publikasi')
-                                ->rows(3)
-                                ->columnSpan(1),
-
-                            // Sisa form input dengan layout yang disesuaikan
-                            Forms\Components\TextInput::make('url')
-                                ->label('URL')
-                                ->url()
-                                ->maxLength(255)
-                                ->columnSpan(2),
-
-                            Forms\Components\TextInput::make('determinator')
-                                ->label('Determinator')
-                                ->maxLength(255)
-                                ->columnSpan(2),
-
-                            Forms\Components\Textarea::make('keterangan')
-                                ->label('Keterangan')
-                                ->rows(3)
-                                ->columnSpan(2),
-
-                            Forms\Components\Select::make('status_koleksi')
-                                ->label('Status Koleksi')
-                                ->options([
-                                    'Disimpan' => 'Disimpan',
-                                    'Dipinjam' => 'Dipinjam',
-                                    'Dikonservasi/ Diperbaiki' => 'Dikonservasi/ Diperbaiki',
-                                    'Dihapus' => 'Dihapus',
-                                ])
-                                ->required(fn (string $operation): bool => $operation !== 'view')
-                                ->columnSpan(2),
-                        ])->columns(4),
+                        ->schema($step3Schema)
+                        ->columns(4),
                     Forms\Components\Wizard\Step::make('Gambar/Audio/Video')
-                        ->schema([
-                            Forms\Components\FileUpload::make('gambar')
-                                ->image()
-                                ->multiple()
-                                ->directory('storage')
-                                ->maxSize(2048) // 2MB limit
-                                ->openable()
-                                ->nullable()
-                                ->disk('public')
-                                ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB per file.'),
-                            Forms\Components\FileUpload::make('audio')
-                                ->directory('audio')
-                                ->maxSize(5120) // 5MB limit
-                                ->nullable()
-                                ->disk('public')
-                                ->helperText('Format: MP3, WAV, M4A. Maksimal: 5MB.'),
-                            Forms\Components\FileUpload::make('video')
-                                ->directory('video')
-                                ->maxSize(10240) // 10MB limit
-                                ->openable()
-                                ->nullable()
-                                ->downloadable()
-                                ->disk('public')
-                                ->helperText('Format: MP4, MOV, AVI. Maksimal: 10MB.'),
-                            Forms\Components\FileUpload::make('document')
-                                ->directory('document')
-                                ->maxSize(2048) // 2MB limit
-                                ->openable()
-                                ->nullable()
-                                ->downloadable()
-                                ->acceptedFileTypes(['application/pdf'])
-                                ->disk('public')
-                                ->helperText('Format: PDF. Maksimal: 2MB.'),
-                        ])->columns(2),
+                        ->schema($step4Schema)
+                        ->columns(2),
                 ])
+                ->skippable()
                 ->submitAction(view('filament.components.wizard-submit'))
                 ->columnSpanFull(),
             ]);

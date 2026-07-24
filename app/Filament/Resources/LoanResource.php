@@ -52,7 +52,7 @@ class LoanResource extends Resource
                                 ->relationship('user', 'name')
                                 ->searchable()
                                 ->required()
-                                ->placeholder('min 3 karakter untuk melakukan pencarian')
+                                ->selectablePlaceholder(false)
                                 ->searchPrompt('min 3 karakter untuk melakukan pencarian')
                                 ->live()
                                 ->afterStateUpdated(function ($state, callable $set) {
@@ -113,6 +113,7 @@ class LoanResource extends Resource
                                     'Dikembalikan' => LoanStatusEnum::Dikembalikan->value,
                                 ])
                                 ->default('Baru')
+                                ->selectablePlaceholder(false)
                                 ->required(),
                             Forms\Components\Textarea::make('notes')
                                 ->nullable()
@@ -137,47 +138,49 @@ class LoanResource extends Resource
                                         ->default('default.jpg'), // Nilai default jika tidak ada gambar
                                     Forms\Components\Grid::make(4) // Membagi menjadi 4 kolom
                                         ->schema([
-                                            Forms\Components\Select::make('koleksi_id')
-                                                ->label('No. Inventaris')
-                                                ->relationship('koleksi', 'no_inventaris')
-                                                ->searchable()
-                                                ->required()
-                                                ->reactive()
-                                                ->afterStateUpdated(function ($state, Forms\Set $set) {
-                                                    $koleksi = DataKoleksi::find($state);
-                                                    $set('gambar', $koleksi?->gambar[0] ?? 'default.jpg');
-                                                    $set('nama_koleksi', $koleksi?->nama_koleksi ?? 'Tidak Diketahui');
-                                                })
-                                                ->columnSpan(1), // Memenuhi 2 kolom dari grid
+                                             Forms\Components\Select::make('koleksi_id')
+                                                 ->label('No. Inventaris')
+                                                 ->relationship('koleksi', 'no_inventaris')
+                                                 ->searchable()
+                                                 ->required()
+                                                 ->selectablePlaceholder(false)
+                                                 ->reactive()
+                                                 ->afterStateUpdated(function ($state, Forms\Set $set) {
+                                                     $koleksi = DataKoleksi::find($state);
+                                                     $set('gambar', $koleksi?->gambar[0] ?? 'default.jpg');
+                                                     $set('nama_koleksi', $koleksi?->nama_koleksi ?? 'Tidak Diketahui');
+                                                 })
+                                                 ->columnSpan(1), // Memenuhi 2 kolom dari grid
 
-                                            Forms\Components\TextInput::make('jumlah')
-                                                ->label('Jumlah Barang')
-                                                ->numeric()
-                                                ->live()
-                                                ->dehydrated()
-                                                ->default(1)
-                                                ->readOnly() // Ganti disabled() dengan readOnly()
-                                                ->required()
-                                                ->columnSpan(1),
+                                             Forms\Components\TextInput::make('jumlah')
+                                                 ->label('Jumlah Barang')
+                                                 ->numeric()
+                                                 ->live()
+                                                 ->dehydrated()
+                                                 ->default(1)
+                                                 ->readOnly() // Ganti disabled() dengan readOnly()
+                                                 ->required()
+                                                 ->columnSpan(1),
 
-                                            Forms\Components\TextInput::make('nama_koleksi')
-                                                ->label('Nama Koleksi')
-                                                ->readOnly()
-                                                ->dehydrated()
-                                                ->columnSpan(1), // Memenuhi 2 kolom dari grid
+                                             Forms\Components\TextInput::make('nama_koleksi')
+                                                 ->label('Nama Koleksi')
+                                                 ->readOnly()
+                                                 ->dehydrated()
+                                                 ->columnSpan(1), // Memenuhi 2 kolom dari grid
 
-                                            Forms\Components\Select::make('status')
-                                                ->label('Status Koleksi')
-                                                ->options([
-                                                    'Diproses' => LoanItemStatusEnum::Diproses->value,
-                                                    'Disetujui' => LoanItemStatusEnum::Disetujui->value,
-                                                    'Ditolak' => LoanItemStatusEnum::Ditolak->value,
-                                                ])
-                                                ->default('Diproses')
-                                                ->required()
-                                                ->columnSpan(1),
-                                        ]),
-                                ])->columns(4)
+                                             Forms\Components\Select::make('status')
+                                                 ->label('Status Koleksi')
+                                                 ->options([
+                                                     'Diproses' => LoanItemStatusEnum::Diproses->value,
+                                                     'Disetujui' => LoanItemStatusEnum::Disetujui->value,
+                                                     'Ditolak' => LoanItemStatusEnum::Ditolak->value,
+                                                 ])
+                                                 ->default('Diproses')
+                                                 ->required()
+                                                 ->selectablePlaceholder(false)
+                                                 ->columnSpan(1),
+                                         ]),
+                                 ])->columns(4)
                         ])
                 ])
                 ->skippable(fn (string $operation): bool => $operation === 'view')
@@ -213,7 +216,8 @@ class LoanResource extends Resource
                     ->circular(),
                 //Tables\Columns\IconColumn::make('surat'),
                 Tables\Columns\SelectColumn::make('status')
-                    ->options(LoanStatusEnum::options()),
+                    ->options(LoanStatusEnum::options())
+                    ->selectablePlaceholder(false),
                 Tables\Columns\TextColumn::make('deleted_at')
                     ->dateTime()
                     ->sortable()

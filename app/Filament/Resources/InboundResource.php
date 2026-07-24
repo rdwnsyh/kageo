@@ -47,6 +47,7 @@ class InboundResource extends Resource
                                 ->label('Kolektor/Peminjam')
                                 ->relationship('user', 'name')
                                 ->searchable()
+                                ->selectablePlaceholder(false)
                                 ->required(),
                             Forms\Components\DatePicker::make('tanggal_inbound')
                                 ->label('Tanggal Inbound')

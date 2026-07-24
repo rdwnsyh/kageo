@@ -46,6 +46,7 @@ class OutboundResource extends Resource
                                 ->label('Peminjam')
                                 ->relationship('user', 'name')
                                 ->searchable()
+                                ->selectablePlaceholder(false)
                                 ->required(),
                             Forms\Components\DatePicker::make('tanggal_outbound')
                                 ->label('Tanggal Outbound')

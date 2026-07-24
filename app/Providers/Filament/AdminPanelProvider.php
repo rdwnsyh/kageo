@@ -75,6 +75,7 @@ class AdminPanelProvider extends PanelProvider
             ->font('Inter', provider: GoogleFontProvider::class)
             ->darkMode(true)
             ->favicon(asset('images/favicon.ico'))
+            ->sidebarCollapsibleOnDesktop()
             ->databaseNotifications()
 
             // ✅ Render Hook untuk inject SIPEG data
@@ -94,20 +95,65 @@ class AdminPanelProvider extends PanelProvider
                     });
                 </script>'
             )
-            // ✅ Render Hook untuk custom dark mode sidebar
+            // ✅ Render Hook untuk custom header & sidebar style
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn() => '<style>
+                    .fi-topbar,
+                    header.fi-topbar,
+                    .fi-sidebar-header {
+                        background-image: none !important;
+                        background-color: #fed100 !important;
+                    }
+                    .fi-topbar nav,
+                    nav.fi-topbar-nav,
+                    .fi-topbar > div {
+                        background-color: transparent !important;
+                        background-image: none !important;
+                    }
+                    .dark .fi-topbar,
+                    .dark header.fi-topbar,
+                    .dark .fi-sidebar-header {
+                        background-image: none !important;
+                        background-color: #fed100 !important;
+                        border-bottom-color: #1f1f1f !important;
+                    }
+                    .fi-topbar,
+                    .fi-topbar *,
+                    .fi-topbar button,
+                    .fi-topbar button *,
+                    .fi-topbar a,
+                    .fi-topbar svg,
+                    .fi-sidebar-header button,
+                    .fi-sidebar-header button *,
+                    .fi-sidebar-header svg {
+                        color: #000000 !important;
+                    }
+                    .fi-topbar button:hover,
+                    .fi-sidebar-header button:hover {
+                        background-color: rgba(0, 0, 0, 0.08) !important;
+                    }
+                    .dark .fi-topbar,
+                    .dark .fi-topbar *,
+                    .dark .fi-topbar button,
+                    .dark .fi-topbar button *,
+                    .dark .fi-topbar a,
+                    .dark .fi-topbar svg,
+                    .dark .fi-sidebar-header button,
+                    .dark .fi-sidebar-header button *,
+                    .dark .fi-sidebar-header svg {
+                        color: #000000 !important;
+                    }
+                    .dark .fi-topbar button:hover,
+                    .dark .fi-sidebar-header button:hover {
+                        background-color: rgba(0, 0, 0, 0.15) !important;
+                    }
                     .dark .fi-sidebar {
                         background-color: #000000 !important;
                         border-color: #1f1f1f !important;
                     }
                     .dark .fi-sidebar-nav {
                         background-color: #000000 !important;
-                    }
-                    .dark .fi-sidebar-header {
-                        background-color: #000000 !important;
-                        border-bottom-color: #1f1f1f !important;
                     }
                     .dark .fi-sidebar-item {
                         color: #e5e7eb !important;

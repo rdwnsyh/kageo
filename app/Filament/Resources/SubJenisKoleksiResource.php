@@ -63,8 +63,10 @@ class SubJenisKoleksiResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('kelompok_koleksi.name')
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('jenis_koleksi.nama_jenis_koleksi')
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('nama_subjenis_koleksi')
                     ->searchable(),
