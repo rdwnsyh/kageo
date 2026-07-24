@@ -40,7 +40,7 @@
                         <div class="w-full px-3 mb-6 sm:w-1/2 md:w-1/3">
                             <div class="border border-gray-300 dark:border-gray-700">
                                 <div class="relative bg-gray-200">
-                                    <a wire:navigate href="{{ route('koleksi.show', array_merge(['id' => $koleksi->id], request()->query())) }}" class="">
+                                    <a href="{{ route('koleksi.show', array_merge(['id' => $koleksi->id], request()->query())) }}" class="">
                                         @php
                                             $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
                                             $firstGambar = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg';
