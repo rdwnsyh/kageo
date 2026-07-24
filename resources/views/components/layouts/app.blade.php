@@ -10,8 +10,9 @@
     <title>{{ config('app.name') }}</title>
 
     <link rel="icon" href="{{ asset('images/favicon.ico') }}" type="image/x-icon">
-    <!-- <script src="https://www.google.com/recaptcha/api.js"></script> -->
-    <script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}"></script>
+    @if(config('services.recaptcha.site_key'))
+        <script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}"></script>
+    @endif
 
     <style>
         [x-cloak] {

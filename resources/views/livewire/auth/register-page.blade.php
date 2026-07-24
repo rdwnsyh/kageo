@@ -136,34 +136,38 @@
         submitText.textContent = 'Processing...';
         loadingSpinner.classList.remove('hidden');
 
-        console.log('Starting reCAPTCHA verification...');
+        if (typeof grecaptcha !== 'undefined' && '{{ config("services.recaptcha.site_key") }}') {
+            console.log('Starting reCAPTCHA verification...');
 
-        grecaptcha.ready(function() {
-            grecaptcha.execute('{{ config("services.recaptcha.site_key") }}', {
-                action: 'register'
-            }).then(function(token) {
-                console.log('reCAPTCHA token received:', token.substring(0, 50) + '...');
+            grecaptcha.ready(function() {
+                grecaptcha.execute('{{ config("services.recaptcha.site_key") }}', {
+                    action: 'register'
+                }).then(function(token) {
+                    console.log('reCAPTCHA token received:', token.substring(0, 50) + '...');
 
-                // Set token to hidden input
-                document.getElementById("g-recaptcha-response").value = token;
+                    // Set token to hidden input
+                    document.getElementById("g-recaptcha-response").value = token;
 
-                // Update Livewire property
-                @this.set('g_recaptcha_response', token).then(() => {
-                    console.log('Token set in Livewire, submitting form...');
-                    @this.save();
+                    // Update Livewire property
+                    @this.set('g_recaptcha_response', token).then(() => {
+                        console.log('Token set in Livewire, submitting form...');
+                        @this.save();
+                    });
+
+                }).catch(function(error) {
+                    console.error('reCAPTCHA error:', error);
+
+                    // Reset button state
+                    submitBtn.disabled = false;
+                    submitText.textContent = 'Sign up';
+                    loadingSpinner.classList.add('hidden');
+
+                    alert('reCAPTCHA verification failed. Please try again.');
                 });
-
-            }).catch(function(error) {
-                console.error('reCAPTCHA error:', error);
-
-                // Reset button state
-                submitBtn.disabled = false;
-                submitText.textContent = 'Sign up';
-                loadingSpinner.classList.add('hidden');
-
-                alert('reCAPTCHA verification failed. Please try again.');
             });
-        });
+        } else {
+            @this.save();
+        }
     }
 
     // Listen for Livewire events to reset button state
