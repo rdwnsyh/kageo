@@ -32,8 +32,8 @@ class UmurGeologiResource extends Resource
                     ->helperText('Urutan dari termuda (1) ke tertua. Menentukan batasan pilihan Batas Atas.')
                     ->required(fn (string $operation): bool => $operation !== 'view')
                     ->numeric()
-                    ->minValue(1)
                     ->integer()
+                    ->minValue(1)
                     ->unique(ignoreRecord: true),
                 Forms\Components\TextInput::make('kala')
                     ->label('Kala')
@@ -43,12 +43,32 @@ class UmurGeologiResource extends Resource
                     ->label('Batas Bawah (Mulai)')
                     ->helperText('Juta Tahun Lalu (Jtl). Umur tertua Kala ini — nilai lebih besar.')
                     ->required(fn (string $operation): bool => $operation !== 'view')
-                    ->numeric(),
+                    ->numeric()
+                    ->minValue(0)
+                    ->live(onBlur: true)
+                    ->rules([
+                        fn (Forms\Get $get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get) {
+                            $batasAtas = $get('batas_atas');
+                            if ($value !== null && $value !== '' && $batasAtas !== null && $batasAtas !== '' && (float) $value < (float) $batasAtas) {
+                                $fail('Batas Bawah (Mulai) harus lebih besar atau sama dengan Batas Atas (Berakhir).');
+                            }
+                        },
+                    ]),
                 Forms\Components\TextInput::make('batas_atas')
                     ->label('Batas Atas (Berakhir)')
                     ->helperText('Juta Tahun Lalu (Jtl). Umur termuda Kala ini — nilai lebih kecil.')
                     ->required(fn (string $operation): bool => $operation !== 'view')
-                    ->numeric(),
+                    ->numeric()
+                    ->minValue(0)
+                    ->live(onBlur: true)
+                    ->rules([
+                        fn (Forms\Get $get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get) {
+                            $batasBawah = $get('batas_bawah');
+                            if ($value !== null && $value !== '' && $batasBawah !== null && $batasBawah !== '' && (float) $value > (float) $batasBawah) {
+                                $fail('Batas Atas (Berakhir) harus lebih kecil atau sama dengan Batas Bawah (Mulai).');
+                            }
+                        },
+                    ]),
             ])->columns(2);
     }
 
