@@ -658,7 +658,10 @@ class DataKoleksiResource extends Resource
                         ->schema($step4Schema)
                         ->columns(2),
                 ])
-                ->skippable()
+                // Hanya boleh melompati langkah saat edit (data lama hasil impor bisa
+                // belum lengkap). Saat create, wizard wajib divalidasi per langkah:
+                // skippable() membuat Filament melewatkan validasi tombol "Selanjutnya".
+                ->skippable(fn (string $operation): bool => $operation === 'edit')
                 ->submitAction(view('filament.components.wizard-submit'))
                 ->columnSpanFull(),
             ]);
