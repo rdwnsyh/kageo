@@ -68,11 +68,22 @@ class EditDataKoleksi extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        if (! in_array($data['ruang_penyimpanan'] ?? null, ['Storage', 'Non Storage'])) {
+            if (! empty($data['storage_id'])) {
+                $data['ruang_penyimpanan'] = 'Storage';
+            } elseif (! empty($data['lokasi'])) {
+                $data['ruang_penyimpanan'] = 'Non Storage';
+            } else {
+                $data['ruang_penyimpanan'] = null;
+            }
+        }
+
         if (($data['ditemukan'] ?? '') === 'Luar Negeri') {
             $data['pulau_luar'] = $data['pulau'] ?? null;
             $data['propinsi_luar'] = $data['propinsi'] ?? null;
             $data['kota_luar'] = $data['kota'] ?? null;
         }
+
         return $data;
     }
 }
