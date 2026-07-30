@@ -62,6 +62,9 @@ return [
         'username' => env('ESDM_MAIL_USERNAME', ''),
         'password' => env('ESDM_MAIL_PASSWORD', ''),
         'timeout' => (int) env('ESDM_MAIL_TIMEOUT', 15),
-        'verify_ssl' => env('ESDM_MAIL_VERIFY_SSL', false),
+        // Verifikasi sertifikat TLS AKTIF (sertifikat apicdev.esdm.go.id valid,
+        // sudah diuji). Jangan dimatikan kecuali benar-benar terpaksa: request ini
+        // membawa basic auth + tautan reset password.
+        'verify_ssl' => env('ESDM_MAIL_VERIFY_SSL', true),
     ],
 ];
