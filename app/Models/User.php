@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPasswordNotification;
 use Carbon\Carbon;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -96,6 +97,14 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         if (!empty($value)) {
             $this->attributes['password'] = $value;
         }
+    }
+
+    /**
+     * Kirim email reset password lewat API Noreply Mail ESDM, bukan SMTP.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     public function getActivitylogOptions(): LogOptions

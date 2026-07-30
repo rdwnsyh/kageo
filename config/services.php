@@ -52,4 +52,16 @@ return [
         'client_secret' => env('WILAYAH_CLIENT_SECRET', ''),
         'verify_ssl' => env('WILAYAH_VERIFY_SSL', false),
     ],
+
+    /*
+    | API Noreply Mail ESDM — dipakai untuk mengirim email reset password
+    | (lihat App\Services\EsdmMailService). Auth: basic auth.
+    */
+    'esdm_mail' => [
+        'base_url' => env('ESDM_MAIL_BASE_URL', 'https://apicdev.esdm.go.id/development/dev-sandbox'),
+        'username' => env('ESDM_MAIL_USERNAME', ''),
+        'password' => env('ESDM_MAIL_PASSWORD', ''),
+        'timeout' => (int) env('ESDM_MAIL_TIMEOUT', 15),
+        'verify_ssl' => env('ESDM_MAIL_VERIFY_SSL', false),
+    ],
 ];
