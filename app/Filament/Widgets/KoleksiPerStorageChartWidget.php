@@ -43,6 +43,6 @@ class KoleksiPerStorageChartWidget extends ChartWidget
 
     protected function getType(): string
     {
-        return 'pie'; // Bisa juga pie atau doughnut
+        return 'bar';
     }
 }
