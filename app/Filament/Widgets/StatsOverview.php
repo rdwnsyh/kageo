@@ -28,21 +28,13 @@ class StatsOverview extends BaseWidget
 
         // Hitung total koleksi
         $totalKoleksi = DataKoleksi::count();
-        $stats[] = Stat::make('Total Koleksi', $totalKoleksi)
-            ->description('Jumlah Koleksi')
-            ->descriptionIcon('heroicon-m-arrow-trending-up')
-            ->chart([7, 2, 10, 3, 15, 4, 17])
-            ->color('primary');
+        $stats[] = Stat::make('Total Koleksi', $totalKoleksi);
 
         // Ambil semua jenis koleksi dan hitung jumlahnya
         $kelompokKoleksi = KelompokKoleksi::withCount(['dataKoleksi'])->get();
 
         foreach ($kelompokKoleksi as $kelompok) {
-            $stats[] = Stat::make($kelompok->name, $kelompok->data_koleksi_count)
-                ->description($kelompok->name)
-                ->descriptionIcon('heroicon-m-arrow-trending-up')
-                ->chart([10, 7, 13, 9, 12, 8, 17])
-                ->color('success');
+            $stats[] = Stat::make($kelompok->name, $kelompok->data_koleksi_count);
         }
 
         return $stats;

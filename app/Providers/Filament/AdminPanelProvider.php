@@ -34,13 +34,15 @@ use Filament\FontProviders\GoogleFontProvider;
 use App\Filament\Resources\DataKoleksiResource;
 use App\Filament\Resources\ViewStorageResource;
 use App\Filament\Resources\UmurGeologiResource;
-use App\Filament\Widgets\LoanReturnChartWidget;
-use App\Filament\Widgets\PeminjamanChartWidget;
 use Illuminate\Session\Middleware\StartSession;
 use App\Filament\Resources\JenisKoleksiResource;
 use App\Filament\Resources\PengembalianResource;
 use Illuminate\Cookie\Middleware\EncryptCookies;
-use App\Filament\Widgets\PengembalianChartWidget;
+use App\Filament\Widgets\KoleksiPerStorageChartWidget;
+use App\Filament\Widgets\PeminjamanPengembalianBulananChartWidget;
+use App\Filament\Widgets\KoleksiPerStatusChartWidget;
+use App\Filament\Widgets\KoleksiPerRuangPenyimpananChartWidget;
+use App\Filament\Widgets\KoleksiPerKondisiChartWidget;
 use App\Filament\Resources\KelompokKoleksiResource;
 use App\Filament\Resources\SubJenisKoleksiResource;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
@@ -175,9 +177,11 @@ class AdminPanelProvider extends PanelProvider
             ->pages([])
             ->widgets([
                 StatsOverview::class,
-                PeminjamanChartWidget::class,
-                PengembalianChartWidget::class,
-                LoanReturnChartWidget::class,
+                PeminjamanPengembalianBulananChartWidget::class,
+                KoleksiPerStorageChartWidget::class,
+                KoleksiPerStatusChartWidget::class,
+                KoleksiPerRuangPenyimpananChartWidget::class,
+                KoleksiPerKondisiChartWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
