@@ -120,6 +120,30 @@ class ListDataKoleksis extends ListRecords
             ];
         }
 
+        // ─── TABS UNTUK REGISTRAR ─────────────────────────────────────────────
+        if ($user->isRegistrar()) {
+            $countMenunggu = DataKoleksi::where('workflow_status', DataKoleksi::WORKFLOW_REGISTRAR)->count();
+            $countSelesai = DataKoleksi::where('workflow_status', DataKoleksi::WORKFLOW_SELESAI)->count();
+            $countDikembalikan = DataKoleksi::where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR)->count();
+
+            return [
+                'menunggu_registrar' => Tab::make('Menunggu Registrar')
+                    ->badge($countMenunggu > 0 ? (string) $countMenunggu : null)
+                    ->badgeColor('primary')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_REGISTRAR)),
+
+                'selesai' => Tab::make('Selesai')
+                    ->badge($countSelesai > 0 ? (string) $countSelesai : null)
+                    ->badgeColor('success')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_SELESAI)),
+
+                'dikembalikan_ke_verifikator' => Tab::make('Dikembalikan ke Verifikator')
+                    ->badge($countDikembalikan > 0 ? (string) $countDikembalikan : null)
+                    ->badgeColor('danger')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR)),
+            ];
+        }
+
         // ─── TABS UNTUK SUPER ADMIN / ADMINISTRATOR ──────────────────────────
         $tabs = [
             'all' => Tab::make('Semua'),
