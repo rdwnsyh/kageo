@@ -1158,25 +1158,56 @@ class DataKoleksiResource extends Resource
                         auth()->user()?->can('workflow_approve_registrar') &&
                         $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_REGISTRAR
                     )
-                    ->requiresConfirmation()
-                    ->modalHeading('Approve & Terbitkan Nomor?')
-                    ->modalDescription('Nomor Registrasi dan Inventaris akan diterbitkan secara otomatis oleh sistem.')
-                    ->action(function ($record) {
-                        $noRegistrasi = \App\Models\DataKoleksi::generateNextNoRegistrasi();
-                        $noInventaris = \App\Models\DataKoleksi::generateNextNoInventaris(
-                            $record->kode_koleksi
-                        );
+                    ->modalHeading('🎉 Data Berhasil Disetujui!')
+                    ->modalDescription('Nomor Registrasi dan Nomor Inventaris telah berhasil diterbitkan oleh sistem sebagai berikut. Klik "Simpan & Tutup" untuk menyelesaikan persetujuan.')
+                    ->modalSubmitActionLabel('Simpan & Tutup')
+                    ->modalCancelActionLabel('Batal')
+                    ->form(function ($record) {
+                        $noReg = DataKoleksi::generateNextNoRegistrasi();
+                        $noInv = DataKoleksi::generateNextNoInventaris($record->kode_koleksi);
+
+                        return [
+                            \Filament\Forms\Components\TextInput::make('no_registrasi')
+                                ->label('No. Registrasi')
+                                ->default($noReg)
+                                ->readOnly()
+                                ->required(),
+                            \Filament\Forms\Components\TextInput::make('no_inventaris')
+                                ->label('No. Inventaris')
+                                ->default($noInv ?? '-')
+                                ->readOnly()
+                                ->required(),
+                        ];
+                    })
+                    ->action(function ($record, array $data) {
+                        $noReg = $data['no_registrasi'];
+                        $noInv = $data['no_inventaris'] === '-' ? null : $data['no_inventaris'];
+
+                        // Pastikan tidak duplikat dengan record lain di DB
+                        while (DataKoleksi::where('no_registrasi', $noReg)->where('id', '!=', $record->id)->exists()) {
+                            $nextNum = ((int) substr($noReg, 3)) + 1;
+                            $noReg = 'MGB' . str_pad($nextNum, 8, '0', STR_PAD_LEFT);
+                        }
+
+                        if ($record->kode_koleksi && $noInv) {
+                            $prefix = $record->kode_koleksi;
+                            while (DataKoleksi::where('no_inventaris', $noInv)->where('id', '!=', $record->id)->exists()) {
+                                $numStr = substr($noInv, strlen($prefix));
+                                $nextNum = is_numeric($numStr) ? ((int) $numStr + 1) : 1;
+                                $noInv = $prefix . str_pad($nextNum, 6, '0', STR_PAD_LEFT);
+                            }
+                        }
+
                         $record->update([
-                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_SELESAI,
-                            'no_registrasi'  => $noRegistrasi,
-                            'no_inventaris'  => $noInventaris,
+                            'workflow_status' => DataKoleksi::WORKFLOW_SELESAI,
+                            'no_registrasi'  => $noReg,
+                            'no_inventaris'  => $noInv,
                             'catatan_return' => null,
                         ]);
+
                         \Filament\Notifications\Notification::make()
                             ->success()
-                            ->title('Data Berhasil Disetujui!')
-                            ->body("Nomor telah berhasil diterbitkan:\n• No. Registrasi: {$noRegistrasi}\n• No. Inventaris: " . ($noInventaris ?? '-'))
-                            ->persistent()
+                            ->title('Data disetujui & nomor berhasil disimpan')
                             ->send();
                     }),
 
