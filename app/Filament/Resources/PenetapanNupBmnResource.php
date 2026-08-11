@@ -80,36 +80,7 @@ class PenetapanNupBmnResource extends Resource
 
     public static function form(Form $form): Form
     {
-        return $form
-            ->schema([
-                Forms\Components\Section::make('Informasi Koleksi')
-                    ->schema([
-                        Forms\Components\TextInput::make('kategori_bmn')
-                            ->label('Nomor Kategori BMN')
-                            ->readOnly(),
-                        Forms\Components\TextInput::make('no_registrasi')
-                            ->label('Nomor Registrasi')
-                            ->readOnly(),
-                        Forms\Components\TextInput::make('no_inventaris')
-                            ->label('Nomor Inventaris')
-                            ->readOnly(),
-                        Forms\Components\TextInput::make('nama_koleksi')
-                            ->label('Nama Koleksi')
-                            ->readOnly()
-                            ->columnSpan(2),
-                    ])
-                    ->columns(2),
-
-                Forms\Components\Section::make('Penetapan NUP')
-                    ->schema([
-                        Forms\Components\TextInput::make('nup_bmn')
-                            ->label('NUP (Nomor Urut Pendaftaran) BMN')
-                            ->placeholder('Isi NUP BMN di sini...')
-                            ->maxLength(50)
-                            ->helperText('Isi nomor NUP BMN sesuai ketentuan.')
-                            ->required(),
-                    ]),
-            ]);
+        return DataKoleksiResource::form($form);
     }
 
     public static function table(Table $table): Table
@@ -177,7 +148,11 @@ class PenetapanNupBmnResource extends Resource
                             ->toArray()
                     ),
             ])
-            ->actions([])
+            ->actions([
+                Tables\Actions\ViewAction::make()
+                    ->label('Detail')
+                    ->modalHeading('Detail Data Koleksi'),
+            ])
             ->bulkActions([])
             ->emptyStateHeading('Belum ada koleksi yang selesai diregistrasi')
             ->emptyStateDescription('Koleksi akan muncul di sini setelah Registrar menyetujui data.');
