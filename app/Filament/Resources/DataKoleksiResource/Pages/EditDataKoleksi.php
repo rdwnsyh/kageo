@@ -117,37 +117,18 @@ class EditDataKoleksi extends EditRecord
 
     public ?string $targetWorkflowStatus = null;
 
+    public function saveWithStatus(string $status): void
+    {
+        $this->targetWorkflowStatus = $status === 'kurator'
+            ? \App\Models\DataKoleksi::WORKFLOW_KURATOR
+            : \App\Models\DataKoleksi::WORKFLOW_DRAFT;
+
+        $this->save();
+    }
+
     protected function getFormActions(): array
     {
-        if ($this->record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_DRAFT) {
-            return [
-                Actions\Action::make('update_submit_kurator')
-                    ->label('Update & Teruskan ke Kurator')
-                    ->color('primary')
-                    ->action(function () {
-                        $this->targetWorkflowStatus = \App\Models\DataKoleksi::WORKFLOW_KURATOR;
-                        $this->save();
-                    }),
-
-                Actions\Action::make('cancel')
-                    ->label('Batal')
-                    ->color('gray')
-                    ->url(static::getResource()::getUrl('index')),
-
-                Actions\Action::make('update_draft')
-                    ->label('Update Draft')
-                    ->color('gray')
-                    ->action(function () {
-                        $this->targetWorkflowStatus = \App\Models\DataKoleksi::WORKFLOW_DRAFT;
-                        $this->save();
-                    }),
-            ];
-        }
-
-        return [
-            $this->getSaveFormAction(),
-            $this->getCancelFormAction(),
-        ];
+        return [];
     }
 
     protected function getSavedNotificationTitle(): ?string
