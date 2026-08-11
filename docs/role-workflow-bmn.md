@@ -255,14 +255,17 @@ Resource baru: `PenetapanNupBmnResource`
 
 > Password semua akun: `password`
 
-| Role | Email | Scope Koleksi |
-|---|---|---|
-| Petugas Data Entry | `dataentry2@kageo.id` | - |
-| Kurator | `kurator@kageo.id` | Semua kelompok koleksi |
-| Verifikator (Batuan) | `verif.batuan@kageo.id` | Kelompok: Batuan & Mineral |
-| Verifikator (Fosil-Invert) | `verif.invert@kageo.id` | Jenis: Invertebrata, Mikrofosil |
-| Registrar | `registrar@kageo.id` | - |
-| Admin BMN | `adminbmn@kageo.id` | - |
+| Nama User | Email | Role | Scope Kelompok Koleksi | Scope Jenis Koleksi |
+|---|---|---|---|---|
+| Petugas Data Entry | `dataentry2@kageo.id` | `Petugas Data Entry` | - | - |
+| Kurator Utama | `kurator@kageo.id` | `Kurator` | **Batuan**, **Mineral**, **Fosil**, **Manfaat dan Bencana Geologi** | *(Semua jenis koleksi)* |
+| Verif Batuan & Mineral | `verif.batuan@kageo.id` | `Verifikator` | **Batuan**, **Mineral** | *(Semua jenis koleksi)* |
+| Verif Manfaat & Bencana Geologi | `verif.manfaat@kageo.id` | `Verifikator` | **Manfaat dan Bencana Geologi** | *(Semua jenis koleksi)* |
+| Verif Vertebrata | `verif.vertebrata@kageo.id` | `Verifikator` | **Fosil** | **Fosil Vertebrata** |
+| Verif Invertebrata & Mikrofosil | `verif.invert@kageo.id` | `Verifikator` | **Fosil** | **Fosil Invertebrata**, **Fosil Mikrofosil** *(1 orang sama)* |
+| Verif Paleobotani | `verif.paleo@kageo.id` | `Verifikator` | **Fosil** | **Fosil Paleobotani** |
+| Registrar | `registrar@kageo.id` | `Registrar` | - | - |
+| Admin BMN | `adminbmn@kageo.id` | `Admin BMN` | - | - |
 
 ---
 
