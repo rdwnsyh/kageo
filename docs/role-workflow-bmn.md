@@ -68,9 +68,9 @@ Berdasarkan diagram alur kerja (SOP):
 > - Setelah data disimpan, Data Entry **hanya bisa melihat** (view), tidak bisa edit atau hapus
 > - Data Entry bisa melihat riwayat data yang pernah diajukan (semua status)
 
-> **Catatan Keterlihatan Tombol Edit & Delete pada Halaman View:**
-> - Jika data **sudah terkirim/diteruskan ke role lain** (misalnya data Kurator sudah masuk ke Verifikator, atau data Verifikator sudah masuk ke Registrar), tombol **Edit** dan **Delete** pada halaman View (`ViewDataKoleksi`) **sepenuhnya disembunyikan**.
-> - Pengguna dari role sebelumnya hanya dapat melihat data secara **read-only** (hanya tombol **Kembali** yang tampil).
+> **Catatan Tombol pada Halaman View (`ViewDataKoleksi`):**
+> - **Registrar**: Pada halaman View antrian Registrar (`workflow_status = 'registrar'`), tersedia tombol aksi **"Approve & Terbitkan Nomor"** (warna hijau/success) dan **"Kembalikan ke Verifikator"** (warna merah/danger dengan modal input alasan pengembalian).
+> - **Keterlihatan Edit & Delete**: Jika data **sudah terkirim/diteruskan ke role lain** (misalnya data Kurator sudah masuk ke Verifikator, atau data Verifikator sudah masuk ke Registrar), tombol **Edit** dan **Delete** pada halaman View **sepenuhnya disembunyikan**, sehingga role sebelumnya hanya melihat data secara read-only.
 
 ---
 
