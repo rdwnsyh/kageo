@@ -540,6 +540,34 @@ class UserResource extends Resource
                     ->badge()
                     ->separator(','),
 
+                Tables\Columns\TextColumn::make('scope_kelompok')
+                    ->label('Scope Kelompok Koleksi')
+                    ->badge()
+                    ->color('info')
+                    ->getStateUsing(function (User $record) {
+                        $names = $record->collectionScopes
+                            ->map(fn ($s) => $s->kelompokKoleksi?->name)
+                            ->filter()
+                            ->unique();
+                        return $names->isNotEmpty() ? $names->toArray() : null;
+                    })
+                    ->placeholder('—')
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('scope_jenis')
+                    ->label('Scope Jenis Koleksi')
+                    ->badge()
+                    ->color('primary')
+                    ->getStateUsing(function (User $record) {
+                        $names = $record->collectionScopes
+                            ->map(fn ($s) => $s->jenisKoleksi?->nama_jenis_koleksi)
+                            ->filter()
+                            ->unique();
+                        return $names->isNotEmpty() ? $names->toArray() : null;
+                    })
+                    ->placeholder('—')
+                    ->toggleable(),
+
                 Tables\Columns\IconColumn::make('email_verified_at')
                     ->label('Verified')
                     ->boolean()

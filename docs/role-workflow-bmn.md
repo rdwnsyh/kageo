@@ -108,6 +108,7 @@ Ketika Admin membuat/edit user dengan role `Kurator` atau `Verifikator`:
    - **Jenis Koleksi** (bisa multiple pilihan)
 3. Data scope disimpan di tabel `user_collection_scopes`
 4. Sistem menggunakan scope ini untuk memfilter data yang tampil ke user tersebut
+5. Pada **tabel Data User**, terdapat kolom **Scope Kelompok Koleksi** dan **Scope Jenis Koleksi** (badge) sehingga Admin dapat langsung melihat scope masing-masing Kurator/Verifikator.
 
 ---
 
