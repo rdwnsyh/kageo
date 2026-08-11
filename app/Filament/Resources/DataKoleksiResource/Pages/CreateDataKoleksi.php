@@ -35,14 +35,6 @@ class CreateDataKoleksi extends CreateRecord
     protected function getFormActions(): array
     {
         return [
-            Actions\Action::make('save_draft')
-                ->label('Draft')
-                ->color('gray')
-                ->action(function () {
-                    $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_DRAFT;
-                    $this->create();
-                }),
-
             Actions\Action::make('save_submit_kurator')
                 ->label('Simpan & Teruskan ke Kurator')
                 ->color('primary')
@@ -55,6 +47,14 @@ class CreateDataKoleksi extends CreateRecord
                 ->label('Batal')
                 ->color('gray')
                 ->url(static::getResource()::getUrl('index')),
+
+            Actions\Action::make('save_draft')
+                ->label('Draft')
+                ->color('gray')
+                ->action(function () {
+                    $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_DRAFT;
+                    $this->create();
+                }),
         ];
     }
 

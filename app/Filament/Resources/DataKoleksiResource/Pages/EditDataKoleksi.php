@@ -121,14 +121,6 @@ class EditDataKoleksi extends EditRecord
     {
         if ($this->record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_DRAFT) {
             return [
-                Actions\Action::make('update_draft')
-                    ->label('Update Draft')
-                    ->color('gray')
-                    ->action(function () {
-                        $this->targetWorkflowStatus = \App\Models\DataKoleksi::WORKFLOW_DRAFT;
-                        $this->save();
-                    }),
-
                 Actions\Action::make('update_submit_kurator')
                     ->label('Update & Teruskan ke Kurator')
                     ->color('primary')
@@ -141,6 +133,14 @@ class EditDataKoleksi extends EditRecord
                     ->label('Batal')
                     ->color('gray')
                     ->url(static::getResource()::getUrl('index')),
+
+                Actions\Action::make('update_draft')
+                    ->label('Update Draft')
+                    ->color('gray')
+                    ->action(function () {
+                        $this->targetWorkflowStatus = \App\Models\DataKoleksi::WORKFLOW_DRAFT;
+                        $this->save();
+                    }),
             ];
         }
 
