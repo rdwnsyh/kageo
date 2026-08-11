@@ -3,11 +3,12 @@
 namespace App\Filament\Resources\DataKoleksiResource\Pages;
 
 use App\Filament\Resources\DataKoleksiResource;
+use App\Models\DataKoleksi;
 use App\Models\KelompokKoleksi;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Resources\Components\Tab;
-use illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Builder;
 
 class ListDataKoleksis extends ListRecords
 {
@@ -20,18 +21,111 @@ class ListDataKoleksis extends ListRecords
         ];
     }
 
+    public function getDefaultActiveTab(): string | int | null
+    {
+        $user = auth()->user();
+
+        if ($user?->isKurator()) {
+            return 'menunggu_kurator';
+        }
+
+        if ($user?->isVerifikator()) {
+            return 'menunggu_verifikasi';
+        }
+
+        return null;
+    }
+
     public function getTabs(): array
     {
+        $user = auth()->user();
+
+        if (! $user) {
+            return [];
+        }
+
+        // ─── TABS UNTUK KURATOR ──────────────────────────────────────────────
+        if ($user->isKurator()) {
+            $baseQuery = fn () => $user->applyCollectionScopeToQuery(DataKoleksi::query());
+
+            $countMenunggu = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_KURATOR)->count();
+            $countDikembalikan = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR)->count();
+            $countTerkirim = (clone $baseQuery())->whereIn('workflow_status', [
+                DataKoleksi::WORKFLOW_VERIFIKATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                DataKoleksi::WORKFLOW_REGISTRAR,
+                DataKoleksi::WORKFLOW_SELESAI,
+            ])->count();
+
+            return [
+                'menunggu_kurator' => Tab::make('Menunggu Kurator')
+                    ->badge($countMenunggu > 0 ? (string) $countMenunggu : null)
+                    ->badgeColor('warning')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_KURATOR)),
+
+                'terkirim_ke_verifikator' => Tab::make('Terkirim ke Verifikator')
+                    ->badge($countTerkirim > 0 ? (string) $countTerkirim : null)
+                    ->badgeColor('info')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('workflow_status', [
+                        DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        DataKoleksi::WORKFLOW_REGISTRAR,
+                        DataKoleksi::WORKFLOW_SELESAI,
+                    ])),
+
+                'dikembalikan_ke_kurator' => Tab::make('Dikembalikan ke Kurator')
+                    ->badge($countDikembalikan > 0 ? (string) $countDikembalikan : null)
+                    ->badgeColor('danger')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR)),
+            ];
+        }
+
+        // ─── TABS UNTUK VERIFIKATOR ──────────────────────────────────────────
+        if ($user->isVerifikator()) {
+            $baseQuery = fn () => $user->applyCollectionScopeToQuery(DataKoleksi::query());
+
+            $countMenunggu = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_VERIFIKATOR)->count();
+            $countDikembalikan = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR)->count();
+            $countTerkirim = (clone $baseQuery())->whereIn('workflow_status', [
+                DataKoleksi::WORKFLOW_REGISTRAR,
+                DataKoleksi::WORKFLOW_SELESAI,
+            ])->count();
+
+            return [
+                'menunggu_verifikasi' => Tab::make('Menunggu Verifikasi')
+                    ->badge($countMenunggu > 0 ? (string) $countMenunggu : null)
+                    ->badgeColor('info')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_VERIFIKATOR)),
+
+                'dikembalikan_ke_verifikator' => Tab::make('Dikembalikan ke Verifikator')
+                    ->badge($countDikembalikan > 0 ? (string) $countDikembalikan : null)
+                    ->badgeColor('danger')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR)),
+
+                'terkirim_ke_registrar' => Tab::make('Terkirim ke Registrar')
+                    ->badge($countTerkirim > 0 ? (string) $countTerkirim : null)
+                    ->badgeColor('success')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('workflow_status', [
+                        DataKoleksi::WORKFLOW_REGISTRAR,
+                        DataKoleksi::WORKFLOW_SELESAI,
+                    ])),
+            ];
+        }
+
+        // ─── TABS UNTUK SUPER ADMIN / ADMINISTRATOR ──────────────────────────
         $tabs = [
-            'All' => Tab::make(),
+            'all' => Tab::make('Semua'),
         ];
 
-        $kelompokKoleksi = KelompokKoleksi::all();
+        $allLabels = DataKoleksi::workflowStatusLabels();
+        foreach ($allLabels as $statusKey => $label) {
+            $count = DataKoleksi::where('workflow_status', $statusKey)->count();
+            $color = DataKoleksi::workflowStatusColor($statusKey);
 
-        foreach ($kelompokKoleksi as $kelompok) {
-            $tabs[$kelompok->name] = Tab::make()
-                ->modifyQueryUsing(fn($query) => $query
-                    ->where('kelompok_koleksi_id', '=', $kelompok->id));
+            $tabs[$statusKey] = Tab::make($label)
+                ->badge($count > 0 ? (string) $count : null)
+                ->badgeColor($color)
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', $statusKey));
         }
 
         return $tabs;

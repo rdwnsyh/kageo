@@ -904,21 +904,13 @@ class DataKoleksiResource extends Resource
                     return $query->where('created_by', $user->id);
                 }
 
-                // Kurator: semua data status kurator + scope koleksinya
+                // Kurator: semua data dalam scope koleksinya
                 if ($user->isKurator()) {
-                    $query->whereIn('workflow_status', [
-                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                    ]);
                     return $user->applyCollectionScopeToQuery($query);
                 }
 
-                // Verifikator: data status verifikator + scope koleksinya
+                // Verifikator: semua data dalam scope koleksinya
                 if ($user->isVerifikator()) {
-                    $query->whereIn('workflow_status', [
-                        \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                    ]);
                     return $user->applyCollectionScopeToQuery($query);
                 }
 
@@ -1204,15 +1196,36 @@ class DataKoleksiResource extends Resource
                 // ─── Standard actions ─────────────────────────────────────────
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
-                    // Data Entry tidak bisa edit setelah data disubmit (langsung ke Kurator)
                     Tables\Actions\EditAction::make()
-                        ->visible(fn () => ! auth()->user()?->isDataEntry()),
+                        ->visible(function ($record) {
+                            $user = auth()->user();
+                            if ($user?->isDataEntry()) {
+                                return false;
+                            }
+                            if ($user?->isKurator()) {
+                                return in_array($record->workflow_status, [
+                                    DataKoleksi::WORKFLOW_KURATOR,
+                                    DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                                ]);
+                            }
+                            if ($user?->isVerifikator()) {
+                                return in_array($record->workflow_status, [
+                                    DataKoleksi::WORKFLOW_VERIFIKATOR,
+                                    DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                                ]);
+                            }
+                            return true;
+                        }),
                     Tables\Actions\DeleteAction::make()
                         ->visible(fn () => ! auth()->user()?->isDataEntry()),
                 ]),
             ])
             ->recordUrl(function ($record) {
-                if (auth()->user()?->isVerifikator() || auth()->user()?->isKurator()) {
+                $user = auth()->user();
+                if ($user?->isKurator() && in_array($record->workflow_status, [DataKoleksi::WORKFLOW_KURATOR, DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR])) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+                if ($user?->isVerifikator() && in_array($record->workflow_status, [DataKoleksi::WORKFLOW_VERIFIKATOR, DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR])) {
                     return static::getUrl('edit', ['record' => $record]);
                 }
                 return static::getUrl('view', ['record' => $record]);

@@ -92,10 +92,15 @@ Opsi filter pada tabel `DataKoleksiResource` telah disesuaikan secara **dinamis*
 2. **Filter Kelompok & Jenis Koleksi**:
    - Opsi pilihan Kelompok dan Jenis Koleksi pada filter disaring otomatis hanya menampilkan kelompok/jenis yang berada dalam **scope penugasan** user Kurator/Verifikator tersebut.
 
-3. **Navigation Badge & Default View pada Sidebar**:
-   - **Kurator**: Menampilkan badge angka (kuning/warning) pada menu *Data Koleksi* di sidebar yang secara real-time menghitung jumlah data yang **perlu dikurasi** (`Menunggu Kurator` & `Dikembalikan ke Kurator`). Tampilan default saat membuka menu adalah data antrian kurasi tersebut.
-   - **Verifikator**: Menampilkan badge angka (biru/info) yang menghitung jumlah data yang **perlu diverifikasi** (`Menunggu Verifikator` & `Dikembalikan ke Verifikator`). Tampilan default adalah data antrian verifikasi tersebut.
-   - **Registrar**: Menampilkan badge angka (biru tua/primary) yang menghitung jumlah data yang **perlu disetujui** (`Menunggu Registrar`).
+4. **Tab Navigasi di Atas Tabel (`getTabs()`)**:
+   - **Kurator Tabs**:
+     - 🟡 **Menunggu Kurator** *(Default Active)* — badge jumlah data berstatus `kurator`
+     - 🔵 **Terkirim ke Verifikator** — badge jumlah data yang sudah diteruskan ke tahapan verifikasi/selanjutnya
+     - 🔴 **Dikembalikan ke Kurator** — badge jumlah data yang dikembalikan oleh Verifikator untuk direvisi
+   - **Verifikator Tabs**:
+     - 🔵 **Menunggu Verifikasi** *(Default Active)* — badge jumlah data berstatus `verifikator`
+     - 🔴 **Dikembalikan ke Verifikator** — badge jumlah data yang dikembalikan oleh Registrar
+     - 🟢 **Terkirim ke Registrar** — badge jumlah data yang sudah diteruskan ke Registrar/Selesai
 
 ---
 
