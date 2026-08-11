@@ -100,7 +100,7 @@ class PenetapanNupBmnResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextInputColumn::make('nup_bmn')
-                    ->label('NUP BMN (Input Langsung)')
+                    ->label('NUP BMN')
                     ->placeholder('Isi NUP di sini...')
                     ->searchable()
                     ->sortable()
