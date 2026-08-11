@@ -31,13 +31,14 @@ class PenetapanNupBmnResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
-    /**
-     * Hanya Admin BMN (dan Super Admin) yang dapat melihat menu ini.
-     */
     public static function canViewAny(): bool
     {
         $user = auth()->user();
-        return $user?->can('view_penetapan_nup_bmn') || $user?->isSuperAdmin() || false;
+        if (! $user) {
+            return false;
+        }
+
+        return $user->isAdminBmn() || $user->isSuperAdmin() || $user->hasRole('Administrator') || $user->can('view_penetapan_nup_bmn');
     }
 
     public static function canCreate(): bool
@@ -47,8 +48,7 @@ class PenetapanNupBmnResource extends Resource
 
     public static function canEdit($record): bool
     {
-        $user = auth()->user();
-        return $user?->can('update_penetapan_nup_bmn') || $user?->isSuperAdmin() || false;
+        return static::canViewAny();
     }
 
     public static function canDelete($record): bool
@@ -99,16 +99,23 @@ class PenetapanNupBmnResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextInputColumn::make('nup_bmn')
+                    ->label('NUP BMN (Input Langsung)')
+                    ->placeholder('Isi NUP di sini...')
+                    ->searchable()
+                    ->sortable()
+                    ->rules(['nullable', 'string', 'max:50'])
+                    ->afterStateUpdated(function ($record, $state) {
+                        \Filament\Notifications\Notification::make()
+                            ->success()
+                            ->title('NUP BMN Berhasil Diperbarui')
+                            ->body("Data: {$record->nama_koleksi} | NUP BMN: {$state}")
+                            ->send();
+                    }),
                 Tables\Columns\TextColumn::make('kategori_bmn')
                     ->label('Nomor Kategori BMN')
                     ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('nup_bmn')
-                    ->label('NUP BMN')
-                    ->searchable()
-                    ->placeholder('Belum diisi')
-                    ->badge()
-                    ->color(fn ($state) => $state ? 'success' : 'gray'),
                 Tables\Columns\TextColumn::make('no_registrasi')
                     ->label('Nomor Registrasi')
                     ->searchable()
@@ -123,12 +130,10 @@ class PenetapanNupBmnResource extends Resource
                     ->limit(50),
                 Tables\Columns\TextColumn::make('kelompok_koleksi.name')
                     ->label('Kelompok Koleksi')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('jenis_koleksi.nama_jenis_koleksi')
                     ->label('Jenis Koleksi')
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label('Terakhir Diperbarui')
                     ->dateTime()
@@ -150,15 +155,8 @@ class PenetapanNupBmnResource extends Resource
                             ->pluck('kategori_bmn', 'kategori_bmn')
                             ->toArray()
                     ),
-                Tables\Filters\Filter::make('nup_kosong')
-                    ->label('NUP Belum Diisi')
-                    ->query(fn ($query) => $query->whereNull('nup_bmn')->orWhere('nup_bmn', '')),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make()
-                    ->label('Isi / Edit NUP'),
-                Tables\Actions\ViewAction::make(),
-            ])
+            ->actions([])
             ->bulkActions([])
             ->emptyStateHeading('Belum ada koleksi yang selesai diregistrasi')
             ->emptyStateDescription('Koleksi akan muncul di sini setelah Registrar menyetujui data.');

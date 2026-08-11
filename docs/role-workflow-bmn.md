@@ -47,8 +47,8 @@ Berdasarkan diagram alur kerja (SOP):
 | `Kurator` | Lihat & kurasi koleksi. Klik **"Teruskan ke Verifikator"** untuk mengirim ke Verifikator. *(Tidak ada fitur Import CSV)* |
 | `Verifikator` | Lihat & verifikasi koleksi sesuai scope. Klik **"Teruskan ke Registrar"** atau **"Kembalikan ke Kurator"**. *(Tidak ada fitur Import CSV)* |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator. *(Tidak ada fitur Import CSV)* |
-| `Admin BMN` | Hanya akses menu "Penetapan NUP BMN" untuk mengisi NUP. |
-| `super_admin` / `Administrator` | Bypass semua tahapan, bisa buat, edit, hapus, dan **Import CSV** tanpa batasan. |
+| `Admin BMN` | Akses menu **"Penetapan NUP BMN"**. Mengisi NUP BMN secara **inline langsung di tabel** pada data yang sudah di-approve oleh Registrar. |
+| `super_admin` / `Administrator` | Bypass semua tahapan, bisa buat, edit, hapus, **Import CSV**, dan akses seluruh menu (termasuk Penetapan NUP BMN). |
 
 ---
 
@@ -100,6 +100,10 @@ Opsi filter pada tabel `DataKoleksiResource` telah disesuaikan secara **dinamis*
      - 🔵 **Menunggu Registrar** *(Default Active)* — badge jumlah data berstatus `registrar`
      - 🟢 **Selesai** — badge jumlah data berstatus `selesai` (sudah di-approve)
      - 🔴 **Dikembalikan ke Verifikator** — badge jumlah data yang dikembalikan oleh Registrar ke Verifikator
+   - **Admin BMN Tabs (Menu Penetapan NUP BMN)**:
+     - 🟡 **Belum Ditetapkan NUP** *(Default Active)* — badge jumlah data berstatus `selesai` yang NUP BMN-nya belum diisi
+     - 🟢 **Sudah Ditetapkan NUP** — badge jumlah data berstatus `selesai` yang NUP BMN-nya sudah terisi
+     - **Semua** — seluruh data koleksi yang telah di-approve Registrar
 
 ---
 
