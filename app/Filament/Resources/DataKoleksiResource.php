@@ -482,19 +482,19 @@ class DataKoleksiResource extends Resource
                 ->maxLength(25)
                 ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->dehydrated(false),
+                ->dehydrated(true),
             Forms\Components\TextInput::make('propinsi_luar')
                 ->label('Provinsi / Negara Bagian')
                 ->maxLength(50)
                 ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->dehydrated(false),
+                ->dehydrated(true),
             Forms\Components\TextInput::make('kota_luar')
                 ->label('Kota')
                 ->maxLength(35)
                 ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->dehydrated(false),
+                ->dehydrated(true),
             Forms\Components\TextInput::make('alamat')
                 ->maxLength(255)
                 ->columnSpanFull(),

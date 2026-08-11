@@ -35,10 +35,8 @@ class EditDataKoleksi extends EditRecord
                 ->modalHeading('Perubahan Data Belum Disimpan')
                 ->modalDescription('Terdapat perubahan data pada form. Simpan perubahan dan teruskan ke Verifikator?')
                 ->action(function ($record) {
-                    if ($this->isFormDirty()) {
-                        $this->save(shouldRedirect: false);
-                    }
-                    $record->update([
+                    $this->save(shouldRedirect: false);
+                    $this->record->update([
                         'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
                         'catatan_return'  => null,
                     ]);
@@ -65,10 +63,8 @@ class EditDataKoleksi extends EditRecord
                 ->modalHeading('Perubahan Data Belum Disimpan')
                 ->modalDescription('Terdapat perubahan data pada form. Simpan perubahan dan teruskan ke Registrar?')
                 ->action(function ($record) {
-                    if ($this->isFormDirty()) {
-                        $this->save(shouldRedirect: false);
-                    }
-                    $record->update([
+                    $this->save(shouldRedirect: false);
+                    $this->record->update([
                         'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
                         'catatan_return'  => null,
                     ]);
@@ -145,6 +141,8 @@ class EditDataKoleksi extends EditRecord
             $data['propinsi'] = $data['propinsi_luar'] ?? null;
             $data['kota'] = $data['kota_luar'] ?? null;
         }
+
+        unset($data['pulau_luar'], $data['propinsi_luar'], $data['kota_luar']);
 
         $data['umur_geologi'] = \App\Models\DataKoleksi::buildUmurGeologiRingkasan(
             $data['umur_geologi_bawah_id'] ?? null,
