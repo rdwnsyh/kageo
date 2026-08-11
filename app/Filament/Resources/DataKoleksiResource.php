@@ -923,9 +923,13 @@ class DataKoleksiResource extends Resource
                     return $user->applyCollectionScopeToQuery($query);
                 }
 
-                // Registrar: semua data status registrar
+                // Registrar: data status registrar, selesai, dan dikembalikan ke verifikator
                 if ($user->isRegistrar()) {
-                    return $query->where('workflow_status', \App\Models\DataKoleksi::WORKFLOW_REGISTRAR);
+                    return $query->whereIn('workflow_status', [
+                        \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                        \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                    ]);
                 }
 
                 return $query->whereRaw('1=0');
@@ -961,7 +965,9 @@ class DataKoleksiResource extends Resource
 
                         if ($user->isRegistrar()) {
                             return [
-                                \App\Models\DataKoleksi::WORKFLOW_REGISTRAR => $allLabels[\App\Models\DataKoleksi::WORKFLOW_REGISTRAR],
+                                \App\Models\DataKoleksi::WORKFLOW_REGISTRAR              => $allLabels[\App\Models\DataKoleksi::WORKFLOW_REGISTRAR],
+                                \App\Models\DataKoleksi::WORKFLOW_SELESAI                => $allLabels[\App\Models\DataKoleksi::WORKFLOW_SELESAI],
+                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR => $allLabels[\App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR],
                             ];
                         }
 
