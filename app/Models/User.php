@@ -195,7 +195,65 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         return $this->roles->pluck('name')->toArray();
     }
 
+    // ─── Role Helper Methods ────────────────────────────────────────────────
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('super_admin');
+    }
+
+    public function isDataEntry(): bool
+    {
+        return $this->hasAnyRole(['Data Entry', 'Petugas Data Entry']);
+    }
+
+    public function isKurator(): bool
+    {
+        return $this->hasRole('Kurator');
+    }
+
+    public function isVerifikator(): bool
+    {
+        return $this->hasAnyRole([
+            'Verifikator Batuan & Mineral',
+            'Verifikator Manfaat dan Bencana Geologi',
+            'Verifikator Vertebrata',
+            'Verifikator Invertebrata & Mikrofosil',
+            'Verifikator Paleobotani',
+        ]);
+    }
+
+    /**
+     * Kembalikan nama role verifikator user ini (null jika bukan verifikator).
+     */
+    public function getVerifikatorType(): ?string
+    {
+        $verifikatorRoles = [
+            'Verifikator Batuan & Mineral',
+            'Verifikator Manfaat dan Bencana Geologi',
+            'Verifikator Vertebrata',
+            'Verifikator Invertebrata & Mikrofosil',
+            'Verifikator Paleobotani',
+        ];
+
+        foreach ($verifikatorRoles as $role) {
+            if ($this->hasRole($role)) {
+                return $role;
+            }
+        }
+
+        return null;
+    }
+
+    public function isRegistrar(): bool
+    {
+        return $this->hasRole('Registrar');
+    }
+
+    public function isAdminBmn(): bool
+    {
+        return $this->hasRole('Admin BMN');
+    }
 
     /**
      * Get foto URL

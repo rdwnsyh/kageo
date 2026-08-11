@@ -15,6 +15,29 @@ class DataKoleksi extends Model implements HasMedia
 {
     use InteractsWithMedia, LogsActivity, Blameable;
 
+    // ─── Workflow Status Constants ────────────────────────────────────────────
+    /** Data baru dientry, belum dikirim ke kurator */
+    const WORKFLOW_DRAFT = 'draft';
+    /** Menunggu review kurator */
+    const WORKFLOW_KURATOR = 'kurator';
+    /** Menunggu verifikasi (verifikator_type sudah ditentukan) */
+    const WORKFLOW_VERIFIKATOR = 'verifikator';
+    /** Menunggu penetapan registrar */
+    const WORKFLOW_REGISTRAR = 'registrar';
+    /** Selesai — nomor registrasi & inventaris sudah diterbitkan */
+    const WORKFLOW_SELESAI = 'selesai';
+    /** Dikembalikan oleh verifikator ke kurator */
+    const WORKFLOW_KEMBALI_KE_KURATOR = 'dikembalikan_ke_kurator';
+    /** Dikembalikan oleh registrar ke verifikator */
+    const WORKFLOW_KEMBALI_KE_VERIFIKATOR = 'dikembalikan_ke_verifikator';
+
+    // ─── Verifikator Type Constants ───────────────────────────────────────────
+    const VERIF_BATUAN_MINERAL          = 'Verifikator Batuan & Mineral';
+    const VERIF_MANFAAT_BENCANA         = 'Verifikator Manfaat dan Bencana Geologi';
+    const VERIF_VERTEBRATA              = 'Verifikator Vertebrata';
+    const VERIF_INVERTEBRATA_MIKROFOSIL = 'Verifikator Invertebrata & Mikrofosil';
+    const VERIF_PALEOBOTANI             = 'Verifikator Paleobotani';
+
     protected $fillable = [
         'kategori_bmn',
         'nup_bmn',
@@ -65,6 +88,10 @@ class DataKoleksi extends Model implements HasMedia
         'video',
         'document',
         'status_koleksi',
+        // Workflow columns
+        'workflow_status',
+        'verifikator_type',
+        'catatan_return',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -370,5 +397,87 @@ class DataKoleksi extends Model implements HasMedia
         }
 
         return $prefix . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Tentukan verifikator_type berdasarkan kelompok_koleksi_id dan jenis koleksi.
+     *
+     * Mapping:
+     * - Kelompok Batuan & Mineral         → semua jenis  → Verifikator Batuan & Mineral
+     * - Kelompok Manfaat & Bencana Geologi → semua jenis → Verifikator Manfaat dan Bencana Geologi
+     * - Kelompok Fosil + Vertebrata        → Verifikator Vertebrata
+     * - Kelompok Fosil + Invertebrata      → Verifikator Invertebrata & Mikrofosil
+     * - Kelompok Fosil + Paleobotani       → Verifikator Paleobotani
+     * - Kelompok Fosil + Mikrofosil        → Verifikator Invertebrata & Mikrofosil
+     */
+    public static function resolveVerifikatorType(?int $kelompokId, ?string $jenisNama): ?string
+    {
+        if (! $kelompokId) {
+            return null;
+        }
+
+        $kelompok = KelompokKoleksi::find($kelompokId);
+        if (! $kelompok) {
+            return null;
+        }
+
+        $kelompokName = strtolower($kelompok->name ?? '');
+
+        if (str_contains($kelompokName, 'batuan') || str_contains($kelompokName, 'mineral')) {
+            return self::VERIF_BATUAN_MINERAL;
+        }
+
+        if (str_contains($kelompokName, 'manfaat') || str_contains($kelompokName, 'bencana')) {
+            return self::VERIF_MANFAAT_BENCANA;
+        }
+
+        if (str_contains($kelompokName, 'fosil')) {
+            $jenis = strtolower($jenisNama ?? '');
+
+            if (str_contains($jenis, 'vertebrata')) {
+                return self::VERIF_VERTEBRATA;
+            }
+            if (str_contains($jenis, 'invertebrata') || str_contains($jenis, 'mikrofosil')) {
+                return self::VERIF_INVERTEBRATA_MIKROFOSIL;
+            }
+            if (str_contains($jenis, 'paleobotani')) {
+                return self::VERIF_PALEOBOTANI;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Label-label workflow_status yang bisa tampil di UI.
+     */
+    public static function workflowStatusLabels(): array
+    {
+        return [
+            self::WORKFLOW_DRAFT                    => 'Draft',
+            self::WORKFLOW_KURATOR                  => 'Menunggu Kurator',
+            self::WORKFLOW_VERIFIKATOR              => 'Menunggu Verifikator',
+            self::WORKFLOW_REGISTRAR                => 'Menunggu Registrar',
+            self::WORKFLOW_SELESAI                  => 'Selesai',
+            self::WORKFLOW_KEMBALI_KE_KURATOR       => 'Dikembalikan ke Kurator',
+            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR   => 'Dikembalikan ke Verifikator',
+        ];
+    }
+
+    /**
+     * Badge colors per workflow status.
+     */
+    public static function workflowStatusColor(string $status): string
+    {
+        return match ($status) {
+            self::WORKFLOW_DRAFT                    => 'gray',
+            self::WORKFLOW_KURATOR                  => 'warning',
+            self::WORKFLOW_VERIFIKATOR              => 'info',
+            self::WORKFLOW_REGISTRAR                => 'primary',
+            self::WORKFLOW_SELESAI                  => 'success',
+            self::WORKFLOW_KEMBALI_KE_KURATOR,
+            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR   => 'danger',
+            default                                 => 'gray',
+        };
     }
 }

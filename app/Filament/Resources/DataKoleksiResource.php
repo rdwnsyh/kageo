@@ -117,14 +117,28 @@ class DataKoleksiResource extends Resource
             Forms\Components\TextInput::make('kode_koleksi')
                 ->readOnly(),
             Forms\Components\TextInput::make('no_registrasi')
-                ->required()
                 ->readOnly()
-                ->default(fn () => DataKoleksi::generateNextNoRegistrasi())
-                ->maxLength(12),
+                ->maxLength(12)
+                ->label('No. Registrasi')
+                ->helperText('Diterbitkan otomatis saat Registrar approve.')
+                ->visible(fn (string $operation, ?\App\Models\DataKoleksi $record) =>
+                    // Selalu visible saat edit/view, hanya hide saat create untuk Data Entry
+                    $operation !== 'create' ||
+                    auth()->user()?->isSuperAdmin() ||
+                    auth()->user()?->hasRole('Administrator')
+                )
+                ->default(null),
             Forms\Components\TextInput::make('no_inventaris')
-                ->required()
                 ->readOnly()
-                ->maxLength(50),
+                ->maxLength(50)
+                ->label('No. Inventaris')
+                ->helperText('Diterbitkan otomatis saat Registrar approve.')
+                ->visible(fn (string $operation, ?\App\Models\DataKoleksi $record) =>
+                    $operation !== 'create' ||
+                    auth()->user()?->isSuperAdmin() ||
+                    auth()->user()?->hasRole('Administrator')
+                )
+                ->default(null),
             Forms\Components\TextInput::make('no_awal')
                 ->maxLength(50),
             Forms\Components\Select::make('satuan')
@@ -694,6 +708,11 @@ class DataKoleksiResource extends Resource
                     ->sortable(),
                 // Tables\Columns\TextColumn::make('nup_bmn')
                 //    ->numeric(),
+                Tables\Columns\BadgeColumn::make('workflow_status')
+                    ->label('Status Workflow')
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::workflowStatusLabels()[$state] ?? $state)
+                    ->color(fn ($state) => \App\Models\DataKoleksi::workflowStatusColor($state ?? 'draft'))
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('no_registrasi')
                     ->searchable()
                     ->sortable(),
@@ -814,8 +833,62 @@ class DataKoleksiResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('no_registrasi', 'desc')
+            ->modifyQueryUsing(function ($query) {
+                $user = auth()->user();
+
+                if (! $user) {
+                    return $query->whereRaw('1=0');
+                }
+
+                // Super admin & Administrator: lihat semua
+                if ($user->isSuperAdmin() || $user->hasAnyRole(['Administrator', 'Admin Koleksi'])) {
+                    return $query;
+                }
+
+                // Data Entry: hanya data yang dia buat, status draft/dikembalikan
+                if ($user->isDataEntry()) {
+                    return $query
+                        ->where('created_by', $user->id)
+                        ->whereIn('workflow_status', [
+                            \App\Models\DataKoleksi::WORKFLOW_DRAFT,
+                        ]);
+                }
+
+                // Kurator: semua data yg status kurator atau dikembalikan ke kurator
+                if ($user->isKurator()) {
+                    return $query->whereIn('workflow_status', [
+                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                    ]);
+                }
+
+                // Verifikator: data sesuai verifikator_type mereka
+                if ($user->isVerifikator()) {
+                    return $query
+                        ->whereIn('workflow_status', [
+                            \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        ])
+                        ->where('verifikator_type', $user->getVerifikatorType());
+                }
+
+                // Registrar: semua data status registrar
+                if ($user->isRegistrar()) {
+                    return $query->where('workflow_status', \App\Models\DataKoleksi::WORKFLOW_REGISTRAR);
+                }
+
+                return $query->whereRaw('1=0');
+            })
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('workflow_status')
+                    ->label('Status Workflow')
+                    ->options(\App\Models\DataKoleksi::workflowStatusLabels()),
+                Tables\Filters\SelectFilter::make('kelompok_koleksi_id')
+                    ->label('Kelompok Koleksi')
+                    ->relationship('kelompok_koleksi', 'name'),
+                Tables\Filters\SelectFilter::make('jenis_koleksi_id')
+                    ->label('Jenis Koleksi')
+                    ->relationship('jenis_koleksi', 'nama_jenis_koleksi'),
             ])
             ->headerActions([
                 ImportAction::make()->importer(DataKoleksiImporter::class)
@@ -873,6 +946,194 @@ class DataKoleksiResource extends Resource
                     ->color('primary'),
             ])
             ->actions([
+                // ─── Workflow Actions ─────────────────────────────────────────
+
+                // Data Entry: kirim ke kurator
+                Tables\Actions\Action::make('kirim_ke_kurator')
+                    ->label('Kirim ke Kurator')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('warning')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_kirim_ke_kurator') &&
+                        $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_DRAFT
+                    )
+                    ->requiresConfirmation()
+                    ->modalHeading('Kirim ke Kurator?')
+                    ->modalDescription('Data akan dikirim ke Kurator untuk diperiksa. Anda tidak dapat mengedit data setelah ini.')
+                    ->action(function ($record) {
+                        $record->update(['workflow_status' => \App\Models\DataKoleksi::WORKFLOW_KURATOR]);
+                        \Filament\Notifications\Notification::make()
+                            ->success()->title('Data berhasil dikirim ke Kurator')->send();
+                    }),
+
+                // Kurator: teruskan ke verifikator
+                Tables\Actions\Action::make('teruskan_ke_verifikator')
+                    ->label('Teruskan ke Verifikator')
+                    ->icon('heroicon-o-arrow-right-circle')
+                    ->color('info')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_teruskan_ke_verifikator') &&
+                        in_array($record->workflow_status, [
+                            \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        ])
+                    )
+                    ->requiresConfirmation()
+                    ->modalHeading('Teruskan ke Verifikator?')
+                    ->modalDescription(function ($record) {
+                        $jenis = $record->jenis_koleksi?->nama_jenis_koleksi ?? '-';
+                        $verif = \App\Models\DataKoleksi::resolveVerifikatorType(
+                            $record->kelompok_koleksi_id,
+                            $jenis
+                        );
+                        return 'Data akan diteruskan ke: ' . ($verif ?? 'Verifikator terkait') . '.';
+                    })
+                    ->action(function ($record) {
+                        $jenis = $record->jenis_koleksi?->nama_jenis_koleksi;
+                        $verifType = \App\Models\DataKoleksi::resolveVerifikatorType(
+                            $record->kelompok_koleksi_id, $jenis
+                        );
+                        $record->update([
+                            'workflow_status'  => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                            'verifikator_type' => $verifType,
+                            'catatan_return'   => null,
+                        ]);
+                        \Filament\Notifications\Notification::make()
+                            ->success()->title('Data diteruskan ke Verifikator')->send();
+                    }),
+
+                // Kurator: kembalikan ke draft (hanya kurator yg bisa)
+                Tables\Actions\Action::make('kembalikan_ke_draft')
+                    ->label('Kembalikan ke Draft')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_kembalikan_ke_draft') &&
+                        in_array($record->workflow_status, [
+                            \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        ])
+                    )
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan / Alasan Pengembalian')
+                            ->required()
+                            ->maxLength(500),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->update([
+                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_DRAFT,
+                            'catatan_return'  => $data['catatan'],
+                        ]);
+                        \Filament\Notifications\Notification::make()
+                            ->warning()->title('Data dikembalikan ke draft')->send();
+                    }),
+
+                // Verifikator: teruskan ke registrar
+                Tables\Actions\Action::make('teruskan_ke_registrar')
+                    ->label('Teruskan ke Registrar')
+                    ->icon('heroicon-o-arrow-right-circle')
+                    ->color('primary')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_teruskan_ke_registrar') &&
+                        in_array($record->workflow_status, [
+                            \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        ])
+                    )
+                    ->requiresConfirmation()
+                    ->modalHeading('Teruskan ke Registrar?')
+                    ->action(function ($record) {
+                        $record->update([
+                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                            'catatan_return'  => null,
+                        ]);
+                        \Filament\Notifications\Notification::make()
+                            ->success()->title('Data diteruskan ke Registrar')->send();
+                    }),
+
+                // Verifikator: kembalikan ke kurator
+                Tables\Actions\Action::make('kembalikan_ke_kurator')
+                    ->label('Kembalikan ke Kurator')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_kembalikan_ke_kurator') &&
+                        in_array($record->workflow_status, [
+                            \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        ])
+                    )
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan / Alasan Pengembalian ke Kurator')
+                            ->required()
+                            ->maxLength(500),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->update([
+                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                            'catatan_return'  => $data['catatan'],
+                        ]);
+                        \Filament\Notifications\Notification::make()
+                            ->warning()->title('Data dikembalikan ke Kurator')->send();
+                    }),
+
+                // Registrar: approve → generate no. registrasi & inventaris
+                Tables\Actions\Action::make('approve_registrar')
+                    ->label('Approve & Terbitkan Nomor')
+                    ->icon('heroicon-o-check-badge')
+                    ->color('success')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_approve_registrar') &&
+                        $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_REGISTRAR
+                    )
+                    ->requiresConfirmation()
+                    ->modalHeading('Approve & Terbitkan Nomor Registrasi/Inventaris?')
+                    ->modalDescription('Nomor Registrasi dan Inventaris akan diterbitkan secara otomatis. Tindakan ini tidak dapat dibatalkan.')
+                    ->action(function ($record) {
+                        $noRegistrasi = \App\Models\DataKoleksi::generateNextNoRegistrasi();
+                        $noInventaris = \App\Models\DataKoleksi::generateNextNoInventaris(
+                            $record->kode_koleksi
+                        );
+                        $record->update([
+                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                            'no_registrasi'  => $noRegistrasi,
+                            'no_inventaris'  => $noInventaris,
+                            'catatan_return' => null,
+                        ]);
+                        \Filament\Notifications\Notification::make()
+                            ->success()
+                            ->title('Data disetujui!')
+                            ->body("No. Registrasi: {$noRegistrasi} | No. Inventaris: {$noInventaris}")
+                            ->send();
+                    }),
+
+                // Registrar: kembalikan ke verifikator (bukan ke kurator)
+                Tables\Actions\Action::make('kembalikan_ke_verifikator')
+                    ->label('Kembalikan ke Verifikator')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_kembalikan_ke_verifikator') &&
+                        $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_REGISTRAR
+                    )
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan / Alasan Pengembalian ke Verifikator')
+                            ->required()
+                            ->maxLength(500),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->update([
+                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                            'catatan_return'  => $data['catatan'],
+                        ]);
+                        \Filament\Notifications\Notification::make()
+                            ->warning()->title('Data dikembalikan ke Verifikator')->send();
+                    }),
+
+                // ─── Standard actions ─────────────────────────────────────────
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
                     Tables\Actions\EditAction::make(),

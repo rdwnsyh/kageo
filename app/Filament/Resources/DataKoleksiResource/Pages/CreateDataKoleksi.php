@@ -48,6 +48,16 @@ class CreateDataKoleksi extends CreateRecord
             $data['umur_geologi_atas_id'] ?? null,
         );
 
+        // Set status workflow awal = draft
+        $data['workflow_status'] = \App\Models\DataKoleksi::WORKFLOW_DRAFT;
+
+        // No. registrasi & inventaris diterbitkan saat Registrar approve, bukan saat data entry
+        // Super Admin / Administrator tetap bisa set manual
+        if (! auth()->user()?->isSuperAdmin() && ! auth()->user()?->hasRole('Administrator')) {
+            $data['no_registrasi'] = null;
+            $data['no_inventaris'] = null;
+        }
+
         return $data;
     }
 
