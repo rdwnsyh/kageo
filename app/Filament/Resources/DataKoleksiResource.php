@@ -1089,6 +1089,12 @@ class DataKoleksiResource extends Resource
                         ->visible(fn () => ! auth()->user()?->isDataEntry()),
                 ]),
             ])
+            ->recordUrl(function ($record) {
+                if (auth()->user()?->isVerifikator() || auth()->user()?->isKurator()) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+                return static::getUrl('view', ['record' => $record]);
+            })
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     ExportBulkAction::make()

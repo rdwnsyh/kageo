@@ -18,6 +18,56 @@ class EditDataKoleksi extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('teruskan_ke_registrar')
+                ->label('Teruskan ke Registrar')
+                ->icon('heroicon-o-arrow-right-circle')
+                ->color('primary')
+                ->visible(fn ($record) =>
+                    auth()->user()?->can('workflow_teruskan_ke_registrar') &&
+                    in_array($record->workflow_status, [
+                        \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                    ])
+                )
+                ->requiresConfirmation()
+                ->modalHeading('Teruskan ke Registrar?')
+                ->action(function ($record) {
+                    $record->update([
+                        'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                        'catatan_return'  => null,
+                    ]);
+                    \Filament\Notifications\Notification::make()
+                        ->success()->title('Data diteruskan ke Registrar')->send();
+                    $this->redirect(static::getResource()::getUrl('index'));
+                }),
+
+            Actions\Action::make('kembalikan_ke_kurator')
+                ->label('Kembalikan ke Kurator')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('danger')
+                ->visible(fn ($record) =>
+                    auth()->user()?->can('workflow_kembalikan_ke_kurator') &&
+                    in_array($record->workflow_status, [
+                        \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                    ])
+                )
+                ->form([
+                    \Filament\Forms\Components\Textarea::make('catatan')
+                        ->label('Catatan / Alasan Pengembalian ke Kurator')
+                        ->required()
+                        ->maxLength(500),
+                ])
+                ->action(function ($record, array $data) {
+                    $record->update([
+                        'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        'catatan_return'  => $data['catatan'],
+                    ]);
+                    \Filament\Notifications\Notification::make()
+                        ->warning()->title('Data dikembalikan ke Kurator')->send();
+                    $this->redirect(static::getResource()::getUrl('index'));
+                }),
+
             Actions\ViewAction::make(),
             Actions\DeleteAction::make(),
             Actions\Action::make('back')

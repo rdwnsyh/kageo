@@ -73,6 +73,10 @@ Berdasarkan diagram alur kerja (SOP):
 > - Kurator **hanya melihat data yang perlu dikurasi** saat ini (`workflow_status = 'kurator'` dari Data Entry, atau `'dikembalikan_ke_kurator'` dari Verifikator)
 > - **Tidak ada tombol manual "Teruskan ke Verifikator"**. Saat Kurator menyimpan edit/kurasi data, status data **otomatis berpindah** ke `workflow_status = 'verifikator'` dan keluar dari antrian Kurator.
 
+> **Catatan Verifikator:**
+> - Saat Verifikator **mengklik baris/kolom tabel**, sistem **langsung membuka mode Edit** (`Pages\EditDataKoleksi`)
+> - Pada antrian/halaman Verifikator tersedia **tombol Edit**, tombol **"Teruskan ke Registrar"**, dan tombol **"Kembalikan ke Kurator"** (baik pada tabel maupun pada header halaman Edit)
+
 ---
 
 ## Scope Per-User untuk Kurator & Verifikator
