@@ -28,6 +28,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Navigation\NavigationBuilder;
 use App\Filament\Resources\InboundResource;
 use App\Filament\Resources\StorageResource;
+use App\Filament\Resources\PenetapanNupBmnResource;
 use Rmsramos\Activitylog\ActivitylogPlugin;
 use App\Filament\Resources\OutboundResource;
 use Filament\FontProviders\GoogleFontProvider;
@@ -268,6 +269,10 @@ class AdminPanelProvider extends PanelProvider
                             ...(PengembalianResource::canViewAny() ? PengembalianResource::getNavigationItems() : []),
                             // ...InboundResource::getNavigationItems(),
                             // ...OutboundResource::getNavigationItems(),
+                        ]),
+                    NavigationGroup::make('BMN')
+                        ->items([
+                            ...(PenetapanNupBmnResource::canViewAny() ? PenetapanNupBmnResource::getNavigationItems() : []),
                         ]),
                     NavigationGroup::make('Storage Location')
                         ->items([
