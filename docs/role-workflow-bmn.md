@@ -69,6 +69,10 @@ Berdasarkan diagram alur kerja (SOP):
 > - Setelah data disimpan, Data Entry **hanya bisa melihat** (view), tidak bisa edit atau hapus
 > - Data Entry bisa melihat riwayat data yang pernah diajukan (semua status)
 
+> **Catatan Kurator:**
+> - Kurator **hanya melihat data yang perlu dikurasi** saat ini (`workflow_status = 'kurator'` hasil dari Data Entry, atau `workflow_status = 'dikembalikan_ke_kurator'` revisi dari Verifikator)
+> - Setelah Kurator mengklik "Teruskan ke Verifikator", data tersebut **berpindah antrian** ke Verifikator dan tidak muncul lagi di antrian Kurator.
+
 ---
 
 ## Scope Per-User untuk Kurator & Verifikator
