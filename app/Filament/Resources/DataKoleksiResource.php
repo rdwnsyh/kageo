@@ -110,6 +110,16 @@ class DataKoleksiResource extends Resource
     public static function form(Form $form): Form
     {
         $step1Schema = [
+            Forms\Components\Section::make('⚠️ Alasan Pengembalian / Catatan Revisi')
+                ->description('Catatan pengembalian data untuk diperbaiki/dilengkapi:')
+                ->schema([
+                    Forms\Components\Placeholder::make('catatan_return_display')
+                        ->label('')
+                        ->content(fn (?DataKoleksi $record) => $record?->catatan_return ?? '-'),
+                ])
+                ->visible(fn (?DataKoleksi $record) => ! empty($record?->catatan_return))
+                ->columnSpanFull(),
+
             Forms\Components\Select::make('kelompok_koleksi_id')
                 ->label('Kelompok Koleksi')
                 ->required()
