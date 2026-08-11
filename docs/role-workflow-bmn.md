@@ -42,7 +42,7 @@ Berdasarkan diagram alur kerja (SOP):
 
 | Role | Kemampuan |
 |---|---|
-| `Petugas Data Entry` | Buat & edit data (status draft). Kirim ke Kurator. |
+| `Petugas Data Entry` | Buat & edit data (status draft). Hanya bisa lihat data **yang dia sendiri ajukan**. Kirim ke Kurator. |
 | `Kurator` | Lihat & kurasi koleksi sesuai scope yang di-set Admin. Teruskan ke Verifikator / Kembalikan ke draft. |
 | `Verifikator` | Verifikasi koleksi sesuai scope yang di-set Admin. Teruskan ke Registrar / Kembalikan ke Kurator. |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator (tidak ke Kurator). |
@@ -51,7 +51,23 @@ Berdasarkan diagram alur kerja (SOP):
 
 ---
 
+## Visibilitas Data per Role
+
+| Role | Data yang Terlihat |
+|---|---|
+| `Petugas Data Entry` | **Hanya data yang dia sendiri buat** (`created_by = user.id`), status `draft` saja |
+| `Kurator` | Semua data `workflow_status = kurator` atau `dikembalikan_ke_kurator`, sesuai scope kelompok/jenis koleksinya |
+| `Verifikator` | Semua data `workflow_status = verifikator` atau `dikembalikan_ke_verifikator`, sesuai scope kelompok/jenis koleksinya |
+| `Registrar` | Semua data dengan `workflow_status = registrar` |
+| `Admin BMN` | Hanya menu Penetapan NUP BMN — data dengan `workflow_status = selesai` |
+| `super_admin` / `Administrator` | Semua data tanpa filter |
+
+> **Catatan Data Entry:** Setelah data dikirim ke Kurator (`workflow_status` bukan `draft`), data tersebut **tidak lagi muncul** di tampilan Data Entry. Data Entry hanya bisa melihat dan mengedit data yang masih berstatus `draft` miliknya sendiri.
+
+---
+
 ## Scope Per-User untuk Kurator & Verifikator
+
 
 ### Konsep
 
