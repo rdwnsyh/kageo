@@ -214,35 +214,52 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
 
     public function isVerifikator(): bool
     {
-        return $this->hasAnyRole([
-            'Verifikator Batuan & Mineral',
-            'Verifikator Manfaat dan Bencana Geologi',
-            'Verifikator Vertebrata',
-            'Verifikator Invertebrata & Mikrofosil',
-            'Verifikator Paleobotani',
-        ]);
+        return $this->hasRole('Verifikator');
     }
 
     /**
-     * Kembalikan nama role verifikator user ini (null jika bukan verifikator).
+     * Relasi ke scope koleksi user (untuk Kurator & Verifikator).
      */
-    public function getVerifikatorType(): ?string
+    public function collectionScopes(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        $verifikatorRoles = [
-            'Verifikator Batuan & Mineral',
-            'Verifikator Manfaat dan Bencana Geologi',
-            'Verifikator Vertebrata',
-            'Verifikator Invertebrata & Mikrofosil',
-            'Verifikator Paleobotani',
-        ];
+        return $this->hasMany(UserCollectionScope::class);
+    }
 
-        foreach ($verifikatorRoles as $role) {
-            if ($this->hasRole($role)) {
-                return $role;
-            }
+    /**
+     * Apply scope koleksi user ke query DataKoleksi.
+     *
+     * Logika:
+     * - scope hanya kelompok → where kelompok_koleksi_id = scope.kelompok_koleksi_id
+     * - scope hanya jenis    → where jenis_koleksi_id = scope.jenis_koleksi_id
+     * - scope keduanya       → where kelompok = X AND jenis = Y
+     * - multiple baris       → OR antar baris
+     */
+    public function applyCollectionScopeToQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        $scopes = $this->collectionScopes()->get();
+
+        if ($scopes->isEmpty()) {
+            // Tidak ada scope → tidak bisa lihat data apapun
+            return $query->whereRaw('1=0');
         }
 
-        return null;
+        return $query->where(function ($q) use ($scopes) {
+            foreach ($scopes as $scope) {
+                $q->orWhere(function ($sub) use ($scope) {
+                    if ($scope->kelompok_koleksi_id && $scope->jenis_koleksi_id) {
+                        // Keduanya diisi: match kelompok DAN jenis
+                        $sub->where('kelompok_koleksi_id', $scope->kelompok_koleksi_id)
+                            ->where('jenis_koleksi_id', $scope->jenis_koleksi_id);
+                    } elseif ($scope->kelompok_koleksi_id) {
+                        // Hanya kelompok: semua jenis dalam kelompok itu
+                        $sub->where('kelompok_koleksi_id', $scope->kelompok_koleksi_id);
+                    } elseif ($scope->jenis_koleksi_id) {
+                        // Hanya jenis: tanpa peduli kelompok
+                        $sub->where('jenis_koleksi_id', $scope->jenis_koleksi_id);
+                    }
+                });
+            }
+        });
     }
 
     public function isRegistrar(): bool

@@ -851,22 +851,22 @@ class DataKoleksiResource extends Resource
                     return $query->where('created_by', $user->id);
                 }
 
-                // Kurator: semua data yg status kurator atau dikembalikan ke kurator
+                // Kurator: semua data status kurator + scope koleksinya
                 if ($user->isKurator()) {
-                    return $query->whereIn('workflow_status', [
+                    $query->whereIn('workflow_status', [
                         \App\Models\DataKoleksi::WORKFLOW_KURATOR,
                         \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
                     ]);
+                    return $user->applyCollectionScopeToQuery($query);
                 }
 
-                // Verifikator: data sesuai verifikator_type mereka
+                // Verifikator: data status verifikator + scope koleksinya
                 if ($user->isVerifikator()) {
-                    return $query
-                        ->whereIn('workflow_status', [
-                            \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                        ])
-                        ->where('verifikator_type', $user->getVerifikatorType());
+                    $query->whereIn('workflow_status', [
+                        \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                    ]);
+                    return $user->applyCollectionScopeToQuery($query);
                 }
 
                 // Registrar: semua data status registrar
@@ -969,13 +969,8 @@ class DataKoleksiResource extends Resource
                         return 'Data akan diteruskan ke: ' . ($verif ?? 'Verifikator terkait') . '.';
                     })
                     ->action(function ($record) {
-                        $jenis = $record->jenis_koleksi?->nama_jenis_koleksi;
-                        $verifType = \App\Models\DataKoleksi::resolveVerifikatorType(
-                            $record->kelompok_koleksi_id, $jenis
-                        );
                         $record->update([
                             'workflow_status'  => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                            'verifikator_type' => $verifType,
                             'catatan_return'   => null,
                         ]);
                         \Filament\Notifications\Notification::make()

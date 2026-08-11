@@ -149,54 +149,10 @@ class ShieldSeeder extends Seeder
                 ),
             ],
 
-            // ─── Verifikator Batuan & Mineral ─────────────────────────────────
+            // ─── Verifikator ──────────────────────────────────────────────────
+            // Scope koleksi diatur per-user oleh Admin via user_collection_scopes
             [
-                'name' => 'Verifikator Batuan & Mineral',
-                'guard_name' => 'web',
-                'permissions' => array_merge(
-                    $dataKoleksiReadUpdate,
-                    $workflowVerifikator,
-                    $dashboard,
-                ),
-            ],
-
-            // ─── Verifikator Manfaat dan Bencana Geologi ──────────────────────
-            [
-                'name' => 'Verifikator Manfaat dan Bencana Geologi',
-                'guard_name' => 'web',
-                'permissions' => array_merge(
-                    $dataKoleksiReadUpdate,
-                    $workflowVerifikator,
-                    $dashboard,
-                ),
-            ],
-
-            // ─── Verifikator Vertebrata ───────────────────────────────────────
-            [
-                'name' => 'Verifikator Vertebrata',
-                'guard_name' => 'web',
-                'permissions' => array_merge(
-                    $dataKoleksiReadUpdate,
-                    $workflowVerifikator,
-                    $dashboard,
-                ),
-            ],
-
-            // ─── Verifikator Invertebrata & Mikrofosil ────────────────────────
-            // Satu role untuk Invertebrata DAN Mikrofosil (sesuai requirement poin 3)
-            [
-                'name' => 'Verifikator Invertebrata & Mikrofosil',
-                'guard_name' => 'web',
-                'permissions' => array_merge(
-                    $dataKoleksiReadUpdate,
-                    $workflowVerifikator,
-                    $dashboard,
-                ),
-            ],
-
-            // ─── Verifikator Paleobotani ──────────────────────────────────────
-            [
-                'name' => 'Verifikator Paleobotani',
+                'name' => 'Verifikator',
                 'guard_name' => 'web',
                 'permissions' => array_merge(
                     $dataKoleksiReadUpdate,

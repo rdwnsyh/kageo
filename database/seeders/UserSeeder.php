@@ -28,11 +28,7 @@ class UserSeeder extends Seeder
             // Role workflow baru
             'Petugas Data Entry',
             'Kurator',
-            'Verifikator Batuan & Mineral',
-            'Verifikator Manfaat dan Bencana Geologi',
-            'Verifikator Vertebrata',
-            'Verifikator Invertebrata & Mikrofosil',
-            'Verifikator Paleobotani',
+            'Verifikator',
             'Registrar',
             'Admin BMN',
         ];
@@ -57,28 +53,37 @@ class UserSeeder extends Seeder
             // ─── Akun workflow baru (UAT) ─────────────────────────────────────
             ['name' => 'Petugas Data Entry',                 'email' => 'dataentry2@kageo.id',        'type' => 'internal',  'nip' => '2233445566',         'roles' => ['Petugas Data Entry']],
             ['name' => 'Kurator',                            'email' => 'kurator@kageo.id',           'type' => 'internal',  'nip' => '3344556677',         'roles' => ['Kurator']],
-            ['name' => 'Verif Batuan Mineral',               'email' => 'verif.batuan@kageo.id',      'type' => 'internal',  'nip' => '4455667788',         'roles' => ['Verifikator Batuan & Mineral']],
-            ['name' => 'Verif Manfaat Bencana',              'email' => 'verif.manfaat@kageo.id',     'type' => 'internal',  'nip' => '4455667789',         'roles' => ['Verifikator Manfaat dan Bencana Geologi']],
-            ['name' => 'Verif Vertebrata',                   'email' => 'verif.vertebrata@kageo.id',  'type' => 'internal',  'nip' => '4455667790',         'roles' => ['Verifikator Vertebrata']],
-            ['name' => 'Verif Invertebrata Mikrofosil',      'email' => 'verif.invert@kageo.id',      'type' => 'internal',  'nip' => '4455667791',         'roles' => ['Verifikator Invertebrata & Mikrofosil']],
-            ['name' => 'Verif Paleobotani',                  'email' => 'verif.paleo@kageo.id',       'type' => 'internal',  'nip' => '4455667792',         'roles' => ['Verifikator Paleobotani']],
+            ['name' => 'Verifikator Koleksi',                'email' => 'verifikator@kageo.id',       'type' => 'internal',  'nip' => '4455667788',         'roles' => ['Verifikator']],
             ['name' => 'Registrar',                          'email' => 'registrar@kageo.id',         'type' => 'internal',  'nip' => '5566778800',         'roles' => ['Registrar']],
             ['name' => 'Admin BMN',                          'email' => 'adminbmn@kageo.id',          'type' => 'internal',  'nip' => '6677889900',         'roles' => ['Admin BMN']],
         ];
 
         foreach ($users as $data) {
-            $user = User::updateOrCreate(
-                ['email' => $data['email']],
-                [
+            $user = User::where('email', $data['email'])
+                ->orWhere(fn ($q) => !empty($data['nip']) ? $q->where('nip', $data['nip']) : $q->whereRaw('1=0'))
+                ->first();
+
+            if ($user) {
+                $user->update([
                     'name'                  => $data['name'],
+                    'email'                 => $data['email'],
+                    'nip'                   => $data['nip'],
+                    'type'                  => $data['type'],
+                    'password_changed_at'   => now(),
+                    'force_password_change' => false,
+                ]);
+            } else {
+                $user = User::create([
+                    'name'                  => $data['name'],
+                    'email'                 => $data['email'],
                     'nip'                   => $data['nip'],
                     'type'                  => $data['type'],
                     'password'              => Hash::make('password'),
                     'email_verified_at'     => now(),
                     'password_changed_at'   => now(),
                     'force_password_change' => false,
-                ]
-            );
+                ]);
+            }
 
             $user->syncRoles($data['roles']);
 
@@ -89,6 +94,18 @@ class UserSeeder extends Seeder
             DB::table('users')->where('id', $user->id)->update([
                 'password' => Hash::make('password'),
             ]);
+
+            // Seed sample collection scopes untuk Kurator & Verifikator
+            if (in_array('Kurator', $data['roles']) || in_array('Verifikator', $data['roles'])) {
+                $firstKelompok = \App\Models\KelompokKoleksi::first();
+                if ($firstKelompok && $user->collectionScopes()->count() === 0) {
+                    \App\Models\UserCollectionScope::create([
+                        'user_id' => $user->id,
+                        'kelompok_koleksi_id' => $firstKelompok->id,
+                        'jenis_koleksi_id' => null,
+                    ]);
+                }
+            }
         }
 
         // Bersihkan cache permission Spatie agar role langsung berlaku.
