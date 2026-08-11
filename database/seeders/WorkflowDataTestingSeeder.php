@@ -37,17 +37,55 @@ class WorkflowDataTestingSeeder extends Seeder
         $adminId = $adminUser?->id;
         $dataEntryUser = User::where('email', 'dataentry@kageo.id')->first() ?? $adminUser;
 
+        $dataEntryUser2 = User::where('email', 'dataentry2@kageo.id')->first();
+
         // 2. Data Testing Per Tahapan Workflow
         $dummyItems = [
             // ─── 1. Antrian Data Entry (Draft) ──────────────────────────────────
             [
-                'nama_koleksi'    => '[DRAFT] Sampel Batuan Sedimen Formasi Cidadap',
+                'nama_koleksi'    => '[DRAFT] Sampel Batuan Sedimen Formasi Cidadap #1',
                 'workflow_status' => DataKoleksi::WORKFLOW_DRAFT,
                 'no_registrasi'   => null,
                 'no_inventaris'   => null,
                 'nup_bmn'         => null,
                 'catatan_return'  => null,
                 'created_by'      => $dataEntryUser?->id,
+            ],
+            [
+                'nama_koleksi'    => '[DRAFT] Sampel Mineral Galena Sukabumi #2',
+                'workflow_status' => DataKoleksi::WORKFLOW_DRAFT,
+                'no_registrasi'   => null,
+                'no_inventaris'   => null,
+                'nup_bmn'         => null,
+                'catatan_return'  => null,
+                'created_by'      => $dataEntryUser?->id,
+            ],
+            [
+                'nama_koleksi'    => '[DRAFT] Sampel Fosil Leaf Impression Majalengka #3',
+                'workflow_status' => DataKoleksi::WORKFLOW_DRAFT,
+                'no_registrasi'   => null,
+                'no_inventaris'   => null,
+                'nup_bmn'         => null,
+                'catatan_return'  => null,
+                'created_by'      => $dataEntryUser?->id,
+            ],
+            [
+                'nama_koleksi'    => '[DRAFT] Sampel Batuan Andesit Karangbolong #4',
+                'workflow_status' => DataKoleksi::WORKFLOW_DRAFT,
+                'no_registrasi'   => null,
+                'no_inventaris'   => null,
+                'nup_bmn'         => null,
+                'catatan_return'  => null,
+                'created_by'      => $dataEntryUser2?->id ?? $dataEntryUser?->id,
+            ],
+            [
+                'nama_koleksi'    => '[DRAFT] Sampel Mineral Belerang Kawah Ijen #5',
+                'workflow_status' => DataKoleksi::WORKFLOW_DRAFT,
+                'no_registrasi'   => null,
+                'no_inventaris'   => null,
+                'nup_bmn'         => null,
+                'catatan_return'  => null,
+                'created_by'      => $dataEntryUser2?->id ?? $dataEntryUser?->id,
             ],
 
             // ─── 2. Antrian Kurator (Menunggu Kurator) ─────────────────────────
