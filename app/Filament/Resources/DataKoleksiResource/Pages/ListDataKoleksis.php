@@ -33,6 +33,10 @@ class ListDataKoleksis extends ListRecords
             return 'menunggu_verifikasi';
         }
 
+        if ($user?->isRegistrar()) {
+            return 'menunggu_registrar';
+        }
+
         return null;
     }
 
