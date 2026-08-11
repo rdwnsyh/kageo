@@ -365,16 +365,22 @@ class DataKoleksi extends Model implements HasMedia
     {
         $lastRecord = self::query()
             ->where('no_registrasi', 'like', 'MGB%')
-            ->orderBy('no_registrasi', 'desc')
+            ->orderByRaw('CAST(SUBSTRING(no_registrasi, 4) AS UNSIGNED) DESC')
             ->first();
 
         $nextNumber = 1;
-        if ($lastRecord) {
-            $number = (int) substr($lastRecord->no_registrasi, 3);
-            $nextNumber = $number + 1;
+        if ($lastRecord && preg_match('/^MGB(\d+)$/', $lastRecord->no_registrasi, $matches)) {
+            $nextNumber = ((int) $matches[1]) + 1;
         }
 
-        return 'MGB' . str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+        $candidate = 'MGB' . str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+
+        while (self::where('no_registrasi', $candidate)->exists()) {
+            $nextNumber++;
+            $candidate = 'MGB' . str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+        }
+
+        return $candidate;
     }
 
     public static function generateNextNoInventaris(?string $prefix): ?string
@@ -385,7 +391,7 @@ class DataKoleksi extends Model implements HasMedia
 
         $lastRecord = self::query()
             ->where('no_inventaris', 'like', $prefix . '%')
-            ->orderBy('no_inventaris', 'desc')
+            ->orderByRaw('CAST(SUBSTRING(no_inventaris, ' . (strlen($prefix) + 1) . ') AS UNSIGNED) DESC')
             ->first();
 
         $nextNumber = 1;
@@ -396,7 +402,14 @@ class DataKoleksi extends Model implements HasMedia
             }
         }
 
-        return $prefix . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+        $candidate = $prefix . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+
+        while (self::where('no_inventaris', $candidate)->exists()) {
+            $nextNumber++;
+            $candidate = $prefix . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+        }
+
+        return $candidate;
     }
 
     /**

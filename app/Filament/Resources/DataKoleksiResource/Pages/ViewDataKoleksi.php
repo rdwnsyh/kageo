@@ -62,22 +62,26 @@ class ViewDataKoleksi extends ViewRecord
                     $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR
                 )
                 ->requiresConfirmation()
-                ->modalHeading('Approve & Terbitkan Nomor Registrasi/Inventaris?')
-                ->modalDescription('Nomor Registrasi dan Inventaris akan diterbitkan secara otomatis. Tindakan ini tidak dapat dibatalkan.')
+                ->modalHeading('Approve & Terbitkan Nomor?')
+                ->modalDescription('Data akan disetujui dan Nomor Registrasi serta Nomor Inventaris akan diterbitkan secara otomatis oleh sistem.')
                 ->action(function ($record) {
-                    $noRegistrasi = DataKoleksi::generateNextNoRegistrasi();
-                    $noInventaris = DataKoleksi::generateNextNoInventaris($record->kode_koleksi);
+                    $noReg = DataKoleksi::generateNextNoRegistrasi();
+                    $noInv = DataKoleksi::generateNextNoInventaris($record->kode_koleksi);
+
                     $record->update([
                         'workflow_status' => DataKoleksi::WORKFLOW_SELESAI,
-                        'no_registrasi'  => $noRegistrasi,
-                        'no_inventaris'  => $noInventaris,
+                        'no_registrasi'  => $noReg,
+                        'no_inventaris'  => $noInv,
                         'catatan_return' => null,
                     ]);
+
                     \Filament\Notifications\Notification::make()
                         ->success()
-                        ->title('Data disetujui!')
-                        ->body("No. Registrasi: {$noRegistrasi} | No. Inventaris: {$noInventaris}")
+                        ->title('Data Berhasil Disetujui!')
+                        ->body("Nomor telah berhasil diterbitkan:\n• No. Registrasi: {$noReg}\n• No. Inventaris: " . ($noInv ?? '-'))
+                        ->persistent()
                         ->send();
+
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 

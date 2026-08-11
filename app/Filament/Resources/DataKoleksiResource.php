@@ -1159,8 +1159,8 @@ class DataKoleksiResource extends Resource
                         $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_REGISTRAR
                     )
                     ->requiresConfirmation()
-                    ->modalHeading('Approve & Terbitkan Nomor Registrasi/Inventaris?')
-                    ->modalDescription('Nomor Registrasi dan Inventaris akan diterbitkan secara otomatis. Tindakan ini tidak dapat dibatalkan.')
+                    ->modalHeading('Approve & Terbitkan Nomor?')
+                    ->modalDescription('Nomor Registrasi dan Inventaris akan diterbitkan secara otomatis oleh sistem.')
                     ->action(function ($record) {
                         $noRegistrasi = \App\Models\DataKoleksi::generateNextNoRegistrasi();
                         $noInventaris = \App\Models\DataKoleksi::generateNextNoInventaris(
@@ -1174,8 +1174,9 @@ class DataKoleksiResource extends Resource
                         ]);
                         \Filament\Notifications\Notification::make()
                             ->success()
-                            ->title('Data disetujui!')
-                            ->body("No. Registrasi: {$noRegistrasi} | No. Inventaris: {$noInventaris}")
+                            ->title('Data Berhasil Disetujui!')
+                            ->body("Nomor telah berhasil diterbitkan:\n• No. Registrasi: {$noRegistrasi}\n• No. Inventaris: " . ($noInventaris ?? '-'))
+                            ->persistent()
                             ->send();
                     }),
 
