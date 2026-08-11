@@ -47,33 +47,6 @@ class EditDataKoleksi extends EditRecord
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
-            // Kurator: kembalikan ke draft
-            Actions\Action::make('kembalikan_ke_draft')
-                ->label('Kembalikan ke Draft')
-                ->icon('heroicon-o-arrow-uturn-left')
-                ->color('warning')
-                ->visible(fn ($record) =>
-                    (auth()->user()?->isKurator() || auth()->user()?->can('workflow_kembalikan_ke_draft')) &&
-                    in_array($record->workflow_status, [
-                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                    ])
-                )
-                ->form([
-                    \Filament\Forms\Components\Textarea::make('catatan')
-                        ->label('Catatan / Alasan Pengembalian ke Draft')
-                        ->required()
-                        ->maxLength(500),
-                ])
-                ->action(function ($record, array $data) {
-                    $record->update([
-                        'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_DRAFT,
-                        'catatan_return'  => $data['catatan'],
-                    ]);
-                    \Filament\Notifications\Notification::make()
-                        ->warning()->title('Data dikembalikan ke draft')->send();
-                    $this->redirect(static::getResource()::getUrl('index'));
-                }),
 
             // Verifikator: teruskan ke registrar
             Actions\Action::make('teruskan_ke_registrar')

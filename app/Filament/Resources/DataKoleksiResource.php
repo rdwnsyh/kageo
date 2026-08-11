@@ -1083,32 +1083,7 @@ class DataKoleksiResource extends Resource
                             ->success()->title('Data berhasil diteruskan ke Verifikator')->send();
                     }),
 
-                // Kurator: kembalikan ke draft (hanya kurator yg bisa)
-                Tables\Actions\Action::make('kembalikan_ke_draft')
-                    ->label('Kembalikan ke Draft')
-                    ->icon('heroicon-o-arrow-uturn-left')
-                    ->color('danger')
-                    ->visible(fn ($record) =>
-                        auth()->user()?->can('workflow_kembalikan_ke_draft') &&
-                        in_array($record->workflow_status, [
-                            \App\Models\DataKoleksi::WORKFLOW_KURATOR,
-                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                        ])
-                    )
-                    ->form([
-                        \Filament\Forms\Components\Textarea::make('catatan')
-                            ->label('Catatan / Alasan Pengembalian')
-                            ->required()
-                            ->maxLength(500),
-                    ])
-                    ->action(function ($record, array $data) {
-                        $record->update([
-                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_DRAFT,
-                            'catatan_return'  => $data['catatan'],
-                        ]);
-                        \Filament\Notifications\Notification::make()
-                            ->warning()->title('Data dikembalikan ke draft')->send();
-                    }),
+
 
                 // Verifikator: teruskan ke registrar
                 Tables\Actions\Action::make('teruskan_ke_registrar')

@@ -25,7 +25,6 @@ Berdasarkan diagram alur kerja (SOP):
 [Data Entry] → Tambah data → Otomatis masuk ke Kurator (tidak ada tombol kirim)
      ↓           (Data Entry hanya bisa lihat datanya, tidak bisa edit)
 [Kurator] → Klik "Teruskan ke Verifikator"* → Masuk ke antrian Verifikator
-          → Kembalikan ke Draft (jika perlu pengembalian)
      ↓
 [Verifikator] → Klik "Teruskan ke Registrar"* → Masuk ke antrian Registrar
               → Kembalikan ke Kurator (jika ada koreksi)
@@ -45,7 +44,7 @@ Berdasarkan diagram alur kerja (SOP):
 | Role | Kemampuan |
 |---|---|
 | `Petugas Data Entry` | Tambah data baru (langsung masuk ke Kurator). **Hanya bisa lihat** data yang dia sendiri ajukan — tidak bisa edit setelah submit. |
-| `Kurator` | Lihat & kurasi koleksi. Klik **"Teruskan ke Verifikator"** untuk mengirim ke Verifikator, atau **"Kembalikan ke Draft"**. |
+| `Kurator` | Lihat & kurasi koleksi. Klik **"Teruskan ke Verifikator"** untuk mengirim ke Verifikator. *(Tidak dapat mengembalikan data ke draft)* |
 | `Verifikator` | Lihat & verifikasi koleksi sesuai scope. Klik **"Teruskan ke Registrar"** atau **"Kembalikan ke Kurator"**. |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator (tidak ke Kurator). |
 | `Admin BMN` | Hanya akses menu "Penetapan NUP BMN" untuk mengisi NUP. |
@@ -72,8 +71,11 @@ Berdasarkan diagram alur kerja (SOP):
 > **Catatan Kurator & Verifikator:**
 > - Saat pengguna mengklik baris/kolom tabel, sistem **langsung membuka mode Edit** (`Pages\EditDataKoleksi`)
 > - Pada **header halaman Edit** dan **tabel antrian** tersedia tombol aksi workflow:
->   - **Kurator**: Tombol **"Teruskan ke Verifikator"** (warna biru/info) dan **"Kembalikan ke Draft"** (warna kuning/warning)
+>   - **Kurator**: Tombol **"Teruskan ke Verifikator"** (warna biru/info)
 >   - **Verifikator**: Tombol **"Teruskan ke Registrar"** (warna biru tua/primary) dan **"Kembalikan ke Kurator"** (warna merah/danger)
+> - **Perilaku Konfirmasi Modal**:
+>   - Jika **ada perubahan data** pada form yang belum disimpan, sistem akan menampilkan modal konfirmasi *"Perubahan Data Belum Disimpan - Simpan & Teruskan?"*.
+>   - Jika **tidak ada perubahan data** pada form, sistem **langsung meneruskan data** ke tahapan berikutnya tanpa menampilkan pop-up konfirmasi.
 > - **Perilaku Konfirmasi Modal**:
 >   - Jika **ada perubahan data** pada form yang belum disimpan, sistem akan menampilkan modal konfirmasi *"Perubahan Data Belum Disimpan - Simpan & Teruskan?"*.
 >   - Jika **tidak ada perubahan data** pada form, sistem **langsung meneruskan data** ke tahapan berikutnya tanpa menampilkan pop-up konfirmasi.
