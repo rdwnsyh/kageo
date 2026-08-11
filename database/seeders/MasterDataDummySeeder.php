@@ -84,7 +84,13 @@ class MasterDataDummySeeder extends Seeder
                     ],
                     'Fosil Invertebrata' => [
                         ['nama' => 'Mollusca', 'kode' => 'FIM'],
-                    ]
+                    ],
+                    'Fosil Paleobotani' => [
+                        ['nama' => 'Daun Purba', 'kode' => 'FPD'],
+                    ],
+                    'Fosil Mikrofosil' => [
+                        ['nama' => 'Foraminifera', 'kode' => 'FMF'],
+                    ],
                 ],
             ],
             'Mineral' => [
@@ -99,6 +105,18 @@ class MasterDataDummySeeder extends Seeder
                         ['nama' => 'Kuarsa', 'kode' => 'MNK'],
                         ['nama' => 'Kalsit', 'kode' => 'MNL'],
                     ]
+                ],
+            ],
+            'Manfaat dan Bencana Geologi' => [
+                'kategori_bmn' => '13.02.05.04.01',
+                'gambar'       => 'kelompok/bencana.png',
+                'jenis' => [
+                    'Bencana Geologi' => [
+                        ['nama' => 'Gunung Api', 'kode' => 'MGB'],
+                    ],
+                    'Manfaat Geologi' => [
+                        ['nama' => 'Geowisata', 'kode' => 'MGM'],
+                    ],
                 ],
             ],
         ];
