@@ -846,13 +846,9 @@ class DataKoleksiResource extends Resource
                     return $query;
                 }
 
-                // Data Entry: hanya data yang dia buat, status draft/dikembalikan
+                // Data Entry: hanya data yang dia buat (semua status), read-only — tidak bisa edit setelah submit
                 if ($user->isDataEntry()) {
-                    return $query
-                        ->where('created_by', $user->id)
-                        ->whereIn('workflow_status', [
-                            \App\Models\DataKoleksi::WORKFLOW_DRAFT,
-                        ]);
+                    return $query->where('created_by', $user->id);
                 }
 
                 // Kurator: semua data yg status kurator atau dikembalikan ke kurator
@@ -949,23 +945,6 @@ class DataKoleksiResource extends Resource
             ->actions([
                 // ─── Workflow Actions ─────────────────────────────────────────
 
-                // Data Entry: kirim ke kurator
-                Tables\Actions\Action::make('kirim_ke_kurator')
-                    ->label('Kirim ke Kurator')
-                    ->icon('heroicon-o-paper-airplane')
-                    ->color('warning')
-                    ->visible(fn ($record) =>
-                        auth()->user()?->can('workflow_kirim_ke_kurator') &&
-                        $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_DRAFT
-                    )
-                    ->requiresConfirmation()
-                    ->modalHeading('Kirim ke Kurator?')
-                    ->modalDescription('Data akan dikirim ke Kurator untuk diperiksa. Anda tidak dapat mengedit data setelah ini.')
-                    ->action(function ($record) {
-                        $record->update(['workflow_status' => \App\Models\DataKoleksi::WORKFLOW_KURATOR]);
-                        \Filament\Notifications\Notification::make()
-                            ->success()->title('Data berhasil dikirim ke Kurator')->send();
-                    }),
 
                 // Kurator: teruskan ke verifikator
                 Tables\Actions\Action::make('teruskan_ke_verifikator')
@@ -1137,8 +1116,11 @@ class DataKoleksiResource extends Resource
                 // ─── Standard actions ─────────────────────────────────────────
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
+                    // Data Entry tidak bisa edit setelah data disubmit (langsung ke Kurator)
+                    Tables\Actions\EditAction::make()
+                        ->visible(fn () => ! auth()->user()?->isDataEntry()),
+                    Tables\Actions\DeleteAction::make()
+                        ->visible(fn () => ! auth()->user()?->isDataEntry()),
                 ]),
             ])
             ->bulkActions([

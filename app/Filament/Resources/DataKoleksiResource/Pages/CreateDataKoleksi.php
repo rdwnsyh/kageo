@@ -48,11 +48,12 @@ class CreateDataKoleksi extends CreateRecord
             $data['umur_geologi_atas_id'] ?? null,
         );
 
-        // Set status workflow awal = draft
-        $data['workflow_status'] = \App\Models\DataKoleksi::WORKFLOW_DRAFT;
+        // Data langsung masuk ke antrian Kurator setelah disimpan.
+        // Tidak ada tahap draft — Data Entry tidak bisa edit setelah submit.
+        $data['workflow_status'] = \App\Models\DataKoleksi::WORKFLOW_KURATOR;
 
-        // No. registrasi & inventaris diterbitkan saat Registrar approve, bukan saat data entry
-        // Super Admin / Administrator tetap bisa set manual
+        // No. registrasi & inventaris diterbitkan saat Registrar approve, bukan saat data entry.
+        // Super Admin / Administrator tetap bisa set manual.
         if (! auth()->user()?->isSuperAdmin() && ! auth()->user()?->hasRole('Administrator')) {
             $data['no_registrasi'] = null;
             $data['no_inventaris'] = null;
@@ -60,6 +61,7 @@ class CreateDataKoleksi extends CreateRecord
 
         return $data;
     }
+
 
     protected function getRedirectUrl(): string
     {

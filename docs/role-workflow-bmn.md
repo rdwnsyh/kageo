@@ -22,10 +22,10 @@ Berdasarkan diagram alur kerja (SOP):
 ## Alur Workflow
 
 ```
-[Data Entry] → Kirim ke Kurator
-     ↓
-[Kurator] → Teruskan ke Verifikator (otomatis resolve berdasarkan kelompok+jenis koleksi)
-          → Kembalikan ke Draft (jika ada kekurangan)
+[Data Entry] → Tambah data → Otomatis masuk ke Kurator (tidak ada tombol kirim)
+     ↓           (Data Entry hanya bisa lihat datanya, tidak bisa edit)
+[Kurator] → Teruskan ke Verifikator (otomatis resolve berdasarkan scope user)
+          → Kembalikan ke Draft* (lihat catatan)
      ↓
 [Verifikator] → Teruskan ke Registrar
              → Kembalikan ke Kurator (jika ada koreksi)
@@ -36,13 +36,15 @@ Berdasarkan diagram alur kerja (SOP):
 [SELESAI] → Admin BMN dapat mengisi NUP BMN
 ```
 
+> **\* Catatan kembalikan ke draft:** Jika Kurator mengembalikan data, status menjadi `draft` namun Data Entry **tetap tidak bisa mengedit** (hanya bisa melihat). Data Entry perlu menghubungi Admin/Kurator untuk koreksi data.
+
 ---
 
 ## Daftar Role
 
 | Role | Kemampuan |
 |---|---|
-| `Petugas Data Entry` | Buat & edit data (status draft). Hanya bisa lihat data **yang dia sendiri ajukan**. Kirim ke Kurator. |
+| `Petugas Data Entry` | Tambah data baru (langsung masuk ke Kurator). **Hanya bisa lihat** data yang dia sendiri ajukan — tidak bisa edit setelah submit. |
 | `Kurator` | Lihat & kurasi koleksi sesuai scope yang di-set Admin. Teruskan ke Verifikator / Kembalikan ke draft. |
 | `Verifikator` | Verifikasi koleksi sesuai scope yang di-set Admin. Teruskan ke Registrar / Kembalikan ke Kurator. |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator (tidak ke Kurator). |
@@ -55,14 +57,17 @@ Berdasarkan diagram alur kerja (SOP):
 
 | Role | Data yang Terlihat |
 |---|---|
-| `Petugas Data Entry` | **Hanya data yang dia sendiri buat** (`created_by = user.id`), status `draft` saja |
+| `Petugas Data Entry` | **Hanya data yang dia sendiri buat** (`created_by = user.id`), semua status, **read-only** (tidak bisa edit/hapus) |
 | `Kurator` | Semua data `workflow_status = kurator` atau `dikembalikan_ke_kurator`, sesuai scope kelompok/jenis koleksinya |
 | `Verifikator` | Semua data `workflow_status = verifikator` atau `dikembalikan_ke_verifikator`, sesuai scope kelompok/jenis koleksinya |
 | `Registrar` | Semua data dengan `workflow_status = registrar` |
 | `Admin BMN` | Hanya menu Penetapan NUP BMN — data dengan `workflow_status = selesai` |
 | `super_admin` / `Administrator` | Semua data tanpa filter |
 
-> **Catatan Data Entry:** Setelah data dikirim ke Kurator (`workflow_status` bukan `draft`), data tersebut **tidak lagi muncul** di tampilan Data Entry. Data Entry hanya bisa melihat dan mengedit data yang masih berstatus `draft` miliknya sendiri.
+> **Catatan Data Entry:**
+> - Data langsung masuk ke antrian Kurator setelah disimpan — **tidak ada tombol "Kirim ke Kurator"**
+> - Setelah data disimpan, Data Entry **hanya bisa melihat** (view), tidak bisa edit atau hapus
+> - Data Entry bisa melihat riwayat data yang pernah diajukan (semua status)
 
 ---
 
