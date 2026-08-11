@@ -1222,7 +1222,31 @@ class DataKoleksiResource extends Resource
                             return true;
                         }),
                     Tables\Actions\DeleteAction::make()
-                        ->visible(fn () => ! auth()->user()?->isDataEntry()),
+                        ->visible(function ($record) {
+                            $user = auth()->user();
+                            if ($user?->isSuperAdmin() || $user?->hasRole('Administrator')) {
+                                return true;
+                            }
+                            if ($user?->isDataEntry()) {
+                                return false;
+                            }
+                            if ($user?->isKurator()) {
+                                return in_array($record->workflow_status, [
+                                    DataKoleksi::WORKFLOW_KURATOR,
+                                    DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                                ]);
+                            }
+                            if ($user?->isVerifikator()) {
+                                return in_array($record->workflow_status, [
+                                    DataKoleksi::WORKFLOW_VERIFIKATOR,
+                                    DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                                ]);
+                            }
+                            if ($user?->isRegistrar()) {
+                                return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+                            }
+                            return false;
+                        }),
                 ]),
             ])
             ->recordUrl(function ($record) {

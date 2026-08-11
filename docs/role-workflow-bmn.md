@@ -68,15 +68,9 @@ Berdasarkan diagram alur kerja (SOP):
 > - Setelah data disimpan, Data Entry **hanya bisa melihat** (view), tidak bisa edit atau hapus
 > - Data Entry bisa melihat riwayat data yang pernah diajukan (semua status)
 
-> **Catatan Kurator & Verifikator:**
-> - Saat pengguna mengklik baris/kolom tabel, sistem **langsung membuka mode Edit** (`Pages\EditDataKoleksi`)
-> - **Penampilan Alasan Pengembalian**: Jika data berstatus dikembalikan (`dikembalikan_ke_kurator` / `dikembalikan_ke_verifikator`), pada bagian paling atas Langkah 1 Form Edit akan otomatis muncul banner section **"⚠️ Alasan Pengembalian / Catatan Revisi"** yang memuat pesan alasan pengembalian untuk diperbaiki.
-> - Pada **header halaman Edit** dan **tabel antrian** tersedia tombol aksi workflow:
->   - **Kurator**: Tombol **"Teruskan ke Verifikator"** (warna biru/info)
->   - **Verifikator**: Tombol **"Teruskan ke Registrar"** (warna biru tua/primary) dan **"Kembalikan ke Kurator"** (warna merah/danger)
-> - **Perilaku Konfirmasi Modal**:
->   - Jika **ada perubahan data** pada form yang belum disimpan, sistem akan menampilkan modal konfirmasi *"Perubahan Data Belum Disimpan - Simpan & Teruskan?"*.
->   - Jika **tidak ada perubahan data** pada form, sistem **langsung meneruskan data** ke tahapan berikutnya tanpa menampilkan pop-up konfirmasi.
+> **Catatan Keterlihatan Tombol Edit & Delete pada Halaman View:**
+> - Jika data **sudah terkirim/diteruskan ke role lain** (misalnya data Kurator sudah masuk ke Verifikator, atau data Verifikator sudah masuk ke Registrar), tombol **Edit** dan **Delete** pada halaman View (`ViewDataKoleksi`) **sepenuhnya disembunyikan**.
+> - Pengguna dari role sebelumnya hanya dapat melihat data secara **read-only** (hanya tombol **Kembali** yang tampil).
 
 ---
 
