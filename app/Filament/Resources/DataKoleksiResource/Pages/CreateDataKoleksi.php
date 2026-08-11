@@ -20,6 +20,8 @@ class CreateDataKoleksi extends CreateRecord
     public ?bool $tempCreateAnother = null;
     public bool $tempIsSubmitting = false;
 
+    public ?string $targetWorkflowStatus = null;
+
     protected function getHeaderActions(): array
     {
         return [
@@ -32,7 +34,35 @@ class CreateDataKoleksi extends CreateRecord
 
     protected function getFormActions(): array
     {
-        return [];
+        return [
+            Actions\Action::make('save_draft')
+                ->label('Draft')
+                ->color('gray')
+                ->action(function () {
+                    $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_DRAFT;
+                    $this->create();
+                }),
+
+            Actions\Action::make('save_submit_kurator')
+                ->label('Simpan & Teruskan ke Kurator')
+                ->color('primary')
+                ->action(function () {
+                    $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_KURATOR;
+                    $this->create();
+                }),
+
+            Actions\Action::make('cancel')
+                ->label('Batal')
+                ->color('gray')
+                ->url(static::getResource()::getUrl('index')),
+        ];
+    }
+
+    protected function getCreatedNotificationTitle(): ?string
+    {
+        return $this->targetWorkflowStatus === DataKoleksi::WORKFLOW_KURATOR
+            ? 'Data berhasil disimpan dan diteruskan ke Kurator'
+            : 'Data berhasil disimpan sebagai Draft';
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array
@@ -50,9 +80,7 @@ class CreateDataKoleksi extends CreateRecord
             $data['umur_geologi_atas_id'] ?? null,
         );
 
-        // Data langsung masuk ke antrian Kurator setelah disimpan.
-        // Tidak ada tahap draft — Data Entry tidak bisa edit setelah submit.
-        $data['workflow_status'] = \App\Models\DataKoleksi::WORKFLOW_KURATOR;
+        $data['workflow_status'] = $this->targetWorkflowStatus ?? DataKoleksi::WORKFLOW_DRAFT;
 
         // No. registrasi & inventaris diterbitkan saat Registrar approve, bukan saat data entry.
         // Super Admin / Administrator tetap bisa set manual.
@@ -96,8 +124,7 @@ class CreateDataKoleksi extends CreateRecord
             throw $exception;
         }
 
-        // Workflow status selalu set ke WORKFLOW_KURATOR saat Data Entry membuat data
-        $data['workflow_status'] = \App\Models\DataKoleksi::WORKFLOW_KURATOR;
+        $data['workflow_status'] = $this->targetWorkflowStatus ?? DataKoleksi::WORKFLOW_DRAFT;
 
         // No. registrasi hanya di-generate saat create untuk Super Admin / Administrator
         if (! auth()->user()?->isSuperAdmin() && ! auth()->user()?->hasRole('Administrator')) {

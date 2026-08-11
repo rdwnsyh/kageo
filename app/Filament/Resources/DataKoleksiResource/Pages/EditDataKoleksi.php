@@ -115,9 +115,46 @@ class EditDataKoleksi extends EditRecord
         ];
     }
 
+    public ?string $targetWorkflowStatus = null;
+
     protected function getFormActions(): array
     {
-        return [];
+        if ($this->record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_DRAFT) {
+            return [
+                Actions\Action::make('update_draft')
+                    ->label('Update Draft')
+                    ->color('gray')
+                    ->action(function () {
+                        $this->targetWorkflowStatus = \App\Models\DataKoleksi::WORKFLOW_DRAFT;
+                        $this->save();
+                    }),
+
+                Actions\Action::make('update_submit_kurator')
+                    ->label('Update & Teruskan ke Kurator')
+                    ->color('primary')
+                    ->action(function () {
+                        $this->targetWorkflowStatus = \App\Models\DataKoleksi::WORKFLOW_KURATOR;
+                        $this->save();
+                    }),
+
+                Actions\Action::make('cancel')
+                    ->label('Batal')
+                    ->color('gray')
+                    ->url(static::getResource()::getUrl('index')),
+            ];
+        }
+
+        return [
+            $this->getSaveFormAction(),
+            $this->getCancelFormAction(),
+        ];
+    }
+
+    protected function getSavedNotificationTitle(): ?string
+    {
+        return $this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_KURATOR
+            ? 'Data berhasil diperbarui dan diteruskan ke Kurator'
+            : 'Draft berhasil diperbarui';
     }
 
     protected function beforeSave(): void
@@ -152,6 +189,13 @@ class EditDataKoleksi extends EditRecord
             $data['umur_geologi_bawah_id'] ?? null,
             $data['umur_geologi_atas_id'] ?? null,
         );
+
+        if ($this->targetWorkflowStatus) {
+            $data['workflow_status'] = $this->targetWorkflowStatus;
+            if ($this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_KURATOR) {
+                $data['catatan_return'] = null;
+            }
+        }
 
         return $data;
     }

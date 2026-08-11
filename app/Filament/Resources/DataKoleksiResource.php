@@ -54,6 +54,35 @@ class DataKoleksiResource extends Resource
 
     protected static ?string $slug = 'data-koleksi';
 
+    public static function canEdit(mixed $record): bool
+    {
+        $user = auth()->user();
+
+        if ($user->isDataEntry()) {
+            return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
+        }
+
+        if ($user->isKurator()) {
+            return in_array($record->workflow_status, [
+                DataKoleksi::WORKFLOW_KURATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+            ]);
+        }
+
+        if ($user->isVerifikator()) {
+            return in_array($record->workflow_status, [
+                DataKoleksi::WORKFLOW_VERIFIKATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+            ]);
+        }
+
+        if ($user->isRegistrar()) {
+            return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+        }
+
+        return false;
+    }
+
     public static function getNavigationBadge(): ?string
     {
         $user = auth()->user();
@@ -1219,7 +1248,7 @@ class DataKoleksiResource extends Resource
                         ->visible(function ($record) {
                             $user = auth()->user();
                             if ($user?->isDataEntry()) {
-                                return false;
+                                return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
                             }
                             if ($user?->isKurator()) {
                                 return in_array($record->workflow_status, [
@@ -1343,11 +1372,6 @@ class DataKoleksiResource extends Resource
     public static function canCreate(): bool
     {
         return auth()->user()?->can('create_data::koleksi') ?? false;
-    }
-
-    public static function canEdit($record): bool
-    {
-        return auth()->user()?->can('update_data::koleksi') ?? false;
     }
 
     public static function canDelete($record): bool

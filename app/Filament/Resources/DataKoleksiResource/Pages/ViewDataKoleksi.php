@@ -24,8 +24,8 @@ class ViewDataKoleksi extends ViewRecord
             }
 
             if ($user->isDataEntry()) {
-                // Data Entry read-only setelah submit
-                return false;
+                // Data Entry hanya bisa edit jika status data adalah draft
+                return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
             }
 
             if ($user->isKurator()) {

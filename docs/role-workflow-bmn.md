@@ -43,7 +43,7 @@ Berdasarkan diagram alur kerja (SOP):
 
 | Role | Kemampuan |
 |---|---|
-| `Petugas Data Entry` | Tambah data baru & **Import CSV** (langsung masuk ke Kurator). **Hanya bisa lihat** data yang dia sendiri ajukan — tidak bisa edit setelah submit. |
+| `Petugas Data Entry` | Tambah data baru & **Import CSV**. Hanya bisa **edit data berstatus `draft`** — data yang sudah dikirim ke Kurator bersifat read-only. Saat buat data ada tombol **Draft** dan **Simpan & Teruskan ke Kurator**. Saat edit draft ada tombol **Update Draft** dan **Update & Teruskan ke Kurator**. |
 | `Kurator` | Lihat & kurasi koleksi. Klik **"Teruskan ke Verifikator"** untuk mengirim ke Verifikator. *(Tidak ada fitur Import CSV)* |
 | `Verifikator` | Lihat & verifikasi koleksi sesuai scope. Klik **"Teruskan ke Registrar"** atau **"Kembalikan ke Kurator"**. *(Tidak ada fitur Import CSV)* |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator. *(Tidak ada fitur Import CSV)* |
@@ -88,6 +88,10 @@ Opsi filter pada tabel `DataKoleksiResource` telah disesuaikan secara **dinamis*
    - Opsi pilihan Kelompok dan Jenis Koleksi pada filter disaring otomatis hanya menampilkan kelompok/jenis yang berada dalam **scope penugasan** user Kurator/Verifikator tersebut.
 
 4. **Tab Navigasi di Atas Tabel (`getTabs()`)**:
+   - **Petugas Data Entry Tabs**:
+     - ⚪ **Draft** *(Default Active)* — badge jumlah data berstatus `draft` (hanya status ini yang dapat diedit)
+     - 🔵 **Terkirim / Dalam Proses** — badge jumlah data yang telah diteruskan ke Kurator / tahapan selanjutnya (read-only)
+     - **Semua** — seluruh data koleksi ciptaan user Data Entry
    - **Kurator Tabs**:
      - 🟡 **Menunggu Kurator** *(Default Active)* — badge jumlah data berstatus `kurator`
      - 🔵 **Terkirim ke Verifikator** — badge jumlah data yang sudah diteruskan ke tahapan verifikasi/selanjutnya

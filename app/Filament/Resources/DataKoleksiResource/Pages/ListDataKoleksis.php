@@ -25,6 +25,10 @@ class ListDataKoleksis extends ListRecords
     {
         $user = auth()->user();
 
+        if ($user?->isDataEntry()) {
+            return 'draft';
+        }
+
         if ($user?->isKurator()) {
             return 'menunggu_kurator';
         }
@@ -46,6 +50,28 @@ class ListDataKoleksis extends ListRecords
 
         if (! $user) {
             return [];
+        }
+
+        // ─── TABS UNTUK PETUGAS DATA ENTRY ────────────────────────────────────
+        if ($user->isDataEntry()) {
+            $baseQuery = fn () => DataKoleksi::where('created_by', $user->id);
+
+            $countDraft = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_DRAFT)->count();
+            $countProses = (clone $baseQuery())->where('workflow_status', '!=', DataKoleksi::WORKFLOW_DRAFT)->count();
+
+            return [
+                'draft' => Tab::make('Draft')
+                    ->badge($countDraft > 0 ? (string) $countDraft : null)
+                    ->badgeColor('gray')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_DRAFT)),
+
+                'dalam_proses' => Tab::make('Terkirim / Dalam Proses')
+                    ->badge($countProses > 0 ? (string) $countProses : null)
+                    ->badgeColor('info')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', '!=', DataKoleksi::WORKFLOW_DRAFT)),
+
+                'semua' => Tab::make('Semua'),
+            ];
         }
 
         // ─── TABS UNTUK KURATOR ──────────────────────────────────────────────
