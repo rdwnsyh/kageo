@@ -172,14 +172,20 @@ class DataKoleksiResource extends Resource
                 ->maxLength(12)
                 ->label('No. Registrasi')
                 ->helperText('Diterbitkan otomatis saat Registrar approve.')
-                ->visible(fn (?DataKoleksi $record) => ! empty($record?->no_registrasi) || auth()->user()?->isSuperAdmin() || auth()->user()?->isRegistrar())
+                ->visible(fn (?DataKoleksi $record) => in_array($record?->workflow_status, [
+                    DataKoleksi::WORKFLOW_REGISTRAR,
+                    DataKoleksi::WORKFLOW_SELESAI,
+                ]))
                 ->default(null),
             Forms\Components\TextInput::make('no_inventaris')
                 ->readOnly()
                 ->maxLength(50)
                 ->label('No. Inventaris')
                 ->helperText('Diterbitkan otomatis saat Registrar approve.')
-                ->visible(fn (?DataKoleksi $record) => ! empty($record?->no_inventaris) || auth()->user()?->isSuperAdmin() || auth()->user()?->isRegistrar())
+                ->visible(fn (?DataKoleksi $record) => in_array($record?->workflow_status, [
+                    DataKoleksi::WORKFLOW_REGISTRAR,
+                    DataKoleksi::WORKFLOW_SELESAI,
+                ]))
                 ->default(null),
             Forms\Components\TextInput::make('no_awal')
                 ->maxLength(50),
