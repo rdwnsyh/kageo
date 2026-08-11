@@ -160,10 +160,8 @@ class DataKoleksiResource extends Resource
                     $kode_koleksi = ModelsSubJenisKoleksi::find($state);
                     if ($kode_koleksi) {
                         $set('kode_koleksi', $kode_koleksi->kode);
-                        $set('no_inventaris', DataKoleksi::generateNextNoInventaris($kode_koleksi->kode));
                     } else {
                         $set('kode_koleksi', null);
-                        $set('no_inventaris', null);
                     }
                 })
                 ->required(),
@@ -174,23 +172,14 @@ class DataKoleksiResource extends Resource
                 ->maxLength(12)
                 ->label('No. Registrasi')
                 ->helperText('Diterbitkan otomatis saat Registrar approve.')
-                ->visible(fn (string $operation, ?\App\Models\DataKoleksi $record) =>
-                    // Selalu visible saat edit/view, hanya hide saat create untuk Data Entry
-                    $operation !== 'create' ||
-                    auth()->user()?->isSuperAdmin() ||
-                    auth()->user()?->hasRole('Administrator')
-                )
+                ->visible(fn (?DataKoleksi $record) => ! empty($record?->no_registrasi) || auth()->user()?->isSuperAdmin() || auth()->user()?->isRegistrar())
                 ->default(null),
             Forms\Components\TextInput::make('no_inventaris')
                 ->readOnly()
                 ->maxLength(50)
                 ->label('No. Inventaris')
                 ->helperText('Diterbitkan otomatis saat Registrar approve.')
-                ->visible(fn (string $operation, ?\App\Models\DataKoleksi $record) =>
-                    $operation !== 'create' ||
-                    auth()->user()?->isSuperAdmin() ||
-                    auth()->user()?->hasRole('Administrator')
-                )
+                ->visible(fn (?DataKoleksi $record) => ! empty($record?->no_inventaris) || auth()->user()?->isSuperAdmin() || auth()->user()?->isRegistrar())
                 ->default(null),
             Forms\Components\TextInput::make('no_awal')
                 ->maxLength(50),
@@ -769,10 +758,14 @@ class DataKoleksiResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_registrasi')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->placeholder('—')
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('no_inventaris')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->placeholder('—')
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('no_awal')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('satuan')

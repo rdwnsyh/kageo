@@ -240,9 +240,9 @@ Ketika Admin membuat/mengedit user dan memilih role `Kurator` atau `Verifikator`
 
 ## Nomor Registrasi & Inventaris
 
-- **Saat data entry:** `no_registrasi` dan `no_inventaris` **tidak diisi** (kosong/null)
-- **Saat Registrar approve:** nomor di-generate otomatis oleh sistem
-- Super Admin & Administrator tetap bisa set manual
+- **Tahap Data Entry, Kurator, & Verifikator**: Input `no_registrasi` dan `no_inventaris` **disembunyikan** dari form (tidak tampil) dan nilainya `null` (di tabel tampil tanda `—`).
+- **Saat Registrar approve**: Sistem men-generate `no_registrasi` dan `no_inventaris` secara otomatis dan menyimpannya ke database.
+- **Tahap Registrar & Selesai / Super Admin**: Field `no_registrasi` dan `no_inventaris` **tampil** (readonly).
 
 ---
 
