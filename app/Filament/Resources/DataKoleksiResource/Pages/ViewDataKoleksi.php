@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DataKoleksiResource\Pages;
 
 use App\Filament\Resources\DataKoleksiResource;
+use App\Models\DataKoleksi;
 use Filament\Actions;
 use Filament\Resources\Pages\ViewRecord;
 
