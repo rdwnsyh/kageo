@@ -1017,6 +1017,11 @@ class DataKoleksiResource extends Resource
                     ->icon('heroicon-m-arrow-down-tray')
                     ->button()
                     ->color('primary')
+                    ->visible(fn () =>
+                        auth()->user()?->isSuperAdmin() ||
+                        auth()->user()?->hasRole('Administrator') ||
+                        auth()->user()?->isDataEntry()
+                    )
                     ->fileRules([
                         function () {
                             return function (string $attribute, mixed $value, \Closure $fail) {

@@ -43,12 +43,12 @@ Berdasarkan diagram alur kerja (SOP):
 
 | Role | Kemampuan |
 |---|---|
-| `Petugas Data Entry` | Tambah data baru (langsung masuk ke Kurator). **Hanya bisa lihat** data yang dia sendiri ajukan — tidak bisa edit setelah submit. |
-| `Kurator` | Lihat & kurasi koleksi. Klik **"Teruskan ke Verifikator"** untuk mengirim ke Verifikator. *(Tidak dapat mengembalikan data ke draft)* |
-| `Verifikator` | Lihat & verifikasi koleksi sesuai scope. Klik **"Teruskan ke Registrar"** atau **"Kembalikan ke Kurator"**. |
-| `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator (tidak ke Kurator). |
+| `Petugas Data Entry` | Tambah data baru & **Import CSV** (langsung masuk ke Kurator). **Hanya bisa lihat** data yang dia sendiri ajukan — tidak bisa edit setelah submit. |
+| `Kurator` | Lihat & kurasi koleksi. Klik **"Teruskan ke Verifikator"** untuk mengirim ke Verifikator. *(Tidak ada fitur Import CSV)* |
+| `Verifikator` | Lihat & verifikasi koleksi sesuai scope. Klik **"Teruskan ke Registrar"** atau **"Kembalikan ke Kurator"**. *(Tidak ada fitur Import CSV)* |
+| `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator. *(Tidak ada fitur Import CSV)* |
 | `Admin BMN` | Hanya akses menu "Penetapan NUP BMN" untuk mengisi NUP. |
-| `super_admin` | Bypass semua tahapan, bisa langsung buat & hapus data. |
+| `super_admin` / `Administrator` | Bypass semua tahapan, bisa buat, edit, hapus, dan **Import CSV** tanpa batasan. |
 
 ---
 
