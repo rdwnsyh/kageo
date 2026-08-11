@@ -154,9 +154,7 @@ class PenetapanNupBmnResource extends Resource
                     ),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make()
-                    ->label('Detail')
-                    ->modalHeading('Detail Data Koleksi'),
+                Tables\Actions\ViewAction::make(),
             ])
             ->recordAction('view')
             ->bulkActions([])
@@ -168,6 +166,7 @@ class PenetapanNupBmnResource extends Resource
     {
         return [
             'index' => Pages\ListPenetapanNupBmn::route('/'),
+            'view'  => Pages\ViewPenetapanNupBmn::route('/{record}'),
         ];
     }
 }
