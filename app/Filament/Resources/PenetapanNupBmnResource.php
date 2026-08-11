@@ -112,7 +112,9 @@ class PenetapanNupBmnResource extends Resource
                             ->body("Data: {$record->nama_koleksi} | NUP BMN: {$state}")
                             ->send();
 
-                        $livewire->dispatch('$refresh');
+                        if (method_exists($livewire, 'resetTable')) {
+                            $livewire->resetTable();
+                        }
                     }),
                 Tables\Columns\TextColumn::make('kategori_bmn')
                     ->label('Nomor Kategori BMN')
