@@ -105,12 +105,14 @@ class PenetapanNupBmnResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->rules(['nullable', 'string', 'max:50'])
-                    ->afterStateUpdated(function ($record, $state) {
+                    ->afterStateUpdated(function ($record, $state, $livewire) {
                         \Filament\Notifications\Notification::make()
                             ->success()
                             ->title('NUP BMN Berhasil Diperbarui')
                             ->body("Data: {$record->nama_koleksi} | NUP BMN: {$state}")
                             ->send();
+
+                        $livewire->dispatch('$refresh');
                     }),
                 Tables\Columns\TextColumn::make('kategori_bmn')
                     ->label('Nomor Kategori BMN')
