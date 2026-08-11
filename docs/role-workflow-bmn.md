@@ -38,37 +38,132 @@ Berdasarkan diagram alur kerja (SOP):
 
 ---
 
-## Role & Penentuan Verifikator
-
-### Mapping Verifikator berdasarkan Kelompok + Jenis Koleksi
-
-| Kelompok Koleksi | Jenis Koleksi | Verifikator |
-|---|---|---|
-| Batuan & Mineral | Semua jenis | Verifikator Batuan & Mineral |
-| Manfaat dan Bencana Geologi | Semua jenis | Verifikator Manfaat dan Bencana Geologi |
-| Fosil | Vertebrata | Verifikator Vertebrata |
-| Fosil | Invertebrata | Verifikator Invertebrata & Mikrofosil |
-| Fosil | Mikrofosil | Verifikator Invertebrata & Mikrofosil |
-| Fosil | Paleobotani | Verifikator Paleobotani |
-
-> **Catatan:** Verifikator Invertebrata dan Mikrofosil adalah **satu role yang sama** (sesuai requirement poin 3).
-
----
-
-## Daftar Role Baru
+## Daftar Role
 
 | Role | Kemampuan |
 |---|---|
 | `Petugas Data Entry` | Buat & edit data (status draft). Kirim ke Kurator. |
-| `Kurator` | Lihat semua koleksi (bisa filter jenis). Teruskan ke Verifikator / Kembalikan ke draft. |
-| `Verifikator Batuan & Mineral` | Verifikasi koleksi Batuan & Mineral saja. |
-| `Verifikator Manfaat dan Bencana Geologi` | Verifikasi koleksi Manfaat & Bencana Geologi saja. |
-| `Verifikator Vertebrata` | Verifikasi fosil vertebrata saja. |
-| `Verifikator Invertebrata & Mikrofosil` | Verifikasi fosil invertebrata **dan** mikrofosil. |
-| `Verifikator Paleobotani` | Verifikasi fosil paleobotani saja. |
+| `Kurator` | Lihat & kurasi koleksi sesuai scope yang di-set Admin. Teruskan ke Verifikator / Kembalikan ke draft. |
+| `Verifikator` | Verifikasi koleksi sesuai scope yang di-set Admin. Teruskan ke Registrar / Kembalikan ke Kurator. |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator (tidak ke Kurator). |
 | `Admin BMN` | Hanya akses menu "Penetapan NUP BMN" untuk mengisi NUP. |
 | `super_admin` | Bypass semua tahapan, bisa langsung buat & hapus data. |
+
+---
+
+## Scope Per-User untuk Kurator & Verifikator
+
+### Konsep
+
+Admin menetapkan **scope koleksi** saat assign role ke user. Scope ini menentukan data koleksi apa saja yang bisa dilihat dan dikerjakan oleh Kurator/Verifikator tersebut.
+
+> Tidak ada lagi role terpisah per jenis (mis. "Verifikator Batuan & Mineral"). Yang ada hanya role `Kurator` dan `Verifikator`, dengan scope diset per-user oleh Admin.
+
+### Aturan Scope
+
+| Kondisi yang di-set Admin | Data yang tampil ke user |
+|---|---|
+| Hanya set **Kelompok Koleksi** (tanpa jenis) | Semua jenis koleksi dalam kelompok tersebut |
+| Hanya set **Jenis Koleksi** (tanpa kelompok) | Khusus jenis koleksi tersebut saja |
+| Set **Kelompok + Jenis Koleksi** | Jenis koleksi tersebut dalam kelompok tersebut |
+| Set **multiple** kelompok/jenis | Gabungan dari semua yang dipilih |
+
+### Contoh Konfigurasi
+
+| User | Role | Kelompok Koleksi | Jenis Koleksi | Data yang tampil |
+|---|---|---|---|---|
+| Budi | Kurator | Batuan & Mineral | *(kosong)* | Semua jenis dalam Batuan & Mineral |
+| Sari | Verifikator | Fosil | Vertebrata | Hanya Fosil → Vertebrata |
+| Andi | Verifikator | Fosil | Invertebrata, Mikrofosil | Fosil Invertebrata + Fosil Mikrofosil |
+| Tono | Kurator | *(kosong)* | Paleobotani | Semua koleksi bertipe Paleobotani |
+
+### Proses Assign Role oleh Admin
+
+Ketika Admin membuat/edit user dengan role `Kurator` atau `Verifikator`:
+
+1. Admin memilih **role** → sistem menampilkan form tambahan
+2. Admin **wajib** memilih minimal satu dari:
+   - **Kelompok Koleksi** (bisa multiple pilihan)
+   - **Jenis Koleksi** (bisa multiple pilihan)
+3. Data scope disimpan di tabel `user_collection_scopes`
+4. Sistem menggunakan scope ini untuk memfilter data yang tampil ke user tersebut
+
+---
+
+## Struktur Database Tambahan
+
+### Tabel `user_collection_scopes` *(BARU)*
+
+Menyimpan scope koleksi per user (untuk Kurator & Verifikator).
+
+| Kolom | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `id` | bigint PK | - | Primary key |
+| `user_id` | bigint FK | - | Referensi ke `users.id` |
+| `kelompok_koleksi_id` | bigint FK | ✅ | Referensi ke `kelompok_koleksis.id` |
+| `jenis_koleksi_id` | bigint FK | ✅ | Referensi ke `jenis_koleksis.id` |
+| `timestamps` | - | - | `created_at`, `updated_at` |
+
+**Aturan:** Minimal salah satu dari `kelompok_koleksi_id` atau `jenis_koleksi_id` harus diisi (tidak boleh keduanya null).
+
+### Logika Filter Data
+
+```
+Saat user Kurator/Verifikator membuka Data Koleksi:
+
+1. Ambil semua scope user dari user_collection_scopes
+2. Untuk setiap scope:
+   - Jika hanya kelompok_koleksi_id → tampilkan semua data.kelompok_koleksi_id = scope.kelompok_koleksi_id
+   - Jika hanya jenis_koleksi_id → tampilkan semua data.jenis_koleksi_id = scope.jenis_koleksi_id
+   - Jika keduanya → tampilkan data yang match keduanya
+3. Gabungkan semua (OR) antar scope
+```
+
+### Tabel `data_koleksis` — Kolom Workflow *(BARU dari migration sebelumnya)*
+
+| Kolom | Tipe | Default | Keterangan |
+|---|---|---|---|
+| `workflow_status` | string(30) | `draft` | Status posisi data dalam alur |
+| `verifikator_type` | string(60) | null | *Akan diganti dengan user_id verifikator yang di-assign* |
+| `catatan_return` | text | null | Catatan saat data dikembalikan |
+
+> **Catatan:** Kolom `verifikator_type` (string nama role) akan diubah menjadi logika berbasis `user_collection_scopes` — sistem mencari user Verifikator yang scope-nya cocok dengan kelompok+jenis koleksi data tersebut.
+
+### Nilai `workflow_status`
+
+| Nilai | Label UI | Warna Badge |
+|---|---|---|
+| `draft` | Draft | Abu-abu |
+| `kurator` | Menunggu Kurator | Kuning |
+| `verifikator` | Menunggu Verifikator | Biru |
+| `registrar` | Menunggu Registrar | Biru tua |
+| `selesai` | Selesai | Hijau |
+| `dikembalikan_ke_kurator` | Dikembalikan ke Kurator | Merah |
+| `dikembalikan_ke_verifikator` | Dikembalikan ke Verifikator | Merah |
+
+---
+
+## Manajemen Scope di User Resource (Admin)
+
+### Form User — Tambahan untuk Kurator & Verifikator
+
+Ketika Admin membuat/mengedit user dan memilih role `Kurator` atau `Verifikator`, muncul section baru:
+
+```
+[ Scope Koleksi ] ← wajib diisi minimal satu
+
+  Kelompok Koleksi:  [ Batuan & Mineral ] [ Fosil ] [ Manfaat & Bencana ] (multi-select)
+  Jenis Koleksi:     [ Vertebrata ] [ Invertebrata ] [ Paleobotani ] ... (multi-select)
+
+  ⚠️ Pilih Kelompok Koleksi untuk mencakup semua jenisnya,
+     atau pilih Jenis Koleksi untuk scope yang lebih spesifik.
+```
+
+### Validasi
+
+- Role `Kurator` atau `Verifikator`: **wajib** isi minimal satu scope
+- Role lain (Data Entry, Registrar, Admin BMN, dll): form scope **tidak ditampilkan**
+- Tidak boleh scope kosong jika role adalah Kurator/Verifikator
 
 ---
 
@@ -90,32 +185,6 @@ Berdasarkan diagram alur kerja (SOP):
 - **Saat data entry:** `no_registrasi` dan `no_inventaris` **tidak diisi** (kosong/null)
 - **Saat Registrar approve:** nomor di-generate otomatis oleh sistem
 - Super Admin & Administrator tetap bisa set manual
-
----
-
-## Struktur Database (Migration)
-
-File: `2026_08_11_000000_add_workflow_to_data_koleksis_table.php`
-
-Kolom baru pada tabel `data_koleksis`:
-
-| Kolom | Tipe | Default | Keterangan |
-|---|---|---|---|
-| `workflow_status` | string(30) | `draft` | Status posisi data dalam alur |
-| `verifikator_type` | string(60) | null | Role verifikator yang bertanggung jawab |
-| `catatan_return` | text | null | Catatan saat data dikembalikan |
-
-### Nilai `workflow_status`
-
-| Nilai | Label UI | Warna Badge |
-|---|---|---|
-| `draft` | Draft | Abu-abu |
-| `kurator` | Menunggu Kurator | Kuning |
-| `verifikator` | Menunggu Verifikator | Biru |
-| `registrar` | Menunggu Registrar | Biru tua |
-| `selesai` | Selesai | Hijau |
-| `dikembalikan_ke_kurator` | Dikembalikan ke Kurator | Merah |
-| `dikembalikan_ke_verifikator` | Dikembalikan ke Verifikator | Merah |
 
 ---
 
@@ -143,17 +212,20 @@ Resource baru: `PenetapanNupBmnResource`
 
 ### Dibuat Baru
 - `database/migrations/2026_08_11_000000_add_workflow_to_data_koleksis_table.php`
+- `database/migrations/****_create_user_collection_scopes_table.php` *(baru)*
+- `app/Models/UserCollectionScope.php` *(baru)*
 - `app/Filament/Resources/PenetapanNupBmnResource.php`
 - `app/Filament/Resources/PenetapanNupBmnResource/Pages/ListPenetapanNupBmn.php`
 - `app/Filament/Resources/PenetapanNupBmnResource/Pages/EditPenetapanNupBmn.php`
 
 ### Dimodifikasi
-- `app/Models/DataKoleksi.php` — konstanta WORKFLOW_*, VERIF_*, `resolveVerifikatorType()`, `workflowStatusLabels()`, `workflowStatusColor()`
-- `app/Models/User.php` — helper methods `isKurator()`, `isVerifikator()`, `getVerifikatorType()`, `isRegistrar()`, `isAdminBmn()`
-- `app/Filament/Resources/DataKoleksiResource.php` — query scope per role, badge status, workflow action buttons, filter baru
-- `app/Filament/Resources/DataKoleksiResource/Pages/CreateDataKoleksi.php` — `workflow_status = draft` saat create, hapus auto-generate nomor
-- `database/seeders/ShieldSeeder.php` — semua role baru + workflow permissions
-- `database/seeders/UserSeeder.php` — akun testing semua role baru
+- `app/Models/DataKoleksi.php` — konstanta WORKFLOW_*, logika filter berdasarkan scope user
+- `app/Models/User.php` — helper methods + relasi ke `user_collection_scopes`
+- `app/Filament/Resources/UserResource.php` — tambah form scope koleksi saat role Kurator/Verifikator
+- `app/Filament/Resources/DataKoleksiResource.php` — query scope per role+scope, badge status, workflow actions, filter
+- `app/Filament/Resources/DataKoleksiResource/Pages/CreateDataKoleksi.php` — `workflow_status = draft`, hapus auto-generate nomor
+- `database/seeders/ShieldSeeder.php` — role Kurator & Verifikator (bukan 5 role terpisah)
+- `database/seeders/UserSeeder.php` — akun testing + scope koleksi
 
 ---
 
@@ -161,25 +233,23 @@ Resource baru: `PenetapanNupBmnResource`
 
 > Password semua akun: `password`
 
-| Role | Email |
-|---|---|
-| Petugas Data Entry | `dataentry2@kageo.id` |
-| Kurator | `kurator@kageo.id` |
-| Verifikator Batuan & Mineral | `verif.batuan@kageo.id` |
-| Verifikator Manfaat dan Bencana Geologi | `verif.manfaat@kageo.id` |
-| Verifikator Vertebrata | `verif.vertebrata@kageo.id` |
-| Verifikator Invertebrata & Mikrofosil | `verif.invert@kageo.id` |
-| Verifikator Paleobotani | `verif.paleo@kageo.id` |
-| Registrar | `registrar@kageo.id` |
-| Admin BMN | `adminbmn@kageo.id` |
+| Role | Email | Scope Koleksi |
+|---|---|---|
+| Petugas Data Entry | `dataentry2@kageo.id` | - |
+| Kurator | `kurator@kageo.id` | Semua kelompok koleksi |
+| Verifikator (Batuan) | `verif.batuan@kageo.id` | Kelompok: Batuan & Mineral |
+| Verifikator (Fosil-Invert) | `verif.invert@kageo.id` | Jenis: Invertebrata, Mikrofosil |
+| Registrar | `registrar@kageo.id` | - |
+| Admin BMN | `adminbmn@kageo.id` | - |
 
 ---
 
 ## Panduan Verifikasi Manual
 
-1. Login sebagai **Data Entry** (`dataentry2@kageo.id`) → buat data koleksi baru → tidak ada field no_registrasi/inventaris → klik "Kirim ke Kurator"
-2. Login sebagai **Kurator** (`kurator@kageo.id`) → lihat data masuk → bisa filter per jenis koleksi → klik "Teruskan ke Verifikator" (sistem otomatis tentukan verifikator berdasarkan jenis koleksi)
-3. Login sebagai **Verifikator** yang sesuai → hanya melihat data jenis koleksinya → klik "Teruskan ke Registrar"
-4. Login sebagai **Registrar** (`registrar@kageo.id`) → lihat data masuk → klik "Approve & Terbitkan Nomor" → no_registrasi & no_inventaris ter-generate otomatis
-5. Login sebagai **Admin BMN** (`adminbmn@kageo.id`) → buka menu "Penetapan NUP BMN" → isi NUP → simpan
-6. Login sebagai **Super Admin** → bisa lihat semua data tanpa filter, bisa buat/hapus langsung
+1. Login sebagai **Admin** → buka menu User → set role `Verifikator` ke user → pilih kelompok/jenis koleksi → simpan
+2. Login sebagai **Data Entry** → buat data koleksi baru → tidak ada field no_registrasi/inventaris → klik "Kirim ke Kurator"
+3. Login sebagai **Kurator** → hanya lihat data sesuai scope yang di-set → klik "Teruskan ke Verifikator" (sistem resolve Verifikator berdasarkan scope match)
+4. Login sebagai **Verifikator** → hanya lihat data yang cocok dengan scope-nya → klik "Teruskan ke Registrar"
+5. Login sebagai **Registrar** → lihat data masuk → klik "Approve & Terbitkan Nomor" → no_registrasi & no_inventaris ter-generate otomatis
+6. Login sebagai **Admin BMN** → buka menu "Penetapan NUP BMN" → isi NUP → simpan
+7. Login sebagai **Super Admin** → bisa lihat semua data tanpa filter, bisa buat/hapus langsung
