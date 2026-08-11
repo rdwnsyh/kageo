@@ -579,6 +579,7 @@ class DataKoleksiResource extends Resource
                     'Dikonservasi/ Diperbaiki' => 'Dikonservasi/ Diperbaiki',
                     'Dihapus' => 'Dihapus',
                 ])
+                ->default('Disimpan')
                 ->selectablePlaceholder(false)
                 ->required()
                 ->columnSpan(2),
