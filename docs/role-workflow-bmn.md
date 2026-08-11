@@ -63,10 +63,12 @@ Berdasarkan diagram alur kerja (SOP):
 | `Admin BMN` | Hanya menu Penetapan NUP BMN — data dengan `workflow_status = selesai` |
 | `super_admin` / `Administrator` | Semua data tanpa filter |
 
-> **Catatan Data Entry:**
-> - Data langsung masuk ke antrian Kurator setelah disimpan — **tidak ada tombol "Kirim ke Kurator"**
-> - Setelah data disimpan, Data Entry **hanya bisa melihat** (view), tidak bisa edit atau hapus
-> - Data Entry bisa melihat riwayat data yang pernah diajukan (semua status)
+> **Catatan Alur Form Wizard & Tombol Aksi (`CreateDataKoleksi` / `EditDataKoleksi`):**
+> - **Langkah 1 s/d 3 (Step 1-3)**: Pengguna berfokus pada pengisian data per bagian dengan bantuan navigasi **Selanjutnya** (*Next*) dan **Sebelumnya** (*Previous*). Tombol-tombol eksekusi form disimpan dan tidak muncul di bawah halaman untuk mencegah ketidaksengajaan klik.
+> - **Langkah Terakhir (Step 4 - Gambar/Media)**: Pada langkah 4 (langkah terakhir), tombol navigasi **Selanjutnya** secara otomatis digantikan oleh 3 tombol aksi:
+>   - 🔵 **Simpan & Teruskan ke Kurator** *(atau Update & Teruskan ke Kurator saat edit)*: Menyimpan data dan langsung meneruskan ke antrian Kurator (`workflow_status = kurator`). Data bersifat read-only bagi Data Entry setelah dikirim.
+>   - ⚪ **Batal**: Membatalkan pengisian dan kembali ke halaman utama.
+>   - ⚪ **Draft** *(atau Update Draft saat edit)*: Menyimpan data sebagai draft pribadi (`workflow_status = draft`). Data berstatus draft tetap dapat diedit kembali oleh Data Entry.
 
 > **Catatan Tombol pada Halaman View (`ViewDataKoleksi`):**
 > - **Registrar**: Pada halaman View antrian Registrar (`workflow_status = 'registrar'`), tersedia tombol aksi **"Approve & Terbitkan Nomor"** (warna hijau/success) dan **"Kembalikan ke Verifikator"** (warna merah/danger dengan modal input alasan pengembalian).
