@@ -22,8 +22,9 @@ Berdasarkan diagram alur kerja (SOP):
 ## Alur Workflow
 
 ```
-[Data Entry] → Tambah data → Otomatis masuk ke Kurator (tidak ada tombol kirim)
-     ↓           (Data Entry hanya bisa lihat datanya, tidak bisa edit)
+[Data Entry] → Simpan "Draft" → Tetap di antrian Draft Data Entry (bisa diedit)
+             → Klik "Simpan & Teruskan ke Kurator" → Masuk ke antrian Kurator (read-only)
+     ↓
 [Kurator] → Klik "Teruskan ke Verifikator"* → Masuk ke antrian Verifikator
      ↓
 [Verifikator] → Klik "Teruskan ke Registrar"* → Masuk ke antrian Registrar
