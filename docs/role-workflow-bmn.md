@@ -74,6 +74,9 @@ Berdasarkan diagram alur kerja (SOP):
 > - Pada **header halaman Edit** dan **tabel antrian** tersedia tombol aksi workflow:
 >   - **Kurator**: Tombol **"Teruskan ke Verifikator"** (warna biru/info) dan **"Kembalikan ke Draft"** (warna kuning/warning)
 >   - **Verifikator**: Tombol **"Teruskan ke Registrar"** (warna biru tua/primary) dan **"Kembalikan ke Kurator"** (warna merah/danger)
+> - **Perilaku Konfirmasi Modal**:
+>   - Jika **ada perubahan data** pada form yang belum disimpan, sistem akan menampilkan modal konfirmasi *"Perubahan Data Belum Disimpan - Simpan & Teruskan?"*.
+>   - Jika **tidak ada perubahan data** pada form, sistem **langsung meneruskan data** ke tahapan berikutnya tanpa menampilkan pop-up konfirmasi.
 
 ---
 

@@ -31,10 +31,13 @@ class EditDataKoleksi extends EditRecord
                         \App\Models\DataKoleksi::WORKFLOW_DRAFT,
                     ])
                 )
-                ->requiresConfirmation()
-                ->modalHeading('Teruskan ke Verifikator?')
-                ->modalDescription('Data akan diteruskan ke antrian Verifikator.')
+                ->requiresConfirmation(fn () => $this->isFormDirty())
+                ->modalHeading('Perubahan Data Belum Disimpan')
+                ->modalDescription('Terdapat perubahan data pada form. Simpan perubahan dan teruskan ke Verifikator?')
                 ->action(function ($record) {
+                    if ($this->isFormDirty()) {
+                        $this->save(shouldRedirect: false);
+                    }
                     $record->update([
                         'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
                         'catatan_return'  => null,
@@ -85,10 +88,13 @@ class EditDataKoleksi extends EditRecord
                         \App\Models\DataKoleksi::WORKFLOW_KURATOR,
                     ])
                 )
-                ->requiresConfirmation()
-                ->modalHeading('Teruskan ke Registrar?')
-                ->modalDescription('Data akan diteruskan ke antrian Registrar.')
+                ->requiresConfirmation(fn () => $this->isFormDirty())
+                ->modalHeading('Perubahan Data Belum Disimpan')
+                ->modalDescription('Terdapat perubahan data pada form. Simpan perubahan dan teruskan ke Registrar?')
                 ->action(function ($record) {
+                    if ($this->isFormDirty()) {
+                        $this->save(shouldRedirect: false);
+                    }
                     $record->update([
                         'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
                         'catatan_return'  => null,
@@ -194,5 +200,14 @@ class EditDataKoleksi extends EditRecord
         }
 
         return $data;
+    }
+
+    protected function isFormDirty(): bool
+    {
+        try {
+            return $this->form->isDirty();
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 }
