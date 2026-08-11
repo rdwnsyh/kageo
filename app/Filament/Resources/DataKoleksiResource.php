@@ -879,13 +879,82 @@ class DataKoleksiResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('workflow_status')
                     ->label('Status Workflow')
-                    ->options(\App\Models\DataKoleksi::workflowStatusLabels()),
+                    ->options(function () {
+                        $user = auth()->user();
+                        $allLabels = \App\Models\DataKoleksi::workflowStatusLabels();
+
+                        if (! $user) {
+                            return [];
+                        }
+
+                        if ($user->isSuperAdmin() || $user->hasAnyRole(['Administrator', 'Admin Koleksi'])) {
+                            return $allLabels;
+                        }
+
+                        if ($user->isKurator()) {
+                            return [
+                                \App\Models\DataKoleksi::WORKFLOW_KURATOR            => $allLabels[\App\Models\DataKoleksi::WORKFLOW_KURATOR],
+                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR => $allLabels[\App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR],
+                            ];
+                        }
+
+                        if ($user->isVerifikator()) {
+                            return [
+                                \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR            => $allLabels[\App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR],
+                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR => $allLabels[\App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR],
+                            ];
+                        }
+
+                        if ($user->isRegistrar()) {
+                            return [
+                                \App\Models\DataKoleksi::WORKFLOW_REGISTRAR => $allLabels[\App\Models\DataKoleksi::WORKFLOW_REGISTRAR],
+                            ];
+                        }
+
+                        return $allLabels;
+                    }),
+
                 Tables\Filters\SelectFilter::make('kelompok_koleksi_id')
                     ->label('Kelompok Koleksi')
-                    ->relationship('kelompok_koleksi', 'name'),
+                    ->options(function () {
+                        $user = auth()->user();
+                        $query = \App\Models\KelompokKoleksi::query();
+
+                        if ($user && ($user->isKurator() || $user->isVerifikator())) {
+                            $scopes = $user->collectionScopes;
+                            if ($scopes->isNotEmpty()) {
+                                $kelompokIds = $scopes->pluck('kelompok_koleksi_id')->filter()->unique();
+                                if ($kelompokIds->isNotEmpty()) {
+                                    $query->whereIn('id', $kelompokIds);
+                                }
+                            }
+                        }
+
+                        return $query->pluck('name', 'id');
+                    }),
+
                 Tables\Filters\SelectFilter::make('jenis_koleksi_id')
                     ->label('Jenis Koleksi')
-                    ->relationship('jenis_koleksi', 'nama_jenis_koleksi'),
+                    ->options(function () {
+                        $user = auth()->user();
+                        $query = \App\Models\JenisKoleksi::query();
+
+                        if ($user && ($user->isKurator() || $user->isVerifikator())) {
+                            $scopes = $user->collectionScopes;
+                            if ($scopes->isNotEmpty()) {
+                                $jenisIds = $scopes->pluck('jenis_koleksi_id')->filter()->unique();
+                                $kelompokIds = $scopes->pluck('kelompok_koleksi_id')->filter()->unique();
+
+                                if ($jenisIds->isNotEmpty()) {
+                                    $query->whereIn('id', $jenisIds);
+                                } elseif ($kelompokIds->isNotEmpty()) {
+                                    $query->whereIn('kelompok_koleksi_id', $kelompokIds);
+                                }
+                            }
+                        }
+
+                        return $query->pluck('nama_jenis_koleksi', 'id');
+                    }),
             ])
             ->headerActions([
                 ImportAction::make()->importer(DataKoleksiImporter::class)

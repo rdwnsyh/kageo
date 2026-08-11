@@ -79,6 +79,21 @@ Berdasarkan diagram alur kerja (SOP):
 
 ---
 
+## Penyesuaian Filter Tabel per Role
+
+Opsi filter pada tabel `DataKoleksiResource` telah disesuaikan secara **dinamis** berbasis role dan scope penugasan user:
+
+1. **Filter Status Workflow**:
+   - **Kurator**: Hanya menampilkan opsi `Menunggu Kurator` & `Dikembalikan ke Kurator`.
+   - **Verifikator**: Hanya menampilkan opsi `Menunggu Verifikator` & `Dikembalikan ke Verifikator`.
+   - **Registrar**: Hanya menampilkan opsi `Menunggu Registrar`.
+   - **Super Admin / Administrator**: Menampilkan seluruh opsi status workflow.
+
+2. **Filter Kelompok & Jenis Koleksi**:
+   - Opsi pilihan Kelompok dan Jenis Koleksi pada filter disaring otomatis hanya menampilkan kelompok/jenis yang berada dalam **scope penugasan** user Kurator/Verifikator tersebut.
+
+---
+
 ## Scope Per-User untuk Kurator & Verifikator
 
 
