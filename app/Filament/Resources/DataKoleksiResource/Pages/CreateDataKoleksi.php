@@ -94,11 +94,20 @@ class CreateDataKoleksi extends CreateRecord
             throw $exception;
         }
 
-        $noRegistrasi = $data['no_registrasi'] ?? null;
-        if (empty($noRegistrasi)) {
-            $noRegistrasi = DataKoleksi::generateNextNoRegistrasi();
-            $data['no_registrasi'] = $noRegistrasi;
-            $this->data['no_registrasi'] = $noRegistrasi;
+        // Workflow status selalu set ke WORKFLOW_KURATOR saat Data Entry membuat data
+        $data['workflow_status'] = \App\Models\DataKoleksi::WORKFLOW_KURATOR;
+
+        // No. registrasi hanya di-generate saat create untuk Super Admin / Administrator
+        if (! auth()->user()?->isSuperAdmin() && ! auth()->user()?->hasRole('Administrator')) {
+            $data['no_registrasi'] = null;
+            $data['no_inventaris'] = null;
+        } else {
+            $noRegistrasi = $data['no_registrasi'] ?? null;
+            if (empty($noRegistrasi)) {
+                $noRegistrasi = DataKoleksi::generateNextNoRegistrasi();
+                $data['no_registrasi'] = $noRegistrasi;
+                $this->data['no_registrasi'] = $noRegistrasi;
+            }
         }
 
         $noInventaris = $data['no_inventaris'] ?? null;

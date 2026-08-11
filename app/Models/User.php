@@ -239,7 +239,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         $scopes = $this->collectionScopes()->get();
 
         if ($scopes->isEmpty()) {
-            // Tidak ada scope → tidak bisa lihat data apapun
+            // Kurator tanpa scope spesifik → dapat mengkurasi semua kelompok koleksi (sesuai SOP poin 2)
+            if ($this->isKurator()) {
+                return $query;
+            }
+            // Role lain tanpa scope → tidak ada data yang tampil
             return $query->whereRaw('1=0');
         }
 
