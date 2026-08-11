@@ -301,7 +301,23 @@ Resource baru: `PenetapanNupBmnResource`
 | Verif Invertebrata & Mikrofosil | `verif.invert@kageo.id` | `Verifikator` | **Fosil** | **Fosil Invertebrata**, **Fosil Mikrofosil** *(1 orang sama)* |
 | Verif Paleobotani | `verif.paleo@kageo.id` | `Verifikator` | **Fosil** | **Fosil Paleobotani** |
 | Registrar | `registrar@kageo.id` | `Registrar` | - | - |
-| Admin BMN | `adminbmn@kageo.id` | `Admin BMN` | - | - |
+---
+
+## Seeder Testing Mandiri
+
+Untuk mempermudah pengujian UAT, tersedia dua seeder mandiri yang dapat dijalankan secara terpisah kapan saja:
+
+### 1. Seeder Akun User Testing
+Perintah ini membuat / memastikan akun user testing per-role (Password: `password`):
+```bash
+php artisan db:seed --class=TestingUserSeeder
+```
+
+### 2. Seeder Data Testing per Role Workflow
+Perintah ini mengisi data koleksi dummy ke dalam setiap antrian status workflow (Draft, Kurator, Verifikator, Registrar, Admin BMN Belum NUP, Admin BMN Sudah NUP, Dikembalikan ke Kurator, Dikembalikan ke Verifikator):
+```bash
+php artisan db:seed --class=WorkflowDataTestingSeeder
+```
 
 ---
 
