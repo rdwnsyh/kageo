@@ -84,8 +84,13 @@ class ListDataKoleksis extends ListRecords
         if ($user->isVerifikator()) {
             $baseQuery = fn () => $user->applyCollectionScopeToQuery(DataKoleksi::query());
 
-            $countMenunggu = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_VERIFIKATOR)->count();
-            $countDikembalikan = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR)->count();
+            $countMenunggu = (clone $baseQuery())->whereIn('workflow_status', [
+                DataKoleksi::WORKFLOW_VERIFIKATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+            ])->count();
+
+            $countDikembalikanKeKurator = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR)->count();
+
             $countTerkirim = (clone $baseQuery())->whereIn('workflow_status', [
                 DataKoleksi::WORKFLOW_REGISTRAR,
                 DataKoleksi::WORKFLOW_SELESAI,
@@ -95,12 +100,10 @@ class ListDataKoleksis extends ListRecords
                 'menunggu_verifikasi' => Tab::make('Menunggu Verifikasi')
                     ->badge($countMenunggu > 0 ? (string) $countMenunggu : null)
                     ->badgeColor('info')
-                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_VERIFIKATOR)),
-
-                'dikembalikan_ke_verifikator' => Tab::make('Dikembalikan ke Verifikator')
-                    ->badge($countDikembalikan > 0 ? (string) $countDikembalikan : null)
-                    ->badgeColor('danger')
-                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR)),
+                    ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('workflow_status', [
+                        DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                    ])),
 
                 'terkirim_ke_registrar' => Tab::make('Terkirim ke Registrar')
                     ->badge($countTerkirim > 0 ? (string) $countTerkirim : null)
@@ -109,6 +112,11 @@ class ListDataKoleksis extends ListRecords
                         DataKoleksi::WORKFLOW_REGISTRAR,
                         DataKoleksi::WORKFLOW_SELESAI,
                     ])),
+
+                'dikembalikan_ke_kurator' => Tab::make('Dikembalikan ke Kurator')
+                    ->badge($countDikembalikanKeKurator > 0 ? (string) $countDikembalikanKeKurator : null)
+                    ->badgeColor('danger')
+                    ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR)),
             ];
         }
 

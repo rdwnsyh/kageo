@@ -101,9 +101,9 @@ Opsi filter pada tabel `DataKoleksiResource` telah disesuaikan secara **dinamis*
      - 🔵 **Terkirim ke Verifikator** — badge jumlah data yang sudah diteruskan ke tahapan verifikasi/selanjutnya
      - 🔴 **Dikembalikan ke Kurator** — badge jumlah data yang dikembalikan oleh Verifikator untuk direvisi
    - **Verifikator Tabs**:
-     - 🔵 **Menunggu Verifikasi** *(Default Active)* — badge jumlah data berstatus `verifikator`
-     - 🔴 **Dikembalikan ke Verifikator** — badge jumlah data yang dikembalikan oleh Registrar
+     - 🔵 **Menunggu Verifikasi** *(Default Active)* — badge jumlah data berstatus `verifikator` & `dikembalikan_ke_verifikator`
      - 🟢 **Terkirim ke Registrar** — badge jumlah data yang sudah diteruskan ke Registrar/Selesai
+     - 🔴 **Dikembalikan ke Kurator** — badge jumlah data yang dikembalikan oleh Verifikator ke Kurator untuk direvisi
 
 ---
 
