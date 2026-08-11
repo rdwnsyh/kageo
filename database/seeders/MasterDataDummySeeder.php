@@ -160,5 +160,35 @@ class MasterDataDummySeeder extends Seeder
                 }
             }
         }
+
+        // 3. Data Koleksi Dummy untuk Antrian Registrar
+        $batuanKelompok = KelompokKoleksi::where('name', 'Batuan')->first() ?? KelompokKoleksi::first();
+        if ($batuanKelompok) {
+            $jenisFirst = JenisKoleksi::where('kelompok_koleksi_id', $batuanKelompok->id)->first();
+            $subFirst = $jenisFirst ? SubJenisKoleksi::where('jenis_koleksi_id', $jenisFirst->id)->first() : null;
+            $kode = $subFirst ? $subFirst->kode : 'BT';
+
+            for ($i = 1; $i <= 3; $i++) {
+                \App\Models\DataKoleksi::firstOrCreate(
+                    ['nama_koleksi' => "Sampel Koleksi UAT Registrar #{$i}"],
+                    [
+                        'kelompok_koleksi_id' => $batuanKelompok->id,
+                        'jenis_koleksi_id'    => $jenisFirst?->id,
+                        'sub_jenis_koleksi_id' => $subFirst?->id,
+                        'kode_koleksi'        => $kode,
+                        'workflow_status'     => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                        'satuan'              => 'Buah',
+                        'kondisi'             => 'Baik',
+                        'ditemukan'           => 'Dalam Negeri',
+                        'propinsi'            => 'Jawa Barat',
+                        'kota'                => 'Bandung',
+                        'no_registrasi'       => null,
+                        'no_inventaris'       => null,
+                        'created_by'          => $adminId,
+                        'updated_by'          => $adminId,
+                    ]
+                );
+            }
+        }
     }
 }
