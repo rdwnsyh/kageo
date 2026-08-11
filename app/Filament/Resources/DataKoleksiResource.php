@@ -54,6 +54,59 @@ class DataKoleksiResource extends Resource
 
     protected static ?string $slug = 'data-koleksi';
 
+    public static function getNavigationBadge(): ?string
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return null;
+        }
+
+        if ($user->isKurator()) {
+            $query = static::getModel()::whereIn('workflow_status', [
+                DataKoleksi::WORKFLOW_KURATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+            ]);
+            $count = $user->applyCollectionScopeToQuery($query)->count();
+            return $count > 0 ? (string) $count : null;
+        }
+
+        if ($user->isVerifikator()) {
+            $query = static::getModel()::whereIn('workflow_status', [
+                DataKoleksi::WORKFLOW_VERIFIKATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+            ]);
+            $count = $user->applyCollectionScopeToQuery($query)->count();
+            return $count > 0 ? (string) $count : null;
+        }
+
+        if ($user->isRegistrar()) {
+            $count = static::getModel()::where('workflow_status', DataKoleksi::WORKFLOW_REGISTRAR)->count();
+            return $count > 0 ? (string) $count : null;
+        }
+
+        return null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        $user = auth()->user();
+
+        if ($user?->isKurator()) {
+            return 'warning';
+        }
+
+        if ($user?->isVerifikator()) {
+            return 'info';
+        }
+
+        if ($user?->isRegistrar()) {
+            return 'primary';
+        }
+
+        return 'primary';
+    }
+
     public static function form(Form $form): Form
     {
         $step1Schema = [
