@@ -31,6 +31,23 @@ class PenetapanNupBmnResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    public static function getNavigationBadge(): ?string
+    {
+        $count = DataKoleksi::where('workflow_status', DataKoleksi::WORKFLOW_SELESAI)
+            ->whereNotNull('no_registrasi')
+            ->where(function ($query) {
+                $query->whereNull('nup_bmn')->orWhere('nup_bmn', '');
+            })
+            ->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
     public static function canViewAny(): bool
     {
         $user = auth()->user();
