@@ -35,7 +35,9 @@ class EditDataKoleksi extends EditRecord
                 ->modalHeading('Perubahan Data Belum Disimpan')
                 ->modalDescription('Terdapat perubahan data pada form. Simpan perubahan dan teruskan ke Verifikator?')
                 ->action(function ($record) {
-                    $this->save(shouldRedirect: false);
+                    if ($this->isFormDirty()) {
+                        $this->save(shouldRedirect: false);
+                    }
                     $this->record->update([
                         'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
                         'catatan_return'  => null,
@@ -63,7 +65,9 @@ class EditDataKoleksi extends EditRecord
                 ->modalHeading('Perubahan Data Belum Disimpan')
                 ->modalDescription('Terdapat perubahan data pada form. Simpan perubahan dan teruskan ke Registrar?')
                 ->action(function ($record) {
-                    $this->save(shouldRedirect: false);
+                    if ($this->isFormDirty()) {
+                        $this->save(shouldRedirect: false);
+                    }
                     $this->record->update([
                         'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
                         'catatan_return'  => null,
@@ -173,12 +177,19 @@ class EditDataKoleksi extends EditRecord
         return $data;
     }
 
+    public array $initialFormState = [];
+
+    protected function afterFill(): void
+    {
+        $this->initialFormState = $this->data;
+    }
+
     protected function isFormDirty(): bool
     {
-        try {
-            return $this->form->isDirty();
-        } catch (\Throwable $e) {
+        if (empty($this->initialFormState)) {
             return false;
         }
+
+        return $this->data !== $this->initialFormState;
     }
 }
