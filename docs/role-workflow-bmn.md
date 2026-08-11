@@ -24,8 +24,8 @@ Berdasarkan diagram alur kerja (SOP):
 ```
 [Data Entry] → Tambah data → Otomatis masuk ke Kurator (tidak ada tombol kirim)
      ↓           (Data Entry hanya bisa lihat datanya, tidak bisa edit)
-[Kurator] → Teruskan ke Verifikator (otomatis resolve berdasarkan scope user)
-          → Kembalikan ke Draft* (lihat catatan)
+[Kurator] → Simpan kurasi → Otomatis diteruskan ke Verifikator (tanpa tombol manual)
+          → Kembalikan ke Draft* (jika perlu pengembalian)
      ↓
 [Verifikator] → Teruskan ke Registrar
              → Kembalikan ke Kurator (jika ada koreksi)
@@ -45,7 +45,7 @@ Berdasarkan diagram alur kerja (SOP):
 | Role | Kemampuan |
 |---|---|
 | `Petugas Data Entry` | Tambah data baru (langsung masuk ke Kurator). **Hanya bisa lihat** data yang dia sendiri ajukan — tidak bisa edit setelah submit. |
-| `Kurator` | Lihat & kurasi koleksi sesuai scope yang di-set Admin. Teruskan ke Verifikator / Kembalikan ke draft. |
+| `Kurator` | Lihat & kurasi koleksi sesuai scope yang di-set Admin. Menyimpan edit otomatis meneruskan data ke Verifikator. |
 | `Verifikator` | Verifikasi koleksi sesuai scope yang di-set Admin. Teruskan ke Registrar / Kembalikan ke Kurator. |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator (tidak ke Kurator). |
 | `Admin BMN` | Hanya akses menu "Penetapan NUP BMN" untuk mengisi NUP. |
@@ -70,8 +70,8 @@ Berdasarkan diagram alur kerja (SOP):
 > - Data Entry bisa melihat riwayat data yang pernah diajukan (semua status)
 
 > **Catatan Kurator:**
-> - Kurator **hanya melihat data yang perlu dikurasi** saat ini (`workflow_status = 'kurator'` hasil dari Data Entry, atau `workflow_status = 'dikembalikan_ke_kurator'` revisi dari Verifikator)
-> - Setelah Kurator mengklik "Teruskan ke Verifikator", data tersebut **berpindah antrian** ke Verifikator dan tidak muncul lagi di antrian Kurator.
+> - Kurator **hanya melihat data yang perlu dikurasi** saat ini (`workflow_status = 'kurator'` dari Data Entry, atau `'dikembalikan_ke_kurator'` dari Verifikator)
+> - **Tidak ada tombol manual "Teruskan ke Verifikator"**. Saat Kurator menyimpan edit/kurasi data, status data **otomatis berpindah** ke `workflow_status = 'verifikator'` dan keluar dari antrian Kurator.
 
 ---
 

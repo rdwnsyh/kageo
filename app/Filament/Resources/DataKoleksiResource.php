@@ -946,36 +946,7 @@ class DataKoleksiResource extends Resource
                 // ─── Workflow Actions ─────────────────────────────────────────
 
 
-                // Kurator: teruskan ke verifikator
-                Tables\Actions\Action::make('teruskan_ke_verifikator')
-                    ->label('Teruskan ke Verifikator')
-                    ->icon('heroicon-o-arrow-right-circle')
-                    ->color('info')
-                    ->visible(fn ($record) =>
-                        auth()->user()?->can('workflow_teruskan_ke_verifikator') &&
-                        in_array($record->workflow_status, [
-                            \App\Models\DataKoleksi::WORKFLOW_KURATOR,
-                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                        ])
-                    )
-                    ->requiresConfirmation()
-                    ->modalHeading('Teruskan ke Verifikator?')
-                    ->modalDescription(function ($record) {
-                        $jenis = $record->jenis_koleksi?->nama_jenis_koleksi ?? '-';
-                        $verif = \App\Models\DataKoleksi::resolveVerifikatorType(
-                            $record->kelompok_koleksi_id,
-                            $jenis
-                        );
-                        return 'Data akan diteruskan ke: ' . ($verif ?? 'Verifikator terkait') . '.';
-                    })
-                    ->action(function ($record) {
-                        $record->update([
-                            'workflow_status'  => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                            'catatan_return'   => null,
-                        ]);
-                        \Filament\Notifications\Notification::make()
-                            ->success()->title('Data diteruskan ke Verifikator')->send();
-                    }),
+
 
                 // Kurator: kembalikan ke draft (hanya kurator yg bisa)
                 Tables\Actions\Action::make('kembalikan_ke_draft')

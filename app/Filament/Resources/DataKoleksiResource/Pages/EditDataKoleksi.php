@@ -63,6 +63,15 @@ class EditDataKoleksi extends EditRecord
             $data['umur_geologi_atas_id'] ?? null,
         );
 
+        // Saat Kurator selesai mengedit/mengkurasi data, status otomatis diteruskan ke Verifikator
+        if (auth()->user()?->isKurator() || in_array($this->record->workflow_status, [
+            \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+        ])) {
+            $data['workflow_status'] = \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR;
+            $data['catatan_return'] = null;
+        }
+
         return $data;
     }
 
