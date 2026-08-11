@@ -153,6 +153,7 @@ class PenetapanNupBmnResource extends Resource
                     ->label('Detail')
                     ->modalHeading('Detail Data Koleksi'),
             ])
+            ->recordAction(Tables\Actions\ViewAction::class)
             ->bulkActions([])
             ->emptyStateHeading('Belum ada koleksi yang selesai diregistrasi')
             ->emptyStateDescription('Koleksi akan muncul di sini setelah Registrar menyetujui data.');
@@ -161,8 +162,7 @@ class PenetapanNupBmnResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListPenetapanNupBmn::route('/'),
-            'edit'   => Pages\EditPenetapanNupBmn::route('/{record}/edit'),
+            'index' => Pages\ListPenetapanNupBmn::route('/'),
         ];
     }
 }
