@@ -58,6 +58,11 @@ class PenetapanNupBmnResource extends Resource
         return $user->isAdminBmn() || $user->isSuperAdmin() || $user->hasRole('Administrator') || $user->can('view_penetapan_nup_bmn');
     }
 
+    public static function canView($record): bool
+    {
+        return static::canViewAny();
+    }
+
     public static function canCreate(): bool
     {
         return false; // Admin BMN tidak bisa membuat data baru
@@ -153,7 +158,7 @@ class PenetapanNupBmnResource extends Resource
                     ->label('Detail')
                     ->modalHeading('Detail Data Koleksi'),
             ])
-            ->recordAction(Tables\Actions\ViewAction::class)
+            ->recordAction('view')
             ->bulkActions([])
             ->emptyStateHeading('Belum ada koleksi yang selesai diregistrasi')
             ->emptyStateDescription('Koleksi akan muncul di sini setelah Registrar menyetujui data.');
