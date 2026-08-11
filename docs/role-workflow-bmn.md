@@ -24,11 +24,11 @@ Berdasarkan diagram alur kerja (SOP):
 ```
 [Data Entry] → Tambah data → Otomatis masuk ke Kurator (tidak ada tombol kirim)
      ↓           (Data Entry hanya bisa lihat datanya, tidak bisa edit)
-[Kurator] → Simpan kurasi → Otomatis diteruskan ke Verifikator (tanpa tombol manual)
-          → Kembalikan ke Draft* (jika perlu pengembalian)
+[Kurator] → Klik "Teruskan ke Verifikator"* → Masuk ke antrian Verifikator
+          → Kembalikan ke Draft (jika perlu pengembalian)
      ↓
-[Verifikator] → Teruskan ke Registrar
-             → Kembalikan ke Kurator (jika ada koreksi)
+[Verifikator] → Klik "Teruskan ke Registrar"* → Masuk ke antrian Registrar
+              → Kembalikan ke Kurator (jika ada koreksi)
      ↓
 [Registrar] → Approve → no_registrasi & no_inventaris ter-generate otomatis
            → Kembalikan ke Verifikator (TIDAK bisa ke Kurator)
@@ -36,7 +36,7 @@ Berdasarkan diagram alur kerja (SOP):
 [SELESAI] → Admin BMN dapat mengisi NUP BMN
 ```
 
-> **\* Catatan kembalikan ke draft:** Jika Kurator mengembalikan data, status menjadi `draft` namun Data Entry **tetap tidak bisa mengedit** (hanya bisa melihat). Data Entry perlu menghubungi Admin/Kurator untuk koreksi data.
+> **\* Catatan tombol aksi:** Tombol aksi workflow (**"Teruskan ke Verifikator"**, **"Teruskan ke Registrar"**, **"Kembalikan ke ..."**) tersedia baik di **header halaman Edit** maupun di **tabel antrian data**. Menyimpan form edit biasa (*"Simpan"*) menyimpan perubahan data tanpa langsung mengubah status workflow sampai tombol penerusan diklik.
 
 ---
 
@@ -45,8 +45,8 @@ Berdasarkan diagram alur kerja (SOP):
 | Role | Kemampuan |
 |---|---|
 | `Petugas Data Entry` | Tambah data baru (langsung masuk ke Kurator). **Hanya bisa lihat** data yang dia sendiri ajukan — tidak bisa edit setelah submit. |
-| `Kurator` | Lihat & kurasi koleksi sesuai scope yang di-set Admin. Menyimpan edit otomatis meneruskan data ke Verifikator. |
-| `Verifikator` | Verifikasi koleksi sesuai scope yang di-set Admin. Teruskan ke Registrar / Kembalikan ke Kurator. |
+| `Kurator` | Lihat & kurasi koleksi. Klik **"Teruskan ke Verifikator"** untuk mengirim ke Verifikator, atau **"Kembalikan ke Draft"**. |
+| `Verifikator` | Lihat & verifikasi koleksi sesuai scope. Klik **"Teruskan ke Registrar"** atau **"Kembalikan ke Kurator"**. |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator (tidak ke Kurator). |
 | `Admin BMN` | Hanya akses menu "Penetapan NUP BMN" untuk mengisi NUP. |
 | `super_admin` | Bypass semua tahapan, bisa langsung buat & hapus data. |
@@ -69,13 +69,11 @@ Berdasarkan diagram alur kerja (SOP):
 > - Setelah data disimpan, Data Entry **hanya bisa melihat** (view), tidak bisa edit atau hapus
 > - Data Entry bisa melihat riwayat data yang pernah diajukan (semua status)
 
-> **Catatan Kurator:**
-> - Kurator **hanya melihat data yang perlu dikurasi** saat ini (`workflow_status = 'kurator'` dari Data Entry, atau `'dikembalikan_ke_kurator'` dari Verifikator)
-> - **Tidak ada tombol manual "Teruskan ke Verifikator"**. Saat Kurator menyimpan edit/kurasi data, status data **otomatis berpindah** ke `workflow_status = 'verifikator'` dan keluar dari antrian Kurator.
-
-> **Catatan Verifikator:**
-> - Saat Verifikator **mengklik baris/kolom tabel**, sistem **langsung membuka mode Edit** (`Pages\EditDataKoleksi`)
-> - Pada antrian/halaman Verifikator tersedia **tombol Edit**, tombol **"Teruskan ke Registrar"**, dan tombol **"Kembalikan ke Kurator"** (baik pada tabel maupun pada header halaman Edit)
+> **Catatan Kurator & Verifikator:**
+> - Saat pengguna mengklik baris/kolom tabel, sistem **langsung membuka mode Edit** (`Pages\EditDataKoleksi`)
+> - Pada **header halaman Edit** dan **tabel antrian** tersedia tombol aksi workflow:
+>   - **Kurator**: Tombol **"Teruskan ke Verifikator"** (warna biru/info) dan **"Kembalikan ke Draft"** (warna kuning/warning)
+>   - **Verifikator**: Tombol **"Teruskan ke Registrar"** (warna biru tua/primary) dan **"Kembalikan ke Kurator"** (warna merah/danger)
 
 ---
 

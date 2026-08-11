@@ -18,19 +18,76 @@ class EditDataKoleksi extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            // Kurator: teruskan ke verifikator
+            Actions\Action::make('teruskan_ke_verifikator')
+                ->label('Teruskan ke Verifikator')
+                ->icon('heroicon-o-paper-airplane')
+                ->color('info')
+                ->visible(fn ($record) =>
+                    (auth()->user()?->isKurator() || auth()->user()?->can('workflow_teruskan_ke_verifikator')) &&
+                    in_array($record->workflow_status, [
+                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_DRAFT,
+                    ])
+                )
+                ->requiresConfirmation()
+                ->modalHeading('Teruskan ke Verifikator?')
+                ->modalDescription('Data akan diteruskan ke antrian Verifikator.')
+                ->action(function ($record) {
+                    $record->update([
+                        'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        'catatan_return'  => null,
+                    ]);
+                    \Filament\Notifications\Notification::make()
+                        ->success()->title('Data berhasil diteruskan ke Verifikator')->send();
+                    $this->redirect(static::getResource()::getUrl('index'));
+                }),
+
+            // Kurator: kembalikan ke draft
+            Actions\Action::make('kembalikan_ke_draft')
+                ->label('Kembalikan ke Draft')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('warning')
+                ->visible(fn ($record) =>
+                    (auth()->user()?->isKurator() || auth()->user()?->can('workflow_kembalikan_ke_draft')) &&
+                    in_array($record->workflow_status, [
+                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                    ])
+                )
+                ->form([
+                    \Filament\Forms\Components\Textarea::make('catatan')
+                        ->label('Catatan / Alasan Pengembalian ke Draft')
+                        ->required()
+                        ->maxLength(500),
+                ])
+                ->action(function ($record, array $data) {
+                    $record->update([
+                        'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_DRAFT,
+                        'catatan_return'  => $data['catatan'],
+                    ]);
+                    \Filament\Notifications\Notification::make()
+                        ->warning()->title('Data dikembalikan ke draft')->send();
+                    $this->redirect(static::getResource()::getUrl('index'));
+                }),
+
+            // Verifikator: teruskan ke registrar
             Actions\Action::make('teruskan_ke_registrar')
                 ->label('Teruskan ke Registrar')
                 ->icon('heroicon-o-arrow-right-circle')
                 ->color('primary')
                 ->visible(fn ($record) =>
-                    auth()->user()?->can('workflow_teruskan_ke_registrar') &&
+                    (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_teruskan_ke_registrar')) &&
                     in_array($record->workflow_status, [
                         \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
                         \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
                     ])
                 )
                 ->requiresConfirmation()
                 ->modalHeading('Teruskan ke Registrar?')
+                ->modalDescription('Data akan diteruskan ke antrian Registrar.')
                 ->action(function ($record) {
                     $record->update([
                         'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
@@ -41,15 +98,17 @@ class EditDataKoleksi extends EditRecord
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
+            // Verifikator: kembalikan ke kurator
             Actions\Action::make('kembalikan_ke_kurator')
                 ->label('Kembalikan ke Kurator')
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('danger')
                 ->visible(fn ($record) =>
-                    auth()->user()?->can('workflow_kembalikan_ke_kurator') &&
+                    (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_kembalikan_ke_kurator')) &&
                     in_array($record->workflow_status, [
                         \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
                         \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
                     ])
                 )
                 ->form([
@@ -112,15 +171,6 @@ class EditDataKoleksi extends EditRecord
             $data['umur_geologi_bawah_id'] ?? null,
             $data['umur_geologi_atas_id'] ?? null,
         );
-
-        // Saat Kurator selesai mengedit/mengkurasi data, status otomatis diteruskan ke Verifikator
-        if (auth()->user()?->isKurator() || in_array($this->record->workflow_status, [
-            \App\Models\DataKoleksi::WORKFLOW_KURATOR,
-            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-        ])) {
-            $data['workflow_status'] = \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR;
-            $data['catatan_return'] = null;
-        }
 
         return $data;
     }
