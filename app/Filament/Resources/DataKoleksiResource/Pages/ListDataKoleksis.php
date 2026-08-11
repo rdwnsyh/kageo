@@ -14,31 +14,9 @@ class ListDataKoleksis extends ListRecords
 {
     protected static string $resource = DataKoleksiResource::class;
 
-    public ?string $approvedNoRegistrasi = null;
-    public ?string $approvedNoInventaris = null;
-
     protected function getHeaderActions(): array
     {
         return [
-            Actions\Action::make('showApprovalSuccessModal')
-                ->label('Penerbitan Nomor Berhasil')
-                ->modalHeading('🎉 Data Berhasil Disetujui!')
-                ->modalDescription('Nomor Registrasi dan Nomor Inventaris telah berhasil diterbitkan dan disimpan ke database:')
-                ->modalSubmitActionLabel('Tutup')
-                ->modalCancelAction(false)
-                ->form(fn () => [
-                    \Filament\Forms\Components\TextInput::make('no_registrasi_result')
-                        ->label('No. Registrasi')
-                        ->default($this->approvedNoRegistrasi)
-                        ->readOnly(),
-                    \Filament\Forms\Components\TextInput::make('no_inventaris_result')
-                        ->label('No. Inventaris')
-                        ->default($this->approvedNoInventaris ?? '-')
-                        ->readOnly(),
-                ])
-                ->action(function () {
-                    // Closed by user
-                }),
             Actions\CreateAction::make(),
         ];
     }
