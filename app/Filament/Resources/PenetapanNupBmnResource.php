@@ -155,6 +155,7 @@ class PenetapanNupBmnResource extends Resource
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
+                \App\Filament\Actions\WorkflowTimelineAction::table(),
             ])
             ->recordAction('view')
             ->bulkActions([])

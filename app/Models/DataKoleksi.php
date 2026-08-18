@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Concerns\Blameable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
@@ -492,5 +494,188 @@ class DataKoleksi extends Model implements HasMedia
             self::WORKFLOW_KEMBALI_KE_VERIFIKATOR   => 'danger',
             default                                 => 'gray',
         };
+    }
+
+    // ─── Workflow Timeline ────────────────────────────────────────────────────
+
+    /**
+     * Catat otomatis setiap perpindahan status workflow, dari mana pun
+     * perubahan berasal (form, tabel, import, maupun update manual).
+     */
+    protected static function booted(): void
+    {
+        static::created(function (self $record) {
+            $record->recordWorkflowTransition(null, $record->workflow_status ?: self::WORKFLOW_DRAFT);
+        });
+
+        static::updated(function (self $record) {
+            if (! $record->wasChanged('workflow_status')) {
+                return;
+            }
+
+            $record->recordWorkflowTransition(
+                $record->getOriginal('workflow_status'),
+                $record->workflow_status
+            );
+        });
+    }
+
+    public function workflow_histories(): HasMany
+    {
+        return $this->hasMany(WorkflowHistory::class)
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
+
+    /**
+     * Simpan satu baris riwayat workflow. Catatan pengembalian diambil
+     * otomatis dari kolom `catatan_return` bila statusnya berupa pengembalian.
+     */
+    public function recordWorkflowTransition(?string $from, ?string $to, ?string $catatan = null): void
+    {
+        if (blank($to) || $from === $to) {
+            return;
+        }
+
+        $isReturn = in_array($to, [
+            self::WORKFLOW_KEMBALI_KE_KURATOR,
+            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+        ], true);
+
+        $this->workflow_histories()->create([
+            'from_status' => $from,
+            'to_status'   => $to,
+            'user_id'     => Auth::id(),
+            'catatan'     => $catatan ?? ($isReturn ? $this->catatan_return : null),
+        ]);
+    }
+
+    /**
+     * Tahapan baku alur kerja koleksi, dipakai sebagai kerangka timeline.
+     *
+     * @return array<string, array{label: string, role: string, icon: string}>
+     */
+    public static function workflowSteps(): array
+    {
+        return [
+            self::WORKFLOW_DRAFT => [
+                'label' => 'Entry Data',
+                'role'  => 'Petugas Data Entry',
+                'icon'  => 'heroicon-o-pencil-square',
+            ],
+            self::WORKFLOW_KURATOR => [
+                'label' => 'Kurasi',
+                'role'  => 'Kurator',
+                'icon'  => 'heroicon-o-magnifying-glass',
+            ],
+            self::WORKFLOW_VERIFIKATOR => [
+                'label' => 'Verifikasi',
+                'role'  => 'Verifikator',
+                'icon'  => 'heroicon-o-shield-check',
+            ],
+            self::WORKFLOW_REGISTRAR => [
+                'label' => 'Penetapan & Registrasi',
+                'role'  => 'Registrar',
+                'icon'  => 'heroicon-o-clipboard-document-check',
+            ],
+            self::WORKFLOW_SELESAI => [
+                'label' => 'Selesai',
+                'role'  => 'Nomor registrasi & inventaris terbit',
+                'icon'  => 'heroicon-o-check-badge',
+            ],
+        ];
+    }
+
+    /**
+     * Urutan tahapan sebuah status (status pengembalian dihitung sebagai
+     * tahapan tujuan pengembaliannya).
+     */
+    public static function workflowStageIndex(?string $status): ?int
+    {
+        return match ($status) {
+            self::WORKFLOW_DRAFT                    => 0,
+            self::WORKFLOW_KURATOR,
+            self::WORKFLOW_KEMBALI_KE_KURATOR       => 1,
+            self::WORKFLOW_VERIFIKATOR,
+            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR   => 2,
+            self::WORKFLOW_REGISTRAR                => 3,
+            self::WORKFLOW_SELESAI                  => 4,
+            default                                 => null,
+        };
+    }
+
+    /**
+     * Nama tahapan dari sebuah status, mis. "Kurasi".
+     */
+    public static function workflowStageLabel(?string $status): string
+    {
+        $index = self::workflowStageIndex($status);
+        $steps = array_values(self::workflowSteps());
+
+        return $index === null ? '-' : $steps[$index]['label'];
+    }
+
+    /**
+     * Rangkuman timeline untuk ditampilkan di modal:
+     * kerangka tahapan + daftar kejadian kronologis.
+     *
+     * @return array{steps: array<int, array<string, mixed>>, events: \Illuminate\Support\Collection, progress: int, current: array{status: string, label: string, color: string}}
+     */
+    public function workflowTimeline(): array
+    {
+        $events = $this->workflow_histories()->with('user')->get();
+
+        $current = $this->workflow_status ?: self::WORKFLOW_DRAFT;
+        $currentIndex = self::workflowStageIndex($current) ?? 0;
+        $isSelesai = $current === self::WORKFLOW_SELESAI;
+
+        $steps = [];
+        $lastStepIndex = count(self::workflowSteps()) - 1;
+
+        foreach (array_values(self::workflowSteps()) as $index => $step) {
+            $isLastStep = $index === $lastStepIndex;
+
+            // Kejadian terakhir yang memasukkan data ke tahapan ini ...
+            $entered = $events
+                ->filter(fn (WorkflowHistory $event) => self::workflowStageIndex($event->to_status) === $index)
+                ->last();
+
+            // ... dan kejadian yang membawanya keluar dari tahapan ini (pelaku sebenarnya).
+            // Hanya dihitung yang terjadi SETELAH data masuk terakhir kali, supaya
+            // tahapan yang baru dikembalikan tidak memakai jejak putaran sebelumnya.
+            $completed = $events
+                ->filter(fn (WorkflowHistory $event) => self::workflowStageIndex($event->from_status) === $index
+                    && self::workflowStageIndex($event->to_status) !== $index
+                    && ($entered === null || $event->id > $entered->id))
+                ->last();
+
+            $steps[] = [
+                ...$step,
+                'state' => match (true) {
+                    $index < $currentIndex, $isSelesai => 'done',
+                    $index === $currentIndex           => 'current',
+                    // Tahapan di depan yang pernah dilalui lalu datanya dikembalikan.
+                    $entered !== null                  => 'revisit',
+                    default                            => 'pending',
+                },
+                'is_last' => $isLastStep,
+                // Tahapan terakhir tidak punya "keluar" — pelakunya adalah yang menyetujui.
+                'at'      => $isLastStep ? null : $entered?->created_at,
+                'done_at' => $isLastStep ? $entered?->created_at : $completed?->created_at,
+                'done_by' => $isLastStep ? $entered?->actor : $completed?->actor,
+                'note'    => $entered?->catatan,
+            ];
+        }
+
+        return [
+            'steps'    => $steps,
+            'events'   => $events->reverse()->values(), // relasi sudah urut naik → dibalik jadi terbaru dulu
+            'progress' => $lastStepIndex > 0 ? (int) round($currentIndex / $lastStepIndex * 100) : 0,
+            'current'  => [
+                'status' => $current,
+                'label'  => self::workflowStatusLabels()[$current] ?? $current,
+                'color'  => self::workflowStatusColor($current),
+            ],
+        ];
     }
 }

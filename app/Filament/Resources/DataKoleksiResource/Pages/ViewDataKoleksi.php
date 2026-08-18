@@ -141,6 +141,8 @@ class ViewDataKoleksi extends ViewRecord
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
+            \App\Filament\Actions\WorkflowTimelineAction::page(),
+
             Actions\EditAction::make()
                 ->visible($canEditOrDelete),
             Actions\DeleteAction::make()

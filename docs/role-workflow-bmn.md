@@ -208,6 +208,56 @@ Saat user Kurator/Verifikator membuka Data Koleksi:
 
 ---
 
+## Timeline Progres Koleksi
+
+Setiap baris data pada **daftar koleksi** (dan pada menu **Penetapan NUP BMN**) memiliki tombol aksi **🕐 Timeline**. Tombol ini **dapat diakses semua role** dan hanya menampilkan data (read-only, tidak mengubah apa pun).
+
+Isi modal Timeline:
+
+**Ringkasan (selalu tampil di atas)** — nama koleksi, no. registrasi/inventaris, badge status saat ini, **tanggal dibuat**, **tanggal pembaruan terakhir**, dan bar progres alur kerja (0–100%).
+
+Di bawahnya ada **2 tab**:
+
+### Tab 1 — Timeline
+
+Kerangka baku 5 tahap: `Entry Data → Kurasi → Verifikasi → Penetapan & Registrasi → Selesai`, masing-masing dengan penanda:
+
+| Penanda | Arti |
+|---|---|
+| 🟢 Selesai | Tahapan sudah dilewati |
+| 🔵 Sedang berjalan | Posisi data saat ini |
+| 🟠 Pernah dilalui | Tahapan di depan yang sudah pernah dilewati, lalu data dikembalikan |
+| ⚪ Belum dikerjakan | Tahapan yang belum tersentuh |
+
+Setiap tahapan **selalu menampilkan tanggal** dalam format Indonesia (mis. `11 Agustus 2026, 20:58`):
+
+- **Masuk antrian** — kapan data masuk ke tahapan tersebut
+- **Diproses** — kapan tahapan itu diselesaikan, beserta **siapa** yang memprosesnya (nama + role); tahapan terakhir memakai label **Tanggal selesai**
+- Bila belum ada datanya, tanggal ditulis apa adanya: `belum ada tanggal`, `masih dalam proses`, atau `tidak tercatat` (untuk data lama yang jejaknya tidak ada di `activity_log`)
+- Catatan/alasan pengembalian ditampilkan sebagai kotak merah pada tahapan terkait
+
+### Tab 2 — Riwayat
+
+Daftar kronologis (terbaru di atas) seluruh perpindahan status, dengan **badge jumlah kejadian** pada judul tab. Tiap baris berisi judul kejadian, **tanggal & jam**, pelaku, serta catatan/alasan pengembalian. Jika pelaku tidak tercatat (mis. data hasil seeder/impor), bagian "oleh ..." disembunyikan dan hanya tanggal yang tampil.
+
+### Tabel `workflow_histories` *(BARU)*
+
+| Kolom | Tipe | Nullable | Keterangan |
+|---|---|---|---|
+| `id` | bigint PK | - | Primary key |
+| `data_koleksi_id` | bigint FK | - | Referensi ke `data_koleksis.id` (*cascade on delete*) |
+| `from_status` | string(30) | ✅ | Status asal (null = data baru dibuat) |
+| `to_status` | string(30) | - | Status tujuan |
+| `user_id` | bigint FK | ✅ | Pelaku perpindahan (null → ditampilkan sebagai "Sistem") |
+| `catatan` | text | ✅ | Catatan/alasan, terisi otomatis dari `catatan_return` saat pengembalian |
+| `timestamps` | - | - | `created_at` dipakai sebagai waktu kejadian |
+
+**Pencatatan otomatis.** Riwayat ditulis lewat model event `created` / `updated` pada `DataKoleksi` (`booted()` → `recordWorkflowTransition()`), sehingga **semua** jalur perubahan status ikut tercatat — tombol di tabel, header halaman Edit/View, wizard Create, maupun Import CSV — tanpa perlu menambah kode di tiap tombol.
+
+**Data lama.** Migration melakukan *backfill* riwayat dari tabel `activity_log` (spatie/laravel-activitylog), sehingga koleksi yang sudah ada sebelum fitur ini tetap punya timeline. Jika sebuah data tidak punya jejak di `activity_log`, dibuatkan entri awal dari kolom `created_by` / `created_at`.
+
+---
+
 ## Manajemen Scope di User Resource (Admin)
 
 ### Form User — Tambahan untuk Kurator & Verifikator
@@ -282,15 +332,21 @@ Resource baru: `PenetapanNupBmnResource`
 - `app/Filament/Resources/PenetapanNupBmnResource.php`
 - `app/Filament/Resources/PenetapanNupBmnResource/Pages/ListPenetapanNupBmn.php`
 - `app/Filament/Resources/PenetapanNupBmnResource/Pages/EditPenetapanNupBmn.php`
+- `database/migrations/2026_08_18_000000_create_workflow_histories_table.php` *(timeline + backfill dari activity_log)*
+- `app/Models/WorkflowHistory.php` *(riwayat perpindahan status)*
+- `app/Filament/Actions/WorkflowTimelineAction.php` *(tombol Timeline untuk tabel & header halaman)*
+- `resources/views/filament/data-koleksi/workflow-timeline.blade.php` *(tampilan modal timeline)*
 
 ### Dimodifikasi
-- `app/Models/DataKoleksi.php` — konstanta WORKFLOW_*, logika filter berdasarkan scope user
+- `app/Models/DataKoleksi.php` — konstanta WORKFLOW_*, logika filter berdasarkan scope user, pencatatan & penyusunan timeline workflow
 - `app/Models/User.php` — helper methods + relasi ke `user_collection_scopes`
 - `app/Filament/Resources/UserResource.php` — tambah form scope koleksi saat role Kurator/Verifikator
-- `app/Filament/Resources/DataKoleksiResource.php` — query scope per role+scope, badge status, workflow actions, filter
+- `app/Filament/Resources/DataKoleksiResource.php` — query scope per role+scope, badge status, workflow actions, filter, tombol Timeline
 - `app/Filament/Resources/DataKoleksiResource/Pages/CreateDataKoleksi.php` — `workflow_status = draft`, hapus auto-generate nomor
 - `database/seeders/ShieldSeeder.php` — role Kurator & Verifikator (bukan 5 role terpisah)
 - `database/seeders/UserSeeder.php` — akun testing + scope koleksi
+- `app/Filament/Resources/PenetapanNupBmnResource.php` — tombol Timeline pada tabel Admin BMN
+- `app/Filament/Resources/DataKoleksiResource/Pages/ViewDataKoleksi.php` & `EditDataKoleksi.php` — tombol Timeline di header
 
 ---
 
@@ -337,3 +393,4 @@ php artisan db:seed --class=WorkflowDataTestingSeeder
 5. Login sebagai **Registrar** → lihat data masuk → klik "Approve & Terbitkan Nomor" → no_registrasi & no_inventaris ter-generate otomatis
 6. Login sebagai **Admin BMN** → buka menu "Penetapan NUP BMN" → isi NUP → simpan
 7. Login sebagai **Super Admin** → bisa lihat semua data tanpa filter, bisa buat/hapus langsung
+8. Login sebagai **role mana pun** → pada daftar koleksi klik tombol **Timeline** di baris data → modal menampilkan tahapan, pelaku, waktu, dan catatan pengembalian

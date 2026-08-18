@@ -106,6 +106,8 @@ class EditDataKoleksi extends EditRecord
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
+            \App\Filament\Actions\WorkflowTimelineAction::page(),
+
             Actions\ViewAction::make(),
             Actions\DeleteAction::make(),
             Actions\Action::make('back')

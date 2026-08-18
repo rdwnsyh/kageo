@@ -1241,6 +1241,9 @@ class DataKoleksiResource extends Resource
                             ->warning()->title('Data dikembalikan ke Verifikator')->send();
                     }),
 
+                // ─── Timeline progres (semua role bisa lihat) ─────────────────
+                \App\Filament\Actions\WorkflowTimelineAction::table(),
+
                 // ─── Standard actions ─────────────────────────────────────────
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
