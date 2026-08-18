@@ -77,6 +77,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->font('Inter', provider: GoogleFontProvider::class)
             ->defaultThemeMode(\Filament\Enums\ThemeMode::Light)
+            ->darkMode(false)
             ->favicon(asset('images/favicon.ico'))
             ->sidebarCollapsibleOnDesktop()
             ->databaseNotifications()
