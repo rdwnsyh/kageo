@@ -528,8 +528,46 @@ class DataKoleksi extends Model implements HasMedia
     }
 
     /**
-     * Simpan satu baris riwayat workflow. Catatan pengembalian diambil
-     * otomatis dari kolom `catatan_return` bila statusnya berupa pengembalian.
+     * Catatan sementara (bukan kolom DB) yang ikut tersimpan ke riwayat
+     * workflow saat status berpindah. Diisi lewat `moveWorkflowTo()`
+     * atau langsung sebelum `save()` pada halaman create/edit.
+     */
+    public ?string $workflowCatatan = null;
+
+    /**
+     * Pindahkan data ke tahapan workflow berikutnya sekaligus menyimpan
+     * catatan opsional dari pengirim. Catatan disimpan di riwayat workflow
+     * sehingga petugas tahap berikutnya bisa membacanya.
+     *
+     * @param  array<string, mixed>  $attributes  kolom lain yang ikut diperbarui
+     */
+    public function moveWorkflowTo(string $status, ?string $catatan = null, array $attributes = []): void
+    {
+        $this->workflowCatatan = filled($catatan) ? trim($catatan) : null;
+
+        try {
+            $this->update(array_merge([
+                'workflow_status' => $status,
+                // Kolom catatan_return tetap dipakai khusus untuk pengembalian.
+                'catatan_return'  => self::isReturnStatus($status) ? $this->workflowCatatan : null,
+            ], $attributes));
+        } finally {
+            $this->workflowCatatan = null;
+        }
+    }
+
+    public static function isReturnStatus(?string $status): bool
+    {
+        return in_array($status, [
+            self::WORKFLOW_KEMBALI_KE_KURATOR,
+            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+        ], true);
+    }
+
+    /**
+     * Simpan satu baris riwayat workflow. Catatan diambil dari argumen,
+     * dari catatan sementara `workflowCatatan`, atau dari kolom
+     * `catatan_return` bila statusnya berupa pengembalian.
      */
     public function recordWorkflowTransition(?string $from, ?string $to, ?string $catatan = null): void
     {
@@ -537,17 +575,41 @@ class DataKoleksi extends Model implements HasMedia
             return;
         }
 
-        $isReturn = in_array($to, [
-            self::WORKFLOW_KEMBALI_KE_KURATOR,
-            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-        ], true);
+        $catatan ??= $this->workflowCatatan;
 
         $this->workflow_histories()->create([
             'from_status' => $from,
             'to_status'   => $to,
             'user_id'     => Auth::id(),
-            'catatan'     => $catatan ?? ($isReturn ? $this->catatan_return : null),
+            'catatan'     => $catatan ?? (self::isReturnStatus($to) ? $this->catatan_return : null),
         ]);
+    }
+
+    /**
+     * Catatan dari perpindahan status terakhir — inilah pesan yang perlu
+     * dibaca petugas tahap berjalan. Mengembalikan null bila pengirim
+     * tidak menuliskan catatan apa pun.
+     */
+    public function currentWorkflowNote(): ?WorkflowHistory
+    {
+        $last = WorkflowHistory::query()
+            ->where('data_koleksi_id', $this->getKey())
+            ->orderByDesc('id')
+            ->first();
+
+        if ($last && filled($last->catatan)) {
+            return $last;
+        }
+
+        // Cadangan untuk data lama yang catatannya hanya ada di kolom koleksi.
+        if (filled($this->catatan_return) && self::isReturnStatus($this->workflow_status)) {
+            return new WorkflowHistory([
+                'to_status' => $this->workflow_status,
+                'catatan'   => $this->catatan_return,
+            ]);
+        }
+
+        return null;
     }
 
     /**

@@ -31,17 +31,26 @@ class EditDataKoleksi extends EditRecord
                         \App\Models\DataKoleksi::WORKFLOW_DRAFT,
                     ])
                 )
-                ->requiresConfirmation(fn () => $this->isFormDirty())
-                ->modalHeading('Perubahan Data Belum Disimpan')
-                ->modalDescription('Terdapat perubahan data pada form. Simpan perubahan dan teruskan ke Verifikator?')
-                ->action(function ($record) {
+                ->modalHeading('Teruskan ke Verifikator?')
+                ->modalDescription(fn () => $this->isFormDirty()
+                    ? 'Terdapat perubahan data pada form. Perubahan akan ikut disimpan sebelum data diteruskan.'
+                    : 'Data akan diteruskan ke antrian Verifikator.')
+                ->modalSubmitActionLabel('Teruskan')
+                ->form([
+                    \Filament\Forms\Components\Textarea::make('catatan')
+                        ->label('Catatan untuk Verifikator (opsional)')
+                        ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Verifikator membuka data ini.')
+                        ->maxLength(500)
+                        ->rows(3),
+                ])
+                ->action(function ($record, array $data) {
                     if ($this->isFormDirty()) {
                         $this->save(shouldRedirect: false);
                     }
-                    $this->record->update([
-                        'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                        'catatan_return'  => null,
-                    ]);
+                    $this->record->moveWorkflowTo(
+                        \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        $data['catatan'] ?? null,
+                    );
                     \Filament\Notifications\Notification::make()
                         ->success()->title('Data berhasil diteruskan ke Verifikator')->send();
                     $this->redirect(static::getResource()::getUrl('index'));
@@ -61,17 +70,26 @@ class EditDataKoleksi extends EditRecord
                         \App\Models\DataKoleksi::WORKFLOW_KURATOR,
                     ])
                 )
-                ->requiresConfirmation(fn () => $this->isFormDirty())
-                ->modalHeading('Perubahan Data Belum Disimpan')
-                ->modalDescription('Terdapat perubahan data pada form. Simpan perubahan dan teruskan ke Registrar?')
-                ->action(function ($record) {
+                ->modalHeading('Teruskan ke Registrar?')
+                ->modalDescription(fn () => $this->isFormDirty()
+                    ? 'Terdapat perubahan data pada form. Perubahan akan ikut disimpan sebelum data diteruskan.'
+                    : 'Data akan diteruskan ke antrian Penetapan & Registrasi.')
+                ->modalSubmitActionLabel('Teruskan')
+                ->form([
+                    \Filament\Forms\Components\Textarea::make('catatan')
+                        ->label('Catatan untuk Registrar (opsional)')
+                        ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Registrar membuka data ini.')
+                        ->maxLength(500)
+                        ->rows(3),
+                ])
+                ->action(function ($record, array $data) {
                     if ($this->isFormDirty()) {
                         $this->save(shouldRedirect: false);
                     }
-                    $this->record->update([
-                        'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
-                        'catatan_return'  => null,
-                    ]);
+                    $this->record->moveWorkflowTo(
+                        \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                        $data['catatan'] ?? null,
+                    );
                     \Filament\Notifications\Notification::make()
                         ->success()->title('Data diteruskan ke Registrar')->send();
                     $this->redirect(static::getResource()::getUrl('index'));
@@ -90,17 +108,21 @@ class EditDataKoleksi extends EditRecord
                         \App\Models\DataKoleksi::WORKFLOW_KURATOR,
                     ])
                 )
+                ->modalHeading('Kembalikan ke Kurator?')
+                ->modalSubmitActionLabel('Kembalikan')
                 ->form([
                     \Filament\Forms\Components\Textarea::make('catatan')
                         ->label('Catatan / Alasan Pengembalian ke Kurator')
+                        ->helperText('Catatan ini tampil untuk Kurator saat membuka data ini.')
                         ->required()
-                        ->maxLength(500),
+                        ->maxLength(500)
+                        ->rows(3),
                 ])
                 ->action(function ($record, array $data) {
-                    $record->update([
-                        'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                        'catatan_return'  => $data['catatan'],
-                    ]);
+                    $record->moveWorkflowTo(
+                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        $data['catatan'],
+                    );
                     \Filament\Notifications\Notification::make()
                         ->warning()->title('Data dikembalikan ke Kurator')->send();
                     $this->redirect(static::getResource()::getUrl('index'));
@@ -142,6 +164,12 @@ class EditDataKoleksi extends EditRecord
 
     protected function beforeSave(): void
     {
+        // Catatan opsional dari wizard ikut disimpan ke riwayat workflow
+        // ketika data diteruskan ke Kurator.
+        $this->record->workflowCatatan = filled($this->data['catatan_workflow'] ?? null)
+            ? trim($this->data['catatan_workflow'])
+            : null;
+
         $data = $this->data;
 
         if ($data['ruang_penyimpanan'] === 'Non Storage') {

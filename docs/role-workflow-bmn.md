@@ -295,6 +295,40 @@ Ketika Admin membuat/mengedit user dan memilih role `Kurator` atau `Verifikator`
 
 ---
 
+## Catatan Antar Tahapan
+
+Setiap aksi perpindahan status bisa disertai **catatan**. Catatan disimpan di
+`workflow_histories.catatan` (bukan kolom baru pada `data_koleksis`) dan otomatis
+tampil untuk petugas tahap berikutnya saat membuka View atau Edit data.
+
+| Aksi | Pelaku | Catatan |
+|---|---|---|
+| Simpan & Teruskan ke Kurator (wizard) | Data Entry | opsional |
+| Teruskan ke Verifikator | Kurator | opsional |
+| Teruskan ke Registrar | Verifikator | opsional |
+| Approve & Terbitkan Nomor | Registrar | opsional |
+| Kembalikan ke Kurator | Verifikator | **wajib** |
+| Kembalikan ke Verifikator | Registrar | **wajib** |
+
+Catatan pengembalian tetap ikut disimpan di kolom `data_koleksis.catatan_return`
+supaya kompatibel dengan data lama; catatan penerusan biasa hanya tersimpan di riwayat.
+
+**Tampilan untuk role tujuan** — panel di bagian atas form (View & Edit) menampilkan
+catatan perpindahan status terakhir beserta nama pelaku dan waktunya:
+
+- status pengembalian → judul panel `⚠️ Alasan Pengembalian / Catatan Revisi`
+- status penerusan biasa → judul panel `📝 Catatan dari Pengirim`
+- tidak ada catatan → panel disembunyikan
+
+Semua catatan juga muncul di modal **Timeline** (tab Riwayat).
+
+Implementasi: `DataKoleksi::moveWorkflowTo($status, $catatan, $atribut)` menjadi satu
+pintu untuk semua aksi workflow, dan `DataKoleksi::currentWorkflowNote()` dipakai form
+untuk menampilkan catatan tahap berjalan. Pada wizard create/edit draft, catatan diambil
+dari field `catatan_workflow` (tidak di-dehydrate, jadi tidak perlu kolom DB).
+
+---
+
 ## Nomor Registrasi & Inventaris
 
 - **Tahap Data Entry, Kurator, & Verifikator**: Input `no_registrasi` dan `no_inventaris` **sepenuhnya disembunyikan** dari form create maupun form edit (`visible` false).
@@ -346,7 +380,9 @@ Resource baru: `PenetapanNupBmnResource`
 - `database/seeders/ShieldSeeder.php` — role Kurator & Verifikator (bukan 5 role terpisah)
 - `database/seeders/UserSeeder.php` — akun testing + scope koleksi
 - `app/Filament/Resources/PenetapanNupBmnResource.php` — tombol Timeline pada tabel Admin BMN
-- `app/Filament/Resources/DataKoleksiResource/Pages/ViewDataKoleksi.php` & `EditDataKoleksi.php` — tombol Timeline di header
+- `app/Filament/Resources/DataKoleksiResource/Pages/ViewDataKoleksi.php` & `EditDataKoleksi.php` — tombol Timeline di header, catatan opsional pada aksi workflow
+- `app/Filament/Resources/DataKoleksiResource.php` — panel catatan dari pengirim, field `catatan_workflow` di wizard, aksi workflow memakai `moveWorkflowTo()`
+- `app/Filament/Resources/DataKoleksiResource/Pages/CreateDataKoleksi.php` — catatan wizard ikut ke riwayat workflow
 
 ---
 
@@ -394,3 +430,5 @@ php artisan db:seed --class=WorkflowDataTestingSeeder
 6. Login sebagai **Admin BMN** → buka menu "Penetapan NUP BMN" → isi NUP → simpan
 7. Login sebagai **Super Admin** → bisa lihat semua data tanpa filter, bisa buat/hapus langsung
 8. Login sebagai **role mana pun** → pada daftar koleksi klik tombol **Timeline** di baris data → modal menampilkan tahapan, pelaku, waktu, dan catatan pengembalian
+9. Login sebagai **Verifikator** → pada daftar koleksi, baris data yang berstatus `verifikator`/`dikembalikan_ke_verifikator` punya tombol **Teruskan ke Registrar** (catatan opsional) dan **Kembalikan ke Kurator** (catatan wajib)
+10. Isi catatan saat meneruskan data → login sebagai role tujuan → buka View/Edit data tersebut → panel catatan tampil di bagian atas form

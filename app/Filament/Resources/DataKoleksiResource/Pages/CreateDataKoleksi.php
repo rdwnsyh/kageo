@@ -86,6 +86,24 @@ class CreateDataKoleksi extends CreateRecord
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Catatan opsional dari wizard ikut tersimpan ke riwayat workflow
+     * data yang baru dibuat, supaya Kurator bisa membacanya.
+     */
+    protected function handleRecordCreation(array $data): \Illuminate\Database\Eloquent\Model
+    {
+        $record = new (static::getModel())();
+
+        $record->workflowCatatan = filled($this->data['catatan_workflow'] ?? null)
+            ? trim($this->data['catatan_workflow'])
+            : null;
+
+        $record->fill($data);
+        $record->save();
+
+        return $record;
+    }
+
     public function create(bool $another = false): void
     {
         $this->tempIsSubmitting = true;

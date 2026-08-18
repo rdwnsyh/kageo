@@ -80,6 +80,11 @@ class ViewDataKoleksi extends ViewRecord
                             ->default($noInv ?? '-')
                             ->readOnly()
                             ->required(),
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan Persetujuan (opsional)')
+                            ->helperText('Boleh dikosongkan. Bila diisi, catatan tersimpan di riwayat data ini.')
+                            ->maxLength(500)
+                            ->rows(3),
                     ];
                 })
                 ->action(function ($record, array $data) {
@@ -101,12 +106,14 @@ class ViewDataKoleksi extends ViewRecord
                         }
                     }
 
-                    $record->update([
-                        'workflow_status' => DataKoleksi::WORKFLOW_SELESAI,
-                        'no_registrasi'  => $noReg,
-                        'no_inventaris'  => $noInv,
-                        'catatan_return' => null,
-                    ]);
+                    $record->moveWorkflowTo(
+                        DataKoleksi::WORKFLOW_SELESAI,
+                        $data['catatan'] ?? null,
+                        [
+                            'no_registrasi' => $noReg,
+                            'no_inventaris' => $noInv,
+                        ],
+                    );
 
                     \Filament\Notifications\Notification::make()
                         ->success()
@@ -125,17 +132,21 @@ class ViewDataKoleksi extends ViewRecord
                     (auth()->user()?->isRegistrar() || auth()->user()?->can('workflow_kembalikan_ke_verifikator')) &&
                     $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR
                 )
+                ->modalHeading('Kembalikan ke Verifikator?')
+                ->modalSubmitActionLabel('Kembalikan')
                 ->form([
                     \Filament\Forms\Components\Textarea::make('catatan')
                         ->label('Catatan / Alasan Pengembalian ke Verifikator')
+                        ->helperText('Catatan ini tampil untuk Verifikator saat membuka data ini.')
                         ->required()
-                        ->maxLength(500),
+                        ->maxLength(500)
+                        ->rows(3),
                 ])
                 ->action(function ($record, array $data) {
-                    $record->update([
-                        'workflow_status' => DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                        'catatan_return'  => $data['catatan'],
-                    ]);
+                    $record->moveWorkflowTo(
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        $data['catatan'],
+                    );
                     \Filament\Notifications\Notification::make()
                         ->warning()->title('Data dikembalikan ke Verifikator')->send();
                     $this->redirect(static::getResource()::getUrl('index'));

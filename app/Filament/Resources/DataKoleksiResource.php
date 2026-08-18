@@ -139,14 +139,35 @@ class DataKoleksiResource extends Resource
     public static function form(Form $form): Form
     {
         $step1Schema = [
-            Forms\Components\Section::make('⚠️ Alasan Pengembalian / Catatan Revisi')
-                ->description('Catatan pengembalian data untuk diperbaiki/dilengkapi:')
+            // Catatan dari petugas tahap sebelumnya (pengembalian maupun penerusan biasa).
+            Forms\Components\Section::make(fn (?DataKoleksi $record) => DataKoleksi::isReturnStatus($record?->workflow_status)
+                ? '⚠️ Alasan Pengembalian / Catatan Revisi'
+                : '📝 Catatan dari Pengirim')
+                ->description(fn (?DataKoleksi $record) => DataKoleksi::isReturnStatus($record?->workflow_status)
+                    ? 'Catatan pengembalian data untuk diperbaiki/dilengkapi:'
+                    : 'Catatan dari petugas yang meneruskan data ini:')
                 ->schema([
                     Forms\Components\Placeholder::make('catatan_return_display')
                         ->label('')
-                        ->content(fn (?DataKoleksi $record) => $record?->catatan_return ?? '-'),
+                        ->content(function (?DataKoleksi $record) {
+                            $note = $record?->currentWorkflowNote();
+
+                            if (! $note) {
+                                return '-';
+                            }
+
+                            $meta = collect([
+                                $note->actor,
+                                $note->created_at?->locale('id')->translatedFormat('d F Y, H:i'),
+                            ])->filter()->implode(' · ');
+
+                            return new \Illuminate\Support\HtmlString(
+                                e($note->catatan)
+                                . ($meta ? '<span class="mt-1 block text-xs text-gray-500">' . e($meta) . '</span>' : '')
+                            );
+                        }),
                 ])
-                ->visible(fn (?DataKoleksi $record) => ! empty($record?->catatan_return))
+                ->visible(fn (?DataKoleksi $record) => $record?->currentWorkflowNote() !== null)
                 ->columnSpanFull(),
 
             Forms\Components\Select::make('kelompok_koleksi_id')
@@ -705,6 +726,20 @@ class DataKoleksiResource extends Resource
                 ->acceptedFileTypes(['application/pdf'])
                 ->disk('public')
                 ->helperText('Format: PDF. Maksimal: 2MB.'),
+
+            // Catatan opsional yang ikut terkirim ke petugas tahap berikutnya.
+            // Tidak disimpan sebagai kolom koleksi, melainkan ke riwayat workflow.
+            Forms\Components\Textarea::make('catatan_workflow')
+                ->label('Catatan untuk Kurator (opsional)')
+                ->helperText('Catatan ini akan tampil untuk Kurator saat membuka data ini. Boleh dikosongkan.')
+                ->maxLength(500)
+                ->rows(3)
+                ->dehydrated(false)
+                // Hanya relevan saat data masih di tangan Data Entry, karena
+                // tombol wizard mengirimkannya ke Kurator.
+                ->visible(fn (string $operation, ?DataKoleksi $record) => $operation === 'create'
+                    || ($operation === 'edit' && $record?->workflow_status === DataKoleksi::WORKFLOW_DRAFT))
+                ->columnSpanFull(),
         ];
 
         if ($form->getOperation() === 'view') {
@@ -1120,14 +1155,21 @@ class DataKoleksiResource extends Resource
                             \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
                         ])
                     )
-                    ->requiresConfirmation()
                     ->modalHeading('Teruskan ke Verifikator?')
                     ->modalDescription('Data akan diteruskan ke antrian Verifikator.')
-                    ->action(function ($record) {
-                        $record->update([
-                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                            'catatan_return'  => null,
-                        ]);
+                    ->modalSubmitActionLabel('Teruskan')
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan untuk Verifikator (opsional)')
+                            ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Verifikator membuka data ini.')
+                            ->maxLength(500)
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                            $data['catatan'] ?? null,
+                        );
                         \Filament\Notifications\Notification::make()
                             ->success()->title('Data berhasil diteruskan ke Verifikator')->send();
                     }),
@@ -1140,19 +1182,27 @@ class DataKoleksiResource extends Resource
                     ->icon('heroicon-o-arrow-right-circle')
                     ->color('primary')
                     ->visible(fn ($record) =>
-                        auth()->user()?->can('workflow_teruskan_ke_registrar') &&
+                        (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_teruskan_ke_registrar')) &&
                         in_array($record->workflow_status, [
                             \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
                             \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
                         ])
                     )
-                    ->requiresConfirmation()
                     ->modalHeading('Teruskan ke Registrar?')
-                    ->action(function ($record) {
-                        $record->update([
-                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
-                            'catatan_return'  => null,
-                        ]);
+                    ->modalDescription('Data akan diteruskan ke antrian Penetapan & Registrasi.')
+                    ->modalSubmitActionLabel('Teruskan')
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan untuk Registrar (opsional)')
+                            ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Registrar membuka data ini.')
+                            ->maxLength(500)
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                            $data['catatan'] ?? null,
+                        );
                         \Filament\Notifications\Notification::make()
                             ->success()->title('Data diteruskan ke Registrar')->send();
                     }),
@@ -1163,23 +1213,27 @@ class DataKoleksiResource extends Resource
                     ->icon('heroicon-o-arrow-uturn-left')
                     ->color('danger')
                     ->visible(fn ($record) =>
-                        auth()->user()?->can('workflow_kembalikan_ke_kurator') &&
+                        (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_kembalikan_ke_kurator')) &&
                         in_array($record->workflow_status, [
                             \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
                             \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
                         ])
                     )
+                    ->modalHeading('Kembalikan ke Kurator?')
+                    ->modalSubmitActionLabel('Kembalikan')
                     ->form([
                         \Filament\Forms\Components\Textarea::make('catatan')
                             ->label('Catatan / Alasan Pengembalian ke Kurator')
+                            ->helperText('Catatan ini tampil untuk Kurator saat membuka data ini.')
                             ->required()
-                            ->maxLength(500),
+                            ->maxLength(500)
+                            ->rows(3),
                     ])
                     ->action(function ($record, array $data) {
-                        $record->update([
-                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                            'catatan_return'  => $data['catatan'],
-                        ]);
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                            $data['catatan'],
+                        );
                         \Filament\Notifications\Notification::make()
                             ->warning()->title('Data dikembalikan ke Kurator')->send();
                     }),
@@ -1193,22 +1247,30 @@ class DataKoleksiResource extends Resource
                         auth()->user()?->can('workflow_approve_registrar') &&
                         $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_REGISTRAR
                     )
-                    ->requiresConfirmation()
                     ->modalHeading('Approve & Terbitkan Nomor?')
                     ->modalDescription('Apakah Anda yakin ingin menyetujui data ini? Nomor Registrasi dan Nomor Inventaris akan diterbitkan secara otomatis oleh sistem.')
                     ->modalSubmitActionLabel('Ya, Approve & Terbitkan')
                     ->modalCancelActionLabel('Batal')
-                    ->action(function ($record, $livewire) {
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan Persetujuan (opsional)')
+                            ->helperText('Boleh dikosongkan. Bila diisi, catatan tersimpan di riwayat data ini.')
+                            ->maxLength(500)
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, $livewire, array $data) {
                         $noRegistrasi = \App\Models\DataKoleksi::generateNextNoRegistrasi();
                         $noInventaris = \App\Models\DataKoleksi::generateNextNoInventaris(
                             $record->kode_koleksi
                         );
-                        $record->update([
-                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_SELESAI,
-                            'no_registrasi'  => $noRegistrasi,
-                            'no_inventaris'  => $noInventaris,
-                            'catatan_return' => null,
-                        ]);
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                            $data['catatan'] ?? null,
+                            [
+                                'no_registrasi' => $noRegistrasi,
+                                'no_inventaris' => $noInventaris,
+                            ],
+                        );
 
                         if (property_exists($livewire, 'approvedNoRegistrasi')) {
                             $livewire->approvedNoRegistrasi = $noRegistrasi;
@@ -1233,10 +1295,10 @@ class DataKoleksiResource extends Resource
                             ->maxLength(500),
                     ])
                     ->action(function ($record, array $data) {
-                        $record->update([
-                            'workflow_status' => \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                            'catatan_return'  => $data['catatan'],
-                        ]);
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                            $data['catatan'],
+                        );
                         \Filament\Notifications\Notification::make()
                             ->warning()->title('Data dikembalikan ke Verifikator')->send();
                     }),
