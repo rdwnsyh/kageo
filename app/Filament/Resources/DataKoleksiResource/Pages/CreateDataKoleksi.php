@@ -133,11 +133,12 @@ class CreateDataKoleksi extends CreateRecord
         $data['workflow_status'] = $this->targetWorkflowStatus ?? DataKoleksi::WORKFLOW_DRAFT;
 
         // No. registrasi hanya di-generate saat create untuk Super Admin / Administrator
+        $noRegistrasi = $data['no_registrasi'] ?? null;
         if (! auth()->user()?->isSuperAdmin() && ! auth()->user()?->hasRole('Administrator')) {
             $data['no_registrasi'] = null;
             $data['no_inventaris'] = null;
+            $noRegistrasi = null;
         } else {
-            $noRegistrasi = $data['no_registrasi'] ?? null;
             if (empty($noRegistrasi)) {
                 $noRegistrasi = DataKoleksi::generateNextNoRegistrasi();
                 $data['no_registrasi'] = $noRegistrasi;
