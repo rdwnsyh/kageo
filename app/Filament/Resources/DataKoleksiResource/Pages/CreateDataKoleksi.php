@@ -53,6 +53,48 @@ class CreateDataKoleksi extends CreateRecord
             });
     }
 
+    public function simpanKeVerifikatorAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeVerifikator')
+            ->modalHeading('Simpan & Teruskan ke Verifikator?')
+            ->modalDescription('Data akan disimpan dan diteruskan ke antrian Verifikator.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Verifikator (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Verifikator membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                $this->data['catatan_workflow'] = $data['catatan'] ?? null;
+                $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_VERIFIKATOR;
+                $this->create();
+            });
+    }
+
+    public function simpanKeRegistrarAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeRegistrar')
+            ->modalHeading('Simpan & Teruskan ke Registrar?')
+            ->modalDescription('Data akan disimpan dan diteruskan ke antrian Penetapan & Registrasi.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Registrar (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Registrar membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                $this->data['catatan_workflow'] = $data['catatan'] ?? null;
+                $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_REGISTRAR;
+                $this->create();
+            });
+    }
+
     public function saveWithStatus(string $status): void
     {
         $this->targetWorkflowStatus = $status === 'kurator'
@@ -69,9 +111,12 @@ class CreateDataKoleksi extends CreateRecord
 
     protected function getCreatedNotificationTitle(): ?string
     {
-        return $this->targetWorkflowStatus === DataKoleksi::WORKFLOW_KURATOR
-            ? 'Data berhasil disimpan dan diteruskan ke Kurator'
-            : 'Data berhasil disimpan sebagai Draft';
+        return match ($this->targetWorkflowStatus) {
+            DataKoleksi::WORKFLOW_KURATOR => 'Data berhasil disimpan dan diteruskan ke Kurator',
+            DataKoleksi::WORKFLOW_VERIFIKATOR => 'Data berhasil disimpan dan diteruskan ke Verifikator',
+            DataKoleksi::WORKFLOW_REGISTRAR => 'Data berhasil disimpan dan diteruskan ke Registrar',
+            default => 'Data berhasil disimpan sebagai Draft',
+        };
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array

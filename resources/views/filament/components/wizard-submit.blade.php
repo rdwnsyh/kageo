@@ -1,6 +1,11 @@
+@php
+    $record = $record ?? ($this->record ?? (method_exists($this, 'getRecord') ? $this->getRecord() : null));
+    $user = auth()->user();
+@endphp
+
 <div class="flex flex-wrap items-center gap-3">
-    @if (isset($record) && $record?->exists && auth()->user()?->isKurator())
-        {{-- Kurator di Edit --}}
+    @if ($user?->isKurator())
+        {{-- Kurator --}}
         <x-filament::button
             wire:click="mountAction('simpanKeVerifikator')"
             type="button"
@@ -8,8 +13,8 @@
         >
             Simpan &amp; Teruskan ke Verifikator
         </x-filament::button>
-    @elseif (isset($record) && $record?->exists && auth()->user()?->isVerifikator())
-        {{-- Verifikator di Edit --}}
+    @elseif ($user?->isVerifikator())
+        {{-- Verifikator --}}
         <x-filament::button
             wire:click="mountAction('simpanKeRegistrar')"
             type="button"
