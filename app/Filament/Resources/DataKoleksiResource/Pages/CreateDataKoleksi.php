@@ -32,6 +32,27 @@ class CreateDataKoleksi extends CreateRecord
         ];
     }
 
+    public function simpanKeKuratorAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeKurator')
+            ->modalHeading('Simpan & Teruskan ke Kurator?')
+            ->modalDescription('Data akan disimpan dan diteruskan ke antrian Kurator.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Kurator (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Kurator membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                $this->data['catatan_workflow'] = $data['catatan'] ?? null;
+                $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_KURATOR;
+                $this->create();
+            });
+    }
+
     public function saveWithStatus(string $status): void
     {
         $this->targetWorkflowStatus = $status === 'kurator'

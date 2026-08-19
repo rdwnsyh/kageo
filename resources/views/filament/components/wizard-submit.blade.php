@@ -1,26 +1,26 @@
 <div class="flex flex-wrap items-center gap-3">
     @if (isset($record) && $record?->exists && auth()->user()?->isKurator())
-        {{-- Kurator di Edit: pakai header action yang sudah terdaftar & punya modal catatan --}}
+        {{-- Kurator di Edit --}}
         <x-filament::button
-            wire:click="mountAction('teruskan_ke_verifikator')"
+            wire:click="mountAction('simpanKeVerifikator')"
             type="button"
             color="primary"
         >
             Simpan &amp; Teruskan ke Verifikator
         </x-filament::button>
     @elseif (isset($record) && $record?->exists && auth()->user()?->isVerifikator())
-        {{-- Verifikator di Edit: pakai header action yang sudah terdaftar & punya modal catatan --}}
+        {{-- Verifikator di Edit --}}
         <x-filament::button
-            wire:click="mountAction('teruskan_ke_registrar')"
+            wire:click="mountAction('simpanKeRegistrar')"
             type="button"
             color="primary"
         >
             Simpan &amp; Teruskan ke Registrar
         </x-filament::button>
     @else
-        {{-- Data Entry di Create / Edit Draft --}}
+        {{-- Data Entry Create / Edit draft --}}
         <x-filament::button
-            wire:click="saveWithStatus('kurator')"
+            wire:click="mountAction('simpanKeKurator')"
             type="button"
             color="primary"
         >

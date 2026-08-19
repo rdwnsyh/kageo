@@ -56,45 +56,6 @@ class EditDataKoleksi extends EditRecord
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
-
-            // Verifikator: teruskan ke registrar
-            Actions\Action::make('teruskan_ke_registrar')
-                ->label('Teruskan ke Registrar')
-                ->icon('heroicon-o-arrow-right-circle')
-                ->color('primary')
-                ->visible(fn ($record) =>
-                    (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_teruskan_ke_registrar')) &&
-                    in_array($record->workflow_status, [
-                        \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
-                    ])
-                )
-                ->modalHeading('Teruskan ke Registrar?')
-                ->modalDescription(fn () => $this->isFormDirty()
-                    ? 'Terdapat perubahan data pada form. Perubahan akan ikut disimpan sebelum data diteruskan.'
-                    : 'Data akan diteruskan ke antrian Penetapan & Registrasi.')
-                ->modalSubmitActionLabel('Teruskan')
-                ->form([
-                    \Filament\Forms\Components\Textarea::make('catatan')
-                        ->label('Catatan untuk Registrar (opsional)')
-                        ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Registrar membuka data ini.')
-                        ->maxLength(500)
-                        ->rows(3),
-                ])
-                ->action(function ($record, array $data) {
-                    if ($this->isFormDirty()) {
-                        $this->save(shouldRedirect: false);
-                    }
-                    $this->record->moveWorkflowTo(
-                        \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
-                        $data['catatan'] ?? null,
-                    );
-                    \Filament\Notifications\Notification::make()
-                        ->success()->title('Data diteruskan ke Registrar')->send();
-                    $this->redirect(static::getResource()::getUrl('index'));
-                }),
-
             // Verifikator: kembalikan ke kurator
             Actions\Action::make('kembalikan_ke_kurator')
                 ->label('Kembalikan ke Kurator')
@@ -138,6 +99,92 @@ class EditDataKoleksi extends EditRecord
                 ->url(static::getResource()::getUrl('index')),
         ];
     }
+
+    public function simpanKeKuratorAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeKurator')
+            ->modalHeading('Simpan & Teruskan ke Kurator?')
+            ->modalDescription(fn () => $this->isFormDirty()
+                ? 'Terdapat perubahan data pada form. Perubahan akan ikut disimpan sebelum data diteruskan ke Kurator.'
+                : 'Data akan disimpan dan diteruskan ke antrian Kurator.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Kurator (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Kurator membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                $this->record->workflowCatatan = filled($data['catatan'] ?? null)
+                    ? trim($data['catatan'])
+                    : null;
+                $this->targetWorkflowStatus = \App\Models\DataKoleksi::WORKFLOW_KURATOR;
+                $this->save();
+            });
+    }
+
+    public function simpanKeVerifikatorAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeVerifikator')
+            ->modalHeading('Simpan & Teruskan ke Verifikator?')
+            ->modalDescription(fn () => $this->isFormDirty()
+                ? 'Terdapat perubahan data pada form. Perubahan akan ikut disimpan sebelum data diteruskan ke Verifikator.'
+                : 'Data akan disimpan dan diteruskan ke antrian Verifikator.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Verifikator (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Verifikator membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                if ($this->isFormDirty()) {
+                    $this->save(shouldRedirect: false);
+                }
+                $this->record->moveWorkflowTo(
+                    \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                    $data['catatan'] ?? null,
+                );
+                \Filament\Notifications\Notification::make()
+                    ->success()->title('Data berhasil disimpan dan diteruskan ke Verifikator')->send();
+                $this->redirect(static::getResource()::getUrl('index'));
+            });
+    }
+
+    public function simpanKeRegistrarAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeRegistrar')
+            ->modalHeading('Simpan & Teruskan ke Registrar?')
+            ->modalDescription(fn () => $this->isFormDirty()
+                ? 'Terdapat perubahan data pada form. Perubahan akan ikut disimpan sebelum data diteruskan ke Registrar.'
+                : 'Data akan disimpan dan diteruskan ke antrian Penetapan & Registrasi.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Registrar (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Registrar membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                if ($this->isFormDirty()) {
+                    $this->save(shouldRedirect: false);
+                }
+                $this->record->moveWorkflowTo(
+                    \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                    $data['catatan'] ?? null,
+                );
+                \Filament\Notifications\Notification::make()
+                    ->success()->title('Data berhasil disimpan dan diteruskan ke Registrar')->send();
+                $this->redirect(static::getResource()::getUrl('index'));
+            });
+    }
+
 
     public ?string $targetWorkflowStatus = null;
 
