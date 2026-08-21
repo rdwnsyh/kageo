@@ -7,12 +7,16 @@ use Illuminate\Http\RedirectResponse;
 
 class LogoutResponse implements Contractable
 {
-  public function toResponse($request): RedirectResponse
-  {
-    if (app()->environment('local')) {
-      return redirect()->route('filament.admin.auth.login');
+    /**
+     * Fallback logout Filament.
+     *
+     * Jalur normal sudah dicegat FilamentSSOLogout (yang tahu apakah sesi ini
+     * lahir dari SSO dan mengarahkan ke end-session endpoint Keycloak bila
+     * perlu). Di sini sengaja TIDAK dilempar ke route('login.sso'): user yang
+     * baru saja logout akan langsung silent-auth masuk lagi.
+     */
+    public function toResponse($request): RedirectResponse
+    {
+        return redirect()->route('filament.admin.auth.login');
     }
-    // Redirect to SSO login instead of default login route
-    return redirect()->route('login.sso');
-  }
 }

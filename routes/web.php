@@ -35,8 +35,15 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', LoginPage::class)->name('login');
 });
 
-// SSO Routes
+// SSO Routes — I AM ESDM (Keycloak / OIDC).
+// Webhook back-channel logout WAJIB di luar middleware auth/guest: dipanggil
+// server-to-server oleh Keycloak, tanpa cookie dan tanpa token CSRF.
+Route::post('/auth/backchannel-logout', [SSOController::class, 'backchannelLogout'])
+    ->name('sso.backchannel-logout');
+
 Route::get('/login/sso', [SSOController::class, 'login'])->name('login.sso');
+Route::get('/auth/callback', [SSOController::class, 'callback'])->name('sso.callback');
+Route::match(['get', 'post'], '/logout/sso', [SSOController::class, 'logout'])->name('sso.logout');
 
 // Admin route - redirect to SSO login  
 // Route::get('/admin/login', [SSOController::class, 'login'])->name('filament.admin.auth.login');

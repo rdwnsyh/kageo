@@ -31,10 +31,16 @@ class LoginPage extends Component
         if (Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
             session()->regenerate();
 
-            // Login via password: JANGAN tandai sebagai sesi SSO. Hapus flag kalau
-            // sempat tertinggal dari sesi SSO sebelumnya di browser yang sama, supaya
-            // logout nanti tidak salah dialihkan ke CAS Single Logout.
-            session()->forget('login_via_sso');
+            // Login via password: JANGAN tandai sebagai sesi SSO. Bersihkan sisa
+            // state SSO kalau browser ini sebelumnya dipakai login lewat Keycloak,
+            // supaya logout nanti tidak salah dialihkan ke end-session endpoint.
+            session()->forget([
+                'login_via_sso',
+                'keycloak_session_sid',
+                'keycloak_id_token',
+                'keycloak_refresh_token',
+                'last_session_check',
+            ]);
             $user = Auth::user();
             $permissionCount = $user->getPermissionCount();
 

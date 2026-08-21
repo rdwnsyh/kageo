@@ -194,6 +194,9 @@ class AdminPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
                 \App\Http\Middleware\FilamentSSOLogout::class,
+                // Panel Filament tidak memakai grup middleware 'web', jadi
+                // sinkronisasi sesi SSO harus didaftarkan di sini juga.
+                \App\Http\Middleware\CheckKeycloakSession::class,
             ])
             ->authMiddleware([
                 Authenticate::class,

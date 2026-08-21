@@ -47,6 +47,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         'email',
         'password',
         'nip',
+        'keycloak_id',
         'email_verified_at',
         'type',
         'person_id',

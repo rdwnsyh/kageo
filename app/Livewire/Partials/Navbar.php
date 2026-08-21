@@ -3,6 +3,7 @@
 namespace App\Livewire\Partials;
 
 use App\Helpers\CartManagement;
+use App\Http\Controllers\Auth\SSOController;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -23,65 +24,33 @@ class Navbar extends Component
     }
 
     /**
-     * ✅ Handle Logout - Internal User (SSO)
+     * Logout untuk sesi yang lahir dari SSO I AM ESDM.
+     *
+     * Sesi lokal dihancurkan lebih dulu, lalu browser diarahkan ke end-session
+     * endpoint Keycloak supaya global session-nya ikut ditutup.
      */
     public function logoutSSO()
     {
         $user = Auth::user();
-        $isAdminOrSimilar = $user && !$user->hasAnyRole(['Pengunjung', 'Peminjam']);
+        $isAdminOrSimilar = $user && ! $user->hasAnyRole(['Pengunjung', 'Peminjam']);
+        $viaSso = (bool) session('login_via_sso');
 
-        // Logout user
-        Auth::logout();
-        session()->invalidate();
-        session()->regenerateToken();
-        session()->forget(['cas_user', 'cas_attributes', 'pending_sso_user']);
+        $redirectTo = SSOController::terminateSession(request(), $viaSso, $isAdminOrSimilar);
 
-        // Skip CAS redirect on local development
-        if (config('app.env') === 'local') {
-            if ($isAdminOrSimilar) {
-                return redirect()->route('filament.admin.auth.login')->with('success', 'Logout successful');
-            }
-            return redirect()->route('login')->with('success', 'Logout successful');
-        }
-
-        // Build CAS Login URL
-        $casHostname = config('cas.cas_hostname');
-        $casPort = config('cas.cas_port', 443);
-        $casUri = config('cas.cas_uri', '/cas');
-        
-        $serviceUrl = $isAdminOrSimilar 
-            ? route('filament.admin.auth.login') 
-            : route('login.sso');
-
-        $casLoginUrl = sprintf(
-            'https://%s:%d%s/login?service=%s',
-            $casHostname,
-            $casPort,
-            $casUri,
-            urlencode($serviceUrl)
-        );
-
-        // Redirect ke CAS Login
-        return redirect($casLoginUrl);
+        return redirect()->away($redirectTo);
     }
 
     /**
-     * ✅ Handle Logout - External User (Regular)
+     * Logout biasa (login email/password).
      */
     public function logoutRegular()
     {
         $user = Auth::user();
-        $isAdminOrSimilar = $user && !$user->hasAnyRole(['Pengunjung', 'Peminjam']);
+        $isAdminOrSimilar = $user && ! $user->hasAnyRole(['Pengunjung', 'Peminjam']);
 
-        Auth::logout();
-        session()->invalidate();
-        session()->regenerateToken();
+        $redirectTo = SSOController::terminateSession(request(), false, $isAdminOrSimilar);
 
-        if ($isAdminOrSimilar) {
-            return redirect()->route('filament.admin.auth.login')->with('success', 'Logout successful');
-        }
-
-        return redirect()->route('login')->with('success', 'Logout successful');
+        return redirect()->to($redirectTo)->with('success', 'Logout successful');
     }
 
     public function render()
