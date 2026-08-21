@@ -277,6 +277,14 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
     }
 
     /**
+     * Role Manajemen: hanya memantau laporan & progres input koleksi (read-only).
+     */
+    public function isManajemen(): bool
+    {
+        return $this->hasRole('Manajemen');
+    }
+
+    /**
      * Get foto URL
      */
     public function getFotoUrlAttribute(): ?string

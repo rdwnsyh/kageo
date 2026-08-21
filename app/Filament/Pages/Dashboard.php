@@ -20,6 +20,11 @@ class Dashboard extends BaseDashboard
                 return;
             }
 
+            if ($user->isManajemen()) {
+                redirect(LaporanKoleksi::getUrl());
+                return;
+            }
+
             if ($user->hasRole('Auditor')) {
                 redirect('/admin/activitylogs');
                 return;

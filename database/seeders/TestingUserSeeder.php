@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 
@@ -27,6 +28,7 @@ class TestingUserSeeder extends Seeder
             'Verifikator',
             'Registrar',
             'Admin BMN',
+            'Manajemen',
         ];
 
         foreach ($roles as $roleName) {
@@ -84,6 +86,13 @@ class TestingUserSeeder extends Seeder
                 'type'     => 'internal',
                 'roles'    => ['Admin BMN'],
             ],
+            [
+                'name'     => 'Manajemen Testing',
+                'email'    => 'manajemen@kageo.id',
+                'nip'      => '9999999908',
+                'type'     => 'internal',
+                'roles'    => ['Manajemen'],
+            ],
         ];
 
         foreach ($testingUsers as $u) {
@@ -100,10 +109,18 @@ class TestingUserSeeder extends Seeder
             );
 
             $user->syncRoles($u['roles']);
+
+            // Mutator User::setPasswordAttribute mengosongkan password untuk user
+            // `internal` (login via SSO) dan cast `hashed` akan meng-hash ulang nilai
+            // yang sudah di-hash. Tulis hash langsung ke DB — pola yang sama dipakai
+            // UserSeeder — supaya akun testing tetap bisa login lokal dgn "password".
+            DB::table('users')->where('id', $user->id)->update([
+                'password' => Hash::make('password'),
+            ]);
         }
 
         if (isset($this->command)) {
-            $this->command->info('TestingUserSeeder: 7 Akun user testing berhasil dibuat / diperbarui. (Password: password)');
+            $this->command->info('TestingUserSeeder: 8 Akun user testing berhasil dibuat / diperbarui. (Password: password)');
         }
     }
 }

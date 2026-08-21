@@ -35,6 +35,10 @@ class ShieldSeeder extends Seeder
         $workflowVerifikator = ['workflow_teruskan_ke_registrar', 'workflow_kembalikan_ke_kurator'];
         $workflowRegistrar  = ['workflow_approve_registrar', 'workflow_kembalikan_ke_verifikator'];
 
+        // Laporan — halaman "Laporan Input Koleksi" (widget di dalamnya ikut
+        // permission halaman karena hanya dirender dari halaman tersebut).
+        $laporanKoleksi = ['page_LaporanKoleksi'];
+
         // Dashboard
         $dashboard = ['page_Dashboard', 'widget_StatsOverview', 'widget_PeminjamanChartWidget', 'widget_PengembalianChartWidget', 'widget_LoanReturnChartWidget'];
 
@@ -89,6 +93,7 @@ class ShieldSeeder extends Seeder
             'restore_view::storage', 'restore_any_view::storage', 'replicate_view::storage', 'reorder_view::storage',
             'delete_view::storage', 'delete_any_view::storage', 'force_delete_view::storage', 'force_delete_any_view::storage',
             ...$dashboard,
+            ...$laporanKoleksi,
         ]);
 
         $rolesWithPermissions = [
@@ -184,6 +189,18 @@ class ShieldSeeder extends Seeder
                     'update_penetapan_nup_bmn',
                     ...$dashboard,
                 ],
+            ],
+
+            // ─── Manajemen ────────────────────────────────────────────────────
+            // Read-only: memantau laporan input koleksi (progres per petugas &
+            // per kelompok koleksi, difilter per rentang tanggal).
+            [
+                'name' => 'Manajemen',
+                'guard_name' => 'web',
+                'permissions' => array_merge(
+                    ['view_data::koleksi', 'view_any_data::koleksi'],
+                    $laporanKoleksi,
+                ),
             ],
 
             // ─── Non-panel roles ──────────────────────────────────────────────

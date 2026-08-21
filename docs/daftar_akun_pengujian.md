@@ -29,6 +29,7 @@ Berikut adalah daftar akun uji lokal yang telah didaftarkan di database (seeder 
 | 17 | **Verif Paleobotani** | `verif.paleo@kageo.id` | Verifikator | Internal (NIP: `4455667792`) | Workflow Stage 3: Scope Fosil Paleobotani |
 | 18 | **Registrar** | `registrar@kageo.id` | Registrar | Internal (NIP: `5566778800`) | Workflow Stage 4: Pengesahan & No. Registrasi/Inventaris |
 | 19 | **Admin BMN** | `adminbmn@kageo.id` | Admin BMN | Internal (NIP: `6677889900`) | Penetapan NUP BMN (Inline Edit) |
+| 20 | **Manajemen Testing** | `manajemen@kageo.id` | Manajemen | Internal (NIP: `9999999908`) | Monitoring: Laporan Input Koleksi (read-only) |
 
 ---
 
@@ -42,6 +43,7 @@ Berikut adalah daftar akun uji lokal yang telah didaftarkan di database (seeder 
   * **Transaksi**: *Data Peminjaman*, *Data Pengembalian*
   * **Storage Location**: *Data Storage*, *Data Lantai*
   * **Penetapan NUP BMN**: *Penetapan NUP BMN*
+  * **Laporan**: *Laporan Input Koleksi*
   * **User Management**: *Data Users*, *Roles*, *Activity Log*
 * **Fitur & Otorisasi**: Akses penuh (bypass) ke seluruh modul, tombol CRUD, Import CSV, dan aksi workflow di semua tahapan.
 
@@ -52,6 +54,7 @@ Berikut adalah daftar akun uji lokal yang telah didaftarkan di database (seeder 
   * **Jenis Koleksi Geologi**: *Kelompok Koleksi*, *Jenis Koleksi*, *Sub Jenis Koleksi*
   * **Transaksi**: *Data Peminjaman*, *Data Pengembalian*
   * **Storage Location**: *Data Storage*, *Data Lantai*
+  * **Laporan**: *Laporan Input Koleksi*
 * **Menu Tersembunyi**: **User Management** & **Penetapan NUP BMN** disembunyikan seluruhnya.
 
 ### C. Peran: **Petugas Data Entry** & **Data Entry** (`dataentry2@kageo.id` / `dataentry@kageo.id` / `budi1@mail`)
@@ -109,12 +112,23 @@ Berikut adalah daftar akun uji lokal yang telah didaftarkan di database (seeder 
   * Menampilkan daftar koleksi yang sudah berstatus `selesai` (setelah di-approve Registrar).
   * Pengisian **NUP BMN** dilakukan secara *inline edit* langsung pada tabel.
 
-### H. Peran: **Auditor** (`auditor@kageo.id`)
+### H. Peran: **Manajemen** (`manajemen@kageo.id`)
+* **Ekspektasi Tampilan Menu**:
+  * **Master Data**: *Data Koleksi* *(read-only)*
+  * **Laporan**: *Laporan Input Koleksi*
+* **Menu Tersembunyi**: Dashboard, Jenis Koleksi Geologi, Transaksi, Storage Location, Penetapan NUP BMN, User Management, tombol **Import CSV**, serta tombol Tambah/Edit/Hapus pada Data Koleksi.
+* **Perilaku Pengalihan**: Saat login ke `/admin`, sistem otomatis mengalihkan pengguna ke `/admin/laporan-koleksi`.
+* **Alur Pengujian**:
+  * Halaman laporan menampilkan kartu ringkasan, grafik tren input, grafik progres per petugas, grafik progres per kelompok koleksi, serta tabel rincian per petugas dan per kelompok koleksi.
+  * Ubah **Tanggal Mulai**/**Tanggal Akhir** atau klik pintasan **Hari Ini / Minggu Ini / Bulan Ini / Bulan Lalu / Tahun Ini** → seluruh angka, grafik, dan tabel ikut menyesuaikan.
+  * Filter **Kelompok Koleksi** dan **Petugas** mempersempit laporan; filter tersimpan di session saat halaman dibuka kembali.
+
+### I. Peran: **Auditor** (`auditor@kageo.id`)
 * **Ekspektasi Tampilan Menu**:
   * **User Management**: *Activity Log* saja
 * **Perilaku Pengalihan**: Saat login ke `/admin`, sistem otomatis mengalihkan pengguna ke `/admin/activitylogs`. Semua modul selain Activity Log disembunyikan.
 
-### I. Peran: **Peminjam** & **Pengunjung** (`peminjam@kageo.id` / `pengunjung@kageo.id` / `tri.haryanto@esdm.go.id`)
+### J. Peran: **Peminjam** & **Pengunjung** (`peminjam@kageo.id` / `pengunjung@kageo.id` / `tri.haryanto@esdm.go.id`)
 * **Ekspektasi Perilaku**:
   * **Admin Panel**: Akses langsung ke `/admin` mengembalikan **Error Page 404 (Not Found)**.
   * **Frontend (`/koleksi`)**:

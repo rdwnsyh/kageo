@@ -19,6 +19,9 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Subpath URL (mis. /kageo) tidak dipakai saat testing: route di-generate
+             dari root supaya request test tidak 404. -->
+        <env name="APP_BASE_PATH" value=""/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>

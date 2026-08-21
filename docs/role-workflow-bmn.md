@@ -49,6 +49,7 @@ Berdasarkan diagram alur kerja (SOP):
 | `Verifikator` | Lihat & verifikasi koleksi sesuai scope. Klik **"Teruskan ke Registrar"** atau **"Kembalikan ke Kurator"**. *(Tidak ada fitur Import CSV)* |
 | `Registrar` | Approve final → generate no. registrasi & inventaris. Bisa kembalikan ke Verifikator. *(Tidak ada fitur Import CSV)* |
 | `Admin BMN` | Akses menu **"Penetapan NUP BMN"**. Mengisi NUP BMN secara **inline langsung di tabel** pada data yang sudah di-approve oleh Registrar. |
+| `Manajemen` | **Read-only**. Akses menu **"Laporan Input Koleksi"** untuk memantau progres input data: per petugas dan per kelompok koleksi, difilter per rentang tanggal, lengkap dengan grafik. Bisa melihat (tidak mengedit) seluruh Data Koleksi. |
 | `super_admin` / `Administrator` | Bypass semua tahapan, bisa buat, edit, hapus, **Import CSV**, dan akses seluruh menu (termasuk Penetapan NUP BMN). |
 
 ---
@@ -62,6 +63,7 @@ Berdasarkan diagram alur kerja (SOP):
 | `Verifikator` | Semua data `workflow_status = verifikator` atau `dikembalikan_ke_verifikator`, sesuai scope kelompok/jenis koleksinya |
 | `Registrar` | Semua data dengan `workflow_status = registrar` |
 | `Admin BMN` | Hanya menu Penetapan NUP BMN — data dengan `workflow_status = selesai` |
+| `Manajemen` | Semua data tanpa filter, **read-only** (tanpa tombol Tambah/Edit/Hapus/Import) |
 | `super_admin` / `Administrator` | Semua data tanpa filter |
 
 > **Catatan Alur Form Wizard & Tombol Aksi (`CreateDataKoleksi` / `EditDataKoleksi`):**
@@ -86,6 +88,7 @@ Opsi filter pada tabel `DataKoleksiResource` telah disesuaikan secara **dinamis*
    - **Verifikator**: Hanya menampilkan opsi `Menunggu Verifikator` & `Dikembalikan ke Verifikator`.
    - **Registrar**: Hanya menampilkan opsi `Menunggu Registrar`.
    - **Super Admin / Administrator**: Menampilkan seluruh opsi status workflow.
+   - **Manajemen**: Menampilkan seluruh opsi status workflow (read-only).
 
 2. **Filter Kelompok & Jenis Koleksi**:
    - Opsi pilihan Kelompok dan Jenis Koleksi pada filter disaring otomatis hanya menampilkan kelompok/jenis yang berada dalam **scope penugasan** user Kurator/Verifikator tersebut.
@@ -357,6 +360,79 @@ Resource baru: `PenetapanNupBmnResource`
 
 ---
 
+## Menu Laporan Input Koleksi (Manajemen)
+
+Role **`Manajemen`** dibuat untuk kebutuhan pemantauan (monitoring) pimpinan: melihat
+laporan input data koleksi tanpa bisa mengubah data apa pun.
+
+**Lokasi menu:** grup **Laporan** → **Laporan Input Koleksi** (`/admin/laporan-koleksi`).
+Setelah login, role `Manajemen` langsung diarahkan ke halaman ini (tidak punya akses Dashboard).
+
+### Filter Laporan
+
+| Filter | Keterangan |
+|---|---|
+| **Tanggal Mulai** & **Tanggal Akhir** | Rentang **tanggal input data** (`data_koleksis.created_at`). Default: awal bulan berjalan s/d hari ini. |
+| **Kelompok Koleksi** | Opsional — batasi laporan ke satu kelompok koleksi. Default: semua kelompok. |
+| **Petugas** | Opsional — batasi laporan ke satu petugas. Default: semua petugas. |
+
+Tersedia pintasan periode: **Hari Ini**, **Minggu Ini**, **Bulan Ini**, **Bulan Lalu**, **Tahun Ini**.
+Pilihan filter tersimpan di session sehingga tetap berlaku saat halaman dibuka kembali.
+
+### Isi Halaman
+
+1. **Kartu "Status Seluruh Data Koleksi"** (kumulatif, tanpa batas tanggal — tetap
+   mengikuti filter kelompok koleksi & petugas):
+   - **Total Semua Data Koleksi** — seluruh isi `data_koleksis`; deskripsinya menyebut
+     berapa di antaranya diinput pada periode terpilih.
+   - **Sudah Teregistrasi** — `no_registrasi` sudah terisi (diterbitkan Registrar).
+   - **Sudah Ada NUP BMN** — data teregistrasi dengan `nup_bmn` terisi.
+   - **Belum Ada NUP BMN** — data teregistrasi dengan `nup_bmn` kosong (antrian Admin BMN).
+2. **Kartu "Ringkasan Periode Terpilih"** — Total Data Diinput, Selesai (nomor terbit),
+   Masih Diproses, Draft, Dikembalikan, Petugas Menginput, Aksi Workflow, dan
+   Rata-rata Input per Hari.
+3. **Grafik Tren Input Data Koleksi** (garis) — jumlah data baru per hari; otomatis
+   berganti menjadi per bulan bila rentang tanggal lebih dari 92 hari.
+4. **Grafik Progres Input per Petugas** (batang bertumpuk horizontal) — maksimal 12
+   petugas dengan input terbanyak, dipecah per tahapan workflow.
+5. **Grafik Progres per Kelompok Koleksi** (batang bertumpuk) — posisi data tiap
+   kelompok koleksi pada alur workflow.
+6. **Tabel Rincian Progres per Petugas** — nama, peran, jumlah data yang diinput
+   beserta pecahannya per tahapan, jumlah **aksi workflow** (perpindahan status yang
+   dia lakukan — mengukur kinerja Kurator/Verifikator/Registrar yang tidak menginput
+   data), dan waktu aktivitas terakhir.
+7. **Tabel Rincian Progres per Kelompok Koleksi** — total & pecahan per tahapan,
+   plus bar **ketuntasan** (persentase data berstatus `selesai`).
+
+### Pengelompokan Tahapan pada Laporan
+
+Status pengembalian dihitung pada tahapan tempat datanya berada sekarang:
+
+| Tahapan di laporan | `workflow_status` yang dihitung |
+|---|---|
+| Draft | `draft` |
+| Kurator | `kurator`, `dikembalikan_ke_kurator` |
+| Verifikator | `verifikator`, `dikembalikan_ke_verifikator` |
+| Registrar | `registrar` |
+| Selesai | `selesai` |
+
+> **Catatan NUP BMN:** basis perhitungan NUP di laporan adalah **data teregistrasi**
+> (`no_registrasi` terisi), bukan hanya yang berstatus `selesai` seperti menu Penetapan
+> NUP BMN — supaya data lama yang sudah bernomor registrasi tetap terhitung.
+
+> **Sumber data:** jumlah input diambil dari `data_koleksis` (`created_by` + `created_at`),
+> sedangkan jumlah aksi workflow diambil dari `workflow_histories` (`user_id`, entri
+> pembuatan data dengan `from_status = null` tidak dihitung sebagai aksi).
+
+### Permission
+
+Role `Manajemen` memiliki permission:
+`page_LaporanKoleksi`, `view_data::koleksi`, `view_any_data::koleksi`.
+Permission `page_LaporanKoleksi` juga diberikan ke `super_admin`, `Administrator`,
+`Admin Koleksi`, dan `Auditor` (bagian dari `$fullAdminPerms`).
+
+---
+
 ## File yang Diubah / Dibuat
 
 ### Dibuat Baru
@@ -370,6 +446,15 @@ Resource baru: `PenetapanNupBmnResource`
 - `app/Models/WorkflowHistory.php` *(riwayat perpindahan status)*
 - `app/Filament/Actions/WorkflowTimelineAction.php` *(tombol Timeline untuk tabel & header halaman)*
 - `resources/views/filament/data-koleksi/workflow-timeline.blade.php` *(tampilan modal timeline)*
+- `app/Filament/Pages/LaporanKoleksi.php` *(halaman Laporan Input Koleksi — role Manajemen)*
+- `resources/views/filament/pages/laporan-koleksi.blade.php` *(tampilan halaman laporan)*
+- `app/Filament/Concerns/InteractsWithLaporanFilters.php` *(logika filter & tahapan laporan)*
+- `app/Filament/Widgets/Laporan/LaporanStatusRegistrasiStats.php` *(kartu total data, registrasi & NUP BMN)*
+- `app/Filament/Widgets/Laporan/LaporanRingkasanStats.php` *(kartu ringkasan periode)*
+- `app/Filament/Widgets/Laporan/LaporanTrenInputChart.php` *(grafik tren input)*
+- `app/Filament/Widgets/Laporan/LaporanPerPetugasChart.php` *(grafik progres per petugas)*
+- `app/Filament/Widgets/Laporan/LaporanPerKelompokChart.php` *(grafik progres per kelompok koleksi)*
+- `tests/Feature/LaporanKoleksiTest.php` *(smoke test halaman & widget laporan)*
 
 ### Dimodifikasi
 - `app/Models/DataKoleksi.php` — konstanta WORKFLOW_*, logika filter berdasarkan scope user, pencatatan & penyusunan timeline workflow
@@ -383,6 +468,12 @@ Resource baru: `PenetapanNupBmnResource`
 - `app/Filament/Resources/DataKoleksiResource/Pages/ViewDataKoleksi.php` & `EditDataKoleksi.php` — tombol Timeline di header, catatan opsional pada aksi workflow
 - `app/Filament/Resources/DataKoleksiResource.php` — panel catatan dari pengirim, field `catatan_workflow` di wizard, aksi workflow memakai `moveWorkflowTo()`
 - `app/Filament/Resources/DataKoleksiResource/Pages/CreateDataKoleksi.php` — catatan wizard ikut ke riwayat workflow
+- `app/Models/User.php` — helper `isManajemen()`
+- `app/Filament/Pages/Dashboard.php` — role Manajemen diarahkan ke halaman Laporan Input Koleksi
+- `app/Filament/Resources/DataKoleksiResource.php` — Manajemen melihat seluruh data (read-only) & seluruh opsi filter status
+- `app/Providers/Filament/AdminPanelProvider.php` — grup navigasi **Laporan** + registrasi widget laporan
+- `database/seeders/ShieldSeeder.php` — role `Manajemen` + permission `page_LaporanKoleksi`
+- `database/seeders/TestingUserSeeder.php` — akun `manajemen@kageo.id`
 
 ---
 
@@ -400,6 +491,7 @@ Resource baru: `PenetapanNupBmnResource`
 | Verif Invertebrata & Mikrofosil | `verif.invert@kageo.id` | `Verifikator` | **Fosil** | **Fosil Invertebrata**, **Fosil Mikrofosil** *(1 orang sama)* |
 | Verif Paleobotani | `verif.paleo@kageo.id` | `Verifikator` | **Fosil** | **Fosil Paleobotani** |
 | Registrar | `registrar@kageo.id` | `Registrar` | - | - |
+| Manajemen Testing | `manajemen@kageo.id` | `Manajemen` | - | *(Laporan Input Koleksi, read-only)* |
 ---
 
 ## Seeder Testing Mandiri
@@ -431,4 +523,5 @@ php artisan db:seed --class=WorkflowDataTestingSeeder
 7. Login sebagai **Super Admin** → bisa lihat semua data tanpa filter, bisa buat/hapus langsung
 8. Login sebagai **role mana pun** → pada daftar koleksi klik tombol **Timeline** di baris data → modal menampilkan tahapan, pelaku, waktu, dan catatan pengembalian
 9. Login sebagai **Verifikator** → pada daftar koleksi, baris data yang berstatus `verifikator`/`dikembalikan_ke_verifikator` punya tombol **Teruskan ke Registrar** (catatan opsional) dan **Kembalikan ke Kurator** (catatan wajib)
-10. Isi catatan saat meneruskan data → login sebagai role tujuan → buka View/Edit data tersebut → panel catatan tampil di bagian atas form
+10. Login sebagai **Manajemen** (`manajemen@kageo.id`) → otomatis diarahkan ke **Laporan Input Koleksi** → ubah rentang tanggal / pintasan periode → angka kartu, grafik, dan kedua tabel ikut berubah; menu Tambah/Edit/Hapus pada Data Koleksi tidak tersedia
+11. Isi catatan saat meneruskan data → login sebagai role tujuan → buka View/Edit data tersebut → panel catatan tampil di bagian atas form

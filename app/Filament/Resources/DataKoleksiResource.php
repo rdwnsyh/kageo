@@ -972,6 +972,11 @@ class DataKoleksiResource extends Resource
                     return $query;
                 }
 
+                // Manajemen: lihat seluruh data untuk keperluan laporan (read-only)
+                if ($user->isManajemen()) {
+                    return $query;
+                }
+
                 // Data Entry: hanya data yang dia buat (semua status), read-only — tidak bisa edit setelah submit
                 if ($user->isDataEntry()) {
                     return $query->where('created_by', $user->id);
@@ -1009,7 +1014,7 @@ class DataKoleksiResource extends Resource
                             return [];
                         }
 
-                        if ($user->isSuperAdmin() || $user->hasAnyRole(['Administrator', 'Admin Koleksi'])) {
+                        if ($user->isSuperAdmin() || $user->isManajemen() || $user->hasAnyRole(['Administrator', 'Admin Koleksi'])) {
                             return $allLabels;
                         }
 
