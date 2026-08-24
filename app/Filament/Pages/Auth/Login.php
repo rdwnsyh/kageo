@@ -16,6 +16,15 @@ class Login extends BaseLogin
             return;
         }
 
+        // Keycloak mengirimkan `?logged_out=1` setelah front-channel logout
+        // selesai. Dalam kondisi ini, tampilkan form login biasa dan JANGAN
+        // redirect ke SSO lagi agar tidak terjadi login loop.
+        if (request()->boolean('logged_out')) {
+            parent::mount();
+
+            return;
+        }
+
         // Di local, form email/password tetap dipakai supaya pengembangan tidak
         // bergantung pada server IAM. Di luar local, SSO dipaksa — tapi hanya
         // kalau kredensial Keycloak sudah terisi, agar aplikasi tidak terkunci
