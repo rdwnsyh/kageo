@@ -57,7 +57,6 @@ use Filament\Navigation\MenuItem;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use App\Filament\Pages\Auth\Login;
-use Filament\Http\Responses\Auth\Contracts\LogoutResponse;
 
 class AdminPanelProvider extends PanelProvider
 {
