@@ -62,11 +62,9 @@ class KeycloakOidcClient extends OpenIDConnectClient
 
     public static function postLogoutRedirectUri(): string
     {
-        $base = config('keycloak.post_logout_redirect_uri') ?: route('filament.admin.auth.login');
-
-        // Tandai bahwa redirect ini datang dari Keycloak setelah logout,
-        // sehingga halaman login tidak otomatis me-redirect ke SSO lagi.
-        return $base.(str_contains($base, '?') ? '&' : '?').'logged_out=1';
+        // Default ke halaman login panel admin (bukan /login publik) agar user
+        // langsung melihat form login setelah logout SSO selesai.
+        return config('keycloak.post_logout_redirect_uri') ?: route('filament.admin.auth.login');
     }
 
     /**
