@@ -202,42 +202,7 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
                 \App\Http\Middleware\CheckPasswordExpiration::class,
             ])
-            ->userMenuItems([
-                MenuItem::make()
-                    ->label(function () {
-                        $user = Auth::user();
-                        if ($user) {
-                            return 'Role: ' . $this->getUserRole($user);
-                        }
-                        return 'Role: -';
-                    })
-                    ->icon('heroicon-o-shield-check')
-                    ->url('#'),
-                MenuItem::make()
-                    ->label(function () {
-                        $user = Auth::user();
-                        if ($user && $user->type === 'internal' && $user->nip) {
-                            $sipegData = $this->getSipegData($user->nip);
-                            return 'Unit: ' . ($sipegData['kode_org'] ?? '-');
-                        }
-                        return 'Unit: -';
-                    })
-                    ->icon('heroicon-o-building-office')
-                    ->visible(fn() => Auth::user()?->type === 'internal')
-                    ->url('#'),
-                MenuItem::make()
-                    ->label(function () {
-                        $user = Auth::user();
-                        if ($user && $user->type === 'internal' && $user->nip) {
-                            $sipegData = $this->getSipegData($user->nip);
-                            return 'Jabatan: ' . ($sipegData['jabatan'] ?? '-');
-                        }
-                        return 'Jabatan: -';
-                    })
-                    ->icon('heroicon-o-briefcase')
-                    ->visible(fn() => Auth::user()?->type === 'internal')
-                    ->url('#'),
-            ])
+
             ->plugins([
                 FilamentShieldPlugin::make(),
                 ActivitylogPlugin::make(),
@@ -299,10 +264,10 @@ class AdminPanelProvider extends PanelProvider
             return '';
         }
 
-        $sipegData = $this->getSipegData($user->nip);
+        $sipegData = self::getSipegData($user->nip);
 
         // ✅ Tambah informasi role user
-        $userRole = $this->getUserRole($user);
+        $userRole = self::getUserRole($user);
 
         if (!$sipegData) {
             return '';
@@ -314,7 +279,7 @@ class AdminPanelProvider extends PanelProvider
     /**
      * ✅ Get SIPEG Data with Cache
      */
-    protected function getSipegData(string $nip): ?array
+    public static function getSipegData(string $nip): ?array
     {
         try {
             return Cache::remember("sipeg_user_menu_{$nip}", now()->addMinutes(10), function () use ($nip) {
@@ -364,7 +329,7 @@ class AdminPanelProvider extends PanelProvider
     /**
      * ✅ Get User Role - NEW METHOD
      */
-    protected function getUserRole($user): string
+    public static function getUserRole($user): string
     {
         try {
             // Check if user has roles (Spatie Permission)
