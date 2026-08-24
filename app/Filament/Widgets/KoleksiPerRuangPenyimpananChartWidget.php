@@ -25,21 +25,47 @@ class KoleksiPerRuangPenyimpananChartWidget extends ChartWidget
             $counts[] = $item->count;
         }
 
+        $colors = [
+            '#36A2EB', // Biru
+            '#FFCE56', // Kuning
+            '#4CAF50', // Hijau
+            '#F44336', // Merah
+            '#9966FF', // Ungu
+        ];
+
+        $datasets = [];
+        foreach ($labels as $index => $label) {
+            $datasetData = array_fill(0, count($labels), 0);
+            $datasetData[$index] = $counts[$index];
+            
+            $color = $colors[$index % count($colors)];
+            
+            $datasets[] = [
+                'label' => $label,
+                'data' => $datasetData,
+                'backgroundColor' => $color,
+                'borderColor' => $color,
+                'borderWidth' => 1,
+            ];
+        }
+
         return [
-            'datasets' => [
-                [
-                    'label' => 'Jumlah Koleksi',
-                    'data' => $counts,
-                    'backgroundColor' => [
-                        '#36A2EB', // Biru
-                        '#FFCE56', // Kuning
-                        '#4CAF50', // Hijau
-                        '#F44336', // Merah
-                        '#9966FF', // Ungu
-                    ],
+            'datasets' => $datasets,
+            'labels' => $labels,
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'scales' => [
+                'x' => [
+                    'stacked' => true,
+                ],
+                'y' => [
+                    'stacked' => true,
                 ],
             ],
-            'labels' => $labels,
         ];
     }
 

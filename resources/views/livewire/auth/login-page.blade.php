@@ -132,8 +132,8 @@
                         <a
                             href="{{ route('login.sso') }}"
                             class="w-full py-3 px-4 inline-flex justify-center items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:pointer-events-none dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600">
-
-                            Login dengan SSO ESDM
+                            Single Sign-On
+                            <img src="{{ asset('images/logo-Iam-ESDM.png') }}" alt="IAM ESDM" class="h-5 w-auto">
                         </a>
                     </div>
                     <!-- End SSO Section -->
