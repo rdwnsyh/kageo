@@ -481,6 +481,13 @@ class UserResource extends Resource
                     ->sortable()
                     ->toggleable(),
 
+                Tables\Columns\TextColumn::make('last_login_at')
+                    ->label('Login Terakhir')
+                    ->dateTime('d M Y H:i')
+                    ->sortable()
+                    ->toggleable()
+                    ->placeholder('Belum pernah'),
+
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Dibuat')
                     ->dateTime('d M Y H:i')

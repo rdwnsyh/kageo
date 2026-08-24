@@ -54,6 +54,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         'foto',
         'password_changed_at',
         'force_password_change',
+        'last_login_at',
     ];
 
     /**
@@ -78,6 +79,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
             'password' => 'hashed',
             'password_changed_at' => 'datetime',
             'force_password_change' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 
