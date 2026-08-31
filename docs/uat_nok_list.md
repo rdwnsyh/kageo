@@ -133,6 +133,22 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
 * **Deskripsi Masalah**: Tidak ada tombol "View" untuk melihat detail data role.
 * **Rencana Solusi**: Menambahkan `Tables\Actions\ViewAction::make()` ke dalam `RoleResource.php` yang telah dipublikasikan.
 
+* **No. Baris CSV**: 382 (Catatan Feedback UAT)
+* **Fitur**: Daftar Permission Resource pada Form Role
+* **Deskripsi Masalah**: Permission data koleksi muncul 2 kali (berjudul "Data Koleksi" / "DataKoleksi" di awal dan di akhir daftar permission).
+* **Penyebab**: Resource `DataKoleksiResource` (koleksi) dan `ViewStorageResource` (lihat data storage) keduanya menggunakan satu model database yang sama (`App\Models\DataKoleksi`). Filament Shield secara default memakai nama model `DataKoleksi` sebagai judul section untuk kedua resource tersebut.
+* **Solusi (Telah Diperbaiki)**: 
+  - Memperbarui [ViewStorageResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/ViewStorageResource.php) dan [DataKoleksiResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/DataKoleksiResource.php) untuk menetapkan label model masing-masing (`'Lihat Data Storage'` dan `'Data Koleksi'`).
+  - Memperbarui [RoleResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/Shield/RoleResource.php) agar memuat judul section permission berdasarkan `getPluralModelLabel()` dari Resource terkait.
+* **No. Baris CSV**: 382 (Catatan Feedback UAT Widget)
+* **Fitur**: Daftar Permission Widget pada Form Role
+* **Deskripsi Masalah**: Salah satu opsi checkbox permission widget di tab Widgets tampil kosong tanpa label teks di sampingnya.
+* **Penyebab**: Widget `StatsOverview` (`App\Filament\Widgets\StatsOverview`) tidak memiliki properti atau metode `getHeading()` yang disetel (hanya memiliki `getLabel()`). Metode `FilamentShield::getLocalizedWidgetLabel()` membaca `getHeading()`, yang karena mengembalikan `null`/`""`, menghasilkan label checkbox berupa string kosong.
+* **Solusi (Telah Diperbaiki)**:
+  - Memperbarui [StatsOverview.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Widgets/StatsOverview.php) dengan mendefinisikan `$heading = 'Statistik Ringkasan'` dan metode `getHeading()`.
+  - Menambahkan *fallback mechanism* pada `getWidgetOptions()` di [RoleResource.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/Shield/RoleResource.php) agar menggunakan headline nama kelas jika label widget bernilai kosong.
+  - Sekarang checkbox tampil utuh dengan label **"Statistik Ringkasan"**.
+
 ---
 
 ## 9. Modul: User Management -> Activity Logs

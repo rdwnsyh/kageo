@@ -48,6 +48,8 @@ class DataKoleksiResource extends Resource
 
     protected static ?string $navigationGroup = 'Master Data';
 
+    protected static ?string $modelLabel = 'Data Koleksi';
+
     protected static ?string $pluralModelLabel = 'Data Koleksi';
 
     protected static ?int $navigationSort = 1;

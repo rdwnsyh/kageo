@@ -40,6 +40,7 @@ class ViewStorageResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $navigationLabel = 'Lihat Data Storage';
     protected static ?string $navigationGroup = 'Master Data';
+    protected static ?string $modelLabel = 'Lihat Data Storage';
     protected static ?string $pluralModelLabel = 'Lihat Data Storage';
     protected static ?int $navigationSort = 2;
     protected static ?string $slug = 'lihat-data-storage';
