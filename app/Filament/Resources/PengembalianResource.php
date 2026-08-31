@@ -180,6 +180,13 @@ class PengembalianResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
+                    ->searchable(query: fn (\Illuminate\Database\Eloquent\Builder $query, string $search) => 
+                        $query->whereHas('user', fn ($q) => 
+                            $q->where('name', 'like', "%{$search}%")
+                              ->orWhere('nip', 'like', "%{$search}%")
+                              ->orWhere('email', 'like', "%{$search}%")
+                        )
+                    )
                     ->sortable(),
                 Tables\Columns\TextColumn::make('loan_date')
                     ->label('Tanggal Peminjaman')
@@ -225,6 +232,11 @@ class PengembalianResource extends Resource
             ->bulkActions([
                 // Tidak ada bulk-delete untuk riwayat pengembalian
             ]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['number', 'loan.number', 'user.name'];
     }
 
     public static function getRelations(): array

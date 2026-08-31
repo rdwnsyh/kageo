@@ -33,6 +33,11 @@ class UserResource extends Resource
         return $count > 0 ? (string) $count : null;
     }
 
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'email', 'nip'];
+    }
+
     public static function getNavigationBadgeColor(): ?string
     {
         return 'warning';

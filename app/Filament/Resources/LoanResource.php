@@ -50,7 +50,7 @@ class LoanResource extends Resource
                             Forms\Components\Select::make('user_id')
                                 ->label('Peminjam')
                                 ->relationship('user', 'name')
-                                ->searchable()
+                                ->searchable(['name', 'email', 'nip'])
                                 ->required()
                                 ->selectablePlaceholder(false)
                                 ->searchPrompt('min 3 karakter untuk melakukan pencarian')
@@ -196,7 +196,13 @@ class LoanResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
-                    ->searchable()
+                    ->searchable(query: fn (\Illuminate\Database\Eloquent\Builder $query, string $search) => 
+                        $query->whereHas('user', fn ($q) => 
+                            $q->where('name', 'like', "%{$search}%")
+                              ->orWhere('nip', 'like', "%{$search}%")
+                              ->orWhere('email', 'like', "%{$search}%")
+                        )
+                    )
                     ->sortable(),
                 Tables\Columns\TextColumn::make('number')
                     ->searchable(),
@@ -258,6 +264,11 @@ class LoanResource extends Resource
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['number', 'user.name'];
     }
 
     public static function getRelations(): array
