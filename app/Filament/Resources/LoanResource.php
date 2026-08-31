@@ -97,9 +97,21 @@ class LoanResource extends Resource
                                 ->required()
                                 ->disk('public')
                                 ->maxSize(2048)
+                                ->rules(['required', 'file', 'mimes:jpeg,jpg,png,webp'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
                                 ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB.'),
                             Forms\Components\FileUpload::make('surat')
-                                ->acceptedFileTypes(['application/pdf'])
+                                ->acceptedFileTypes(['application/pdf', '.pdf'])
+                                ->rules(['required', 'file', 'mimes:pdf'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
                                 ->previewable(true)
                                 ->openable()
                                 ->downloadable()

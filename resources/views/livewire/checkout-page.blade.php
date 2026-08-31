@@ -54,8 +54,8 @@
                             <label class="block text-gray-700 dark:text-white mb-1" for="ktp">
                                 Gambar KTP <span class="text-red-500">*</span>
                             </label>
-                            <input type="file" id="ktp" wire:model="ktp" accept="image/jpeg,image/png,image/jpg" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('ktp') border-red-500 @enderror">
-                            <p class="text-sm text-gray-500 mt-1">Format: JPEG, PNG, JPG. Maksimal 2MB</p>
+                            <input type="file" id="ktp" wire:model="ktp" accept="image/jpeg,image/png,image/jpg,image/webp" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('ktp') border-red-500 @enderror">
+                            <p class="text-sm text-gray-500 mt-1">Format: JPEG, PNG, JPG, WEBP. Maksimal 2MB</p>
                             <span wire:loading wire:target="ktp" class="text-blue-500 text-sm">
                                 <i class="fas fa-spinner fa-spin"></i> Uploading...
                             </span>
@@ -74,7 +74,7 @@
                             <label class="block text-gray-700 dark:text-white mb-1" for="surat">
                                 Surat Permohonan <span class="text-red-500">*</span>
                             </label>
-                            <input type="file" id="surat" wire:model="surat" accept=".pdf" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('surat') border-red-500 @enderror">
+                            <input type="file" id="surat" wire:model="surat" accept=".pdf,application/pdf" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('surat') border-red-500 @enderror">
                             <p class="text-sm text-gray-500 mt-1">Format: PDF. Maksimal 2MB</p>
                             <span wire:loading wire:target="surat" class="text-blue-500 text-sm">
                                 <i class="fas fa-spinner fa-spin"></i> Uploading...

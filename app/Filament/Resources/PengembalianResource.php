@@ -99,14 +99,22 @@ class PengembalianResource extends Resource
                                 ->required()
                                 ->minDate(fn (Forms\Get $get) => $get('loan_date') ?: now()->subYears(10))
                                 ->default(now()),
-                            Forms\Components\FileUpload::make('surat')
-                                ->acceptedFileTypes(['application/pdf'])
+                             Forms\Components\FileUpload::make('surat')
+                                ->acceptedFileTypes(['application/pdf', '.pdf'])
+                                ->rules(['required', 'file', 'mimes:pdf'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
                                 ->previewable(true)
                                 ->openable()
                                 ->downloadable()
                                 ->directory('surat')
                                 ->disk('public')
-                                ->required(),
+                                ->required()
+                                ->maxSize(2048)
+                                ->helperText('Format: PDF. Maksimal: 2MB.'),
                             Forms\Components\Textarea::make('notes')
                                 ->columnSpanFull(),
                         ])->columns(2),

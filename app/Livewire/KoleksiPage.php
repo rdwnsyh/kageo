@@ -26,6 +26,9 @@ class KoleksiPage extends Component
     #[Url]
     public $search = '';
 
+    #[Url]
+    public $perPage = 9;
+
     public function updatingSearch()
     {
         $this->resetPage();
@@ -36,9 +39,14 @@ class KoleksiPage extends Component
         $this->resetPage();
     }
 
+    public function updatingPerPage()
+    {
+        $this->resetPage();
+    }
+
     public function resetFilters()
     {
-        $this->reset(['selected_kelompok_koleksi', 'search']);
+        $this->reset(['selected_kelompok_koleksi', 'search', 'perPage']);
         $this->resetPage();
     }
 
@@ -72,8 +80,10 @@ class KoleksiPage extends Component
             });
         }
 
+        $perPageValue = is_numeric($this->perPage) && (int) $this->perPage > 0 ? (int) $this->perPage : 9;
+
         return view('livewire.koleksi-page', [
-            'data_koleksi' => $koleksiQuery->paginate(9),
+            'data_koleksi' => $koleksiQuery->paginate($perPageValue),
             'kelompok_koleksis' => KelompokKoleksi::all(['id', 'name']),
         ]);
     }

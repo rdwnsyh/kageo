@@ -47,6 +47,20 @@ class CheckoutPage extends Component
         return Loan::generateLoanNumber($userId);
     }
 
+    public function updated($propertyName)
+    {
+        $this->resetErrorBag($propertyName);
+        if (in_array($propertyName, ['ktp', 'surat', 'tanggalMulai', 'tanggalSelesai'])) {
+            $rules = [
+                'tanggalMulai' => 'required|date|after:today',
+                'tanggalSelesai' => 'required|date|after:tanggalMulai',
+                'ktp' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+                'surat' => 'required|file|mimes:pdf|max:2048',
+            ];
+            $this->validateOnly($propertyName, $rules);
+        }
+    }
+
     public function placeOrder()
     {
         $this->validate([
@@ -54,7 +68,7 @@ class CheckoutPage extends Component
             'tanggalPeminjaman' => 'required',
             'tanggalMulai' => 'required|date|after:today',
             'tanggalSelesai' => 'required|date|after:tanggalMulai',
-            'ktp' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+            'ktp' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
             'surat' => 'required|file|mimes:pdf|max:2048',
         ]);
 

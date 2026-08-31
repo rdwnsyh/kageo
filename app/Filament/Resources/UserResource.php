@@ -344,6 +344,12 @@ class UserResource extends Resource
                             ->maxSize(2048)
                             ->imageEditor()
                             ->circleCropper()
+                            ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
+                            ->live()
+                            ->afterStateUpdated(function ($component, $livewire) {
+                                $livewire->resetErrorBag($component->getStatePath());
+                                $livewire->resetErrorBag($component->getName());
+                            })
                             ->helperText(
                                 fn(Get $get) =>
                                 ($get('type') === 'internal'

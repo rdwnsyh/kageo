@@ -438,15 +438,75 @@ class ViewStorageResource extends Resource
                                 ->multiple()
                                 ->directory('storage')
                                 ->openable()
-                                ->disk('public'),
+                                ->disk('public')
+                                ->maxSize(2048)
+                                ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
+                                ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB per file.'),
                             Forms\Components\FileUpload::make('audio')
                                 ->directory('audio')
-                                ->disk('public'),
+                                ->maxSize(5120)
+                                ->disk('public')
+                                ->acceptedFileTypes([
+                                    'audio/*',
+                                    '.mp3',
+                                    '.wav',
+                                    '.m4a',
+                                    '.aac',
+                                    '.ogg',
+                                    '.webm',
+                                    'audio/mpeg',
+                                    'audio/wav',
+                                    'audio/x-wav',
+                                    'audio/mp4',
+                                    'audio/aac',
+                                    'audio/ogg',
+                                    'audio/x-m4a',
+                                    'audio/m4a',
+                                    'audio/mp3',
+                                    'audio/webm',
+                                ])
+                                ->rules(['nullable', 'file', 'mimes:mp3,wav,m4a,aac,ogg,webm'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
+                                ->helperText('Format: MP3, WAV, M4A. Maksimal: 5MB.'),
                             Forms\Components\FileUpload::make('video')
                                 ->directory('video')
+                                ->maxSize(10240)
                                 ->openable()
                                 ->downloadable()
-                                ->disk('public'),
+                                ->disk('public')
+                                ->acceptedFileTypes([
+                                    'video/*',
+                                    '.mp4',
+                                    '.mov',
+                                    '.avi',
+                                    '.wmv',
+                                    '.mkv',
+                                    '.webm',
+                                    'video/mp4',
+                                    'video/quicktime',
+                                    'video/x-msvideo',
+                                    'video/avi',
+                                    'video/mpeg',
+                                    'video/webm',
+                                    'video/ogg',
+                                    'video/3gpp',
+                                ])
+                                ->rules(['nullable', 'file', 'mimes:mp4,mov,avi,wmv,mkv,webm'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
+                                ->helperText('Format: MP4, MOV, AVI. Maksimal: 10MB.'),
                         ])->columns(2),
                 ])->columnSpanFull(),
             ]);

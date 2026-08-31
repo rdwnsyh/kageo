@@ -634,6 +634,12 @@ class DataKoleksiResource extends Resource
                 ->openable()
                 ->nullable()
                 ->disk('public')
+                ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
+                ->live()
+                ->afterStateUpdated(function ($component, $livewire) {
+                    $livewire->resetErrorBag($component->getStatePath());
+                    $livewire->resetErrorBag($component->getName());
+                })
                 ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB per file.'),
             Forms\Components\FileUpload::make('audio')
                 ->directory('audio')
@@ -641,6 +647,13 @@ class DataKoleksiResource extends Resource
                 ->nullable()
                 ->disk('public')
                 ->acceptedFileTypes([
+                    'audio/*',
+                    '.mp3',
+                    '.wav',
+                    '.m4a',
+                    '.aac',
+                    '.ogg',
+                    '.webm',
                     'audio/mpeg',
                     'audio/wav',
                     'audio/x-wav',
@@ -652,6 +665,12 @@ class DataKoleksiResource extends Resource
                     'audio/mp3',
                     'audio/webm',
                 ])
+                ->rules(['nullable', 'file', 'mimes:mp3,wav,m4a,aac,ogg,webm'])
+                ->live()
+                ->afterStateUpdated(function ($component, $livewire) {
+                    $livewire->resetErrorBag($component->getStatePath());
+                    $livewire->resetErrorBag($component->getName());
+                })
                 ->helperText('Format: MP3, WAV, M4A. Maksimal: 5MB.'),
             Forms\Components\FileUpload::make('video')
                 ->directory('video')
@@ -661,6 +680,13 @@ class DataKoleksiResource extends Resource
                 ->downloadable()
                 ->disk('public')
                 ->acceptedFileTypes([
+                    'video/*',
+                    '.mp4',
+                    '.mov',
+                    '.avi',
+                    '.wmv',
+                    '.mkv',
+                    '.webm',
                     'video/mp4',
                     'video/quicktime',
                     'video/x-msvideo',
@@ -670,6 +696,12 @@ class DataKoleksiResource extends Resource
                     'video/ogg',
                     'video/3gpp',
                 ])
+                ->rules(['nullable', 'file', 'mimes:mp4,mov,avi,wmv,mkv,webm'])
+                ->live()
+                ->afterStateUpdated(function ($component, $livewire) {
+                    $livewire->resetErrorBag($component->getStatePath());
+                    $livewire->resetErrorBag($component->getName());
+                })
                 ->helperText('Format: MP4, MOV, AVI. Maksimal: 10MB.'),
             Forms\Components\FileUpload::make('document')
                 ->directory('document')
@@ -677,8 +709,13 @@ class DataKoleksiResource extends Resource
                 ->openable()
                 ->nullable()
                 ->downloadable()
-                ->acceptedFileTypes(['application/pdf'])
-                ->disk('public')
+                ->acceptedFileTypes(['application/pdf', '.pdf'])
+                ->rules(['nullable', 'file', 'mimes:pdf'])
+                ->live()
+                ->afterStateUpdated(function ($component, $livewire) {
+                    $livewire->resetErrorBag($component->getStatePath());
+                    $livewire->resetErrorBag($component->getName());
+                })
                 ->helperText('Format: PDF. Maksimal: 2MB.'),
         ];
 
