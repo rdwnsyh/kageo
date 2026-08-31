@@ -484,12 +484,34 @@ class ViewStorageResource extends Resource
                                 ->disk('public'),
                             Forms\Components\FileUpload::make('audio')
                                 ->directory('audio')
+                                ->acceptedFileTypes([
+                                    'audio/mpeg',
+                                    'audio/wav',
+                                    'audio/x-wav',
+                                    'audio/mp4',
+                                    'audio/aac',
+                                    'audio/ogg',
+                                    'audio/x-m4a',
+                                    'audio/m4a',
+                                    'audio/mp3',
+                                    'audio/webm',
+                                ])
                                 ->disk('public'),
                             Forms\Components\FileUpload::make('video')
                                 ->directory('video')
                                 //->previewable(true)
                                 ->openable()
                                 ->downloadable()
+                                ->acceptedFileTypes([
+                                    'video/mp4',
+                                    'video/quicktime',
+                                    'video/x-msvideo',
+                                    'video/avi',
+                                    'video/mpeg',
+                                    'video/webm',
+                                    'video/ogg',
+                                    'video/3gpp',
+                                ])
                                 ->disk('public'),
                         ])->columns(2),
                 ])->columnSpanFull(),
