@@ -40,20 +40,14 @@ class LoanResource extends Resource
                 Forms\Components\Wizard::make([
                     Forms\Components\Wizard\Step::make('Detail Peminjaman')
                         ->schema([
-                            Forms\Components\TextInput::make('number')
-                                ->label('Nomor Peminjaman')
-                                ->default(null)
-                                ->disabled()
-                                ->dehydrated()
-                                ->unique(ignoreRecord: true)
-                                ->required(),
                             Forms\Components\Select::make('user_id')
                                 ->label('Peminjam')
                                 ->relationship('user', 'name')
                                 ->searchable(['name', 'email', 'nip'])
                                 ->required()
                                 ->selectablePlaceholder(false)
-                                ->searchPrompt('min 3 karakter untuk melakukan pencarian')
+                                ->searchPrompt('Ketik min. 3 karakter (Nama / NIP / Email) untuk mencari')
+                                ->helperText('Pilih peminjam terlebih dahulu untuk membuat Nomor Peminjaman.')
                                 ->live()
                                 ->afterStateUpdated(function ($state, callable $set) {
                                     if ($state) {
@@ -64,6 +58,15 @@ class LoanResource extends Resource
                                         $set('number', null);
                                     }
                                 }),
+                            Forms\Components\TextInput::make('number')
+                                ->label('Nomor Peminjaman')
+                                ->placeholder('Otomatis terisi setelah memilih peminjam')
+                                ->helperText('Nomor peminjaman terisi otomatis.')
+                                ->default(null)
+                                ->disabled()
+                                ->dehydrated()
+                                ->unique(ignoreRecord: true)
+                                ->required(),
                             Forms\Components\DatePicker::make('loan_date')
                                 ->label('Tanggal Peminjaman')
                                 ->required()
