@@ -151,12 +151,15 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
 
 ---
 
-## 9. Modul: User Management -> Activity Logs
-* **No. Baris CSV**: 401
-* **Fitur**: Detail Log Aktivitas
-* **Deskripsi Masalah**: Log yang tercatat tidak menampilkan perubahan data secara detail (sebelum vs sesudah) untuk verifikasi, tolak, terima, valid, dan tidak valid.
-* **Penyebab**: Model `Loan` (Peminjaman) dan `Pengembalian` belum dikonfigurasi untuk mencatat aktivitas log melalui Spatie Activitylog.
-* **Rencana Solusi**: Menambahkan trait `LogsActivity` ke model `Loan` dan `Pengembalian` dengan opsi `logAll()`, `logOnlyDirty()`, dan `dontSubmitEmptyLogs()`.
+* **No. Baris CSV**: 401 (Baris CSV 14 UAT Activity Logs)
+* **Fitur**: Pencatatan Audit Log Perubahan Role oleh Administrator
+* **Deskripsi Masalah**: Perubahan data/hak akses role yang dilakukan oleh administrator tidak tercatat di Activity Logs.
+* **Penyebab**: Model `Role` bawaan vendor Spatie (`Spatie\Permission\Models\Role`) tidak menggunakan trait `LogsActivity`, dan alur penyimpanan di halaman `CreateRole` serta `EditRole` belum mencatat perbandingan (*before vs after*) data hak akses (`permissions`) yang diberikan atau diubah.
+* **Solusi (Telah Diperbaiki)**:
+  - Membuat model kustom [Role.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Models/Role.php) yang mewarisi model Spatie dan menambahkan trait `LogsActivity`.
+  - Mendaftarkan `App\Models\Role::class` pada [permission.php](file:///Users/arifintajul4/Projects/koleksi-mg/config/permission.php).
+  - Memperbarui [CreateRole.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/Shield/RoleResource/Pages/CreateRole.php) dan [EditRole.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Filament/Resources/Shield/RoleResource/Pages/EditRole.php) untuk secara eksplisit mencatat payload aktivitas perubahan peran beserta daftar hak akses sebelum (`old`) dan sesudah (`attributes`).
+  - Sekarang setiap pembuatan, pengubahan hak akses, maupun penghapusan role oleh administrator akan tercatat 100% secara mendetail di menu **Activity Logs**.
 
 ---
 

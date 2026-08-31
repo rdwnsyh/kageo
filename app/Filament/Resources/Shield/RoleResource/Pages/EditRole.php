@@ -19,12 +19,18 @@ class EditRole extends EditRecord
     }
 
     public Collection $permissions;
+    public array $oldPermissions = [];
 
     protected function getActions(): array
     {
         return [
             Actions\DeleteAction::make(),
         ];
+    }
+
+    protected function beforeSave(): void
+    {
+        $this->oldPermissions = $this->record->permissions->pluck('name')->toArray();
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
@@ -51,5 +57,21 @@ class EditRole extends EditRecord
         });
 
         $this->record->syncPermissions($permissionModels);
+
+        activity()
+            ->performedOn($this->record)
+            ->causedBy(auth()->user())
+            ->event('updated')
+            ->withProperties([
+                'attributes' => [
+                    'name' => $this->record->name,
+                    'permissions' => $this->permissions->values()->toArray(),
+                ],
+                'old' => [
+                    'name' => $this->record->name,
+                    'permissions' => $this->oldPermissions,
+                ],
+            ])
+            ->log('updated');
     }
 }
