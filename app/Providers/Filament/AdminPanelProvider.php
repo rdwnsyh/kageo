@@ -40,6 +40,8 @@ use App\Filament\Resources\PengembalianResource;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use App\Filament\Widgets\KoleksiPerStorageChartWidget;
 use App\Filament\Widgets\PeminjamanPengembalianBulananChartWidget;
+use App\Filament\Widgets\PeminjamanBulananChartWidget;
+use App\Filament\Widgets\PengembalianBulananChartWidget;
 use App\Filament\Widgets\KoleksiPerStatusChartWidget;
 use App\Filament\Widgets\KoleksiPerRuangPenyimpananChartWidget;
 use App\Filament\Widgets\KoleksiPerKondisiChartWidget;
@@ -176,6 +178,8 @@ class AdminPanelProvider extends PanelProvider
             ->pages([])
             ->widgets([
                 StatsOverview::class,
+                PeminjamanBulananChartWidget::class,
+                PengembalianBulananChartWidget::class,
                 PeminjamanPengembalianBulananChartWidget::class,
                 KoleksiPerStorageChartWidget::class,
                 KoleksiPerStatusChartWidget::class,

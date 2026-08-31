@@ -7,9 +7,12 @@ use App\Models\DataKoleksi;
 use App\Models\KelompokKoleksi;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 
 class StatsOverview extends BaseWidget
 {
+    use HasWidgetShield;
+
     protected ?string $heading = 'Statistik Ringkasan';
 
     public static function getLabel(): string

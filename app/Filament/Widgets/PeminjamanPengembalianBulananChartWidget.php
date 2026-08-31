@@ -7,9 +7,12 @@ use App\Models\Loan;
 use App\Models\Pengembalian;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 
 class PeminjamanPengembalianBulananChartWidget extends ChartWidget
 {
+    use HasWidgetShield;
+
     protected static ?string $heading = 'Peminjaman dan Pengembalian per Bulan';
 
     protected function getData(): array
@@ -57,7 +60,37 @@ class PeminjamanPengembalianBulananChartWidget extends ChartWidget
                     'borderWidth' => 1,
                 ],
             ],
-            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            'labels' => ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'scales' => [
+                'x' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Bulan',
+                        'font' => [
+                            'weight' => 'bold',
+                        ],
+                    ],
+                ],
+                'y' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Jumlah Transaksi',
+                        'font' => [
+                            'weight' => 'bold',
+                        ],
+                    ],
+                    'beginAtZero' => true,
+                    'ticks' => [
+                        'precision' => 0,
+                    ],
+                ],
+            ],
         ];
     }
 

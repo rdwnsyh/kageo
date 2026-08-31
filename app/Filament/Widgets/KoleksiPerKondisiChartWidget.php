@@ -5,9 +5,12 @@ namespace App\Filament\Widgets;
 use App\Models\DataKoleksi;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 
 class KoleksiPerKondisiChartWidget extends ChartWidget
 {
+    use HasWidgetShield;
+
     protected static ?string $heading = 'Koleksi per Kondisi';
 
     protected function getData(): array
