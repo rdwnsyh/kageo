@@ -44,22 +44,7 @@ class CheckoutPage extends Component
      */
     private function generateLoanNumber($userId)
     {
-        // Ambil peminjaman terakhir dari user yang sedang login
-        $lastUserLoan = Loan::where('user_id', $userId)
-            ->orderBy('id', 'desc')
-            ->first();
-
-        if ($lastUserLoan) {
-            // Extract nomor urutan dari nomor peminjaman terakhir user ini
-            $lastNumber = (int) substr($lastUserLoan->number, strrpos($lastUserLoan->number, '-') + 1);
-            $nextNumber = $lastNumber + 1;
-        } else {
-            // Jika user belum pernah meminjam, mulai dari 1
-            $nextNumber = 1;
-        }
-
-        // Format: LO-{USER_ID}-{NOMOR_URUTAN}
-        return 'LO-' . $userId . '-' . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+        return Loan::generateLoanNumber($userId);
     }
 
     public function placeOrder()
@@ -77,26 +62,7 @@ class CheckoutPage extends Component
         $userId = Auth::id();
 
         // Re-generate nomor peminjaman untuk memastikan tidak ada duplikat
-        $this->nomorPeminjaman = $this->generateLoanNumber($userId);
-
-        // Double check - jika masih ada duplikat, regenerate lagi
-        $attempts = 0;
-        while (Loan::where('number', $this->nomorPeminjaman)->exists() && $attempts < 5) {
-            $attempts++;
-            // Jika masih duplikat, ambil nomor terbaru lagi
-            $lastUserLoan = Loan::where('user_id', $userId)
-                ->orderBy('id', 'desc')
-                ->first();
-
-            if ($lastUserLoan) {
-                $lastNumber = (int) substr($lastUserLoan->number, strrpos($lastUserLoan->number, '-') + 1);
-                $nextNumber = $lastNumber + 1;
-            } else {
-                $nextNumber = 1;
-            }
-
-            $this->nomorPeminjaman = 'LO-' . $userId . '-' . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
-        }
+        $this->nomorPeminjaman = Loan::generateLoanNumber($userId);
 
         try {
             // Simpan file KTP dan Surat
@@ -136,11 +102,17 @@ class CheckoutPage extends Component
             session()->flash('success', 'Peminjaman berhasil diajukan dengan nomor: ' . $this->nomorPeminjaman);
 
             return redirect()->route('success');
+        } catch (\Illuminate\Database\UniqueConstraintViolationException|\Illuminate\Database\QueryException $e) {
+            Log::warning('Checkout Duplicate Error: ' . $e->getMessage());
+            // Re-generate nomor peminjaman baru
+            $this->nomorPeminjaman = Loan::generateLoanNumber($userId);
+            session()->flash('error', 'Nomor peminjaman sudah ada di sistem. Nomor baru telah di-generate, silakan klik Submit Ulang.');
+            return;
         } catch (\Exception $e) {
             // Log error untuk debugging
             Log::error('Checkout Error: ' . $e->getMessage());
 
-            session()->flash('error', 'Terjadi kesalahan saat memproses peminjaman. Silakan coba lagi.');
+            session()->flash('error', 'Terjadi kesalahan saat memproses peminjaman. Silakan periksa kembali data Anda dan klik Submit Ulang.');
             return;
         }
     }

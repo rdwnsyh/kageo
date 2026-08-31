@@ -51,9 +51,7 @@ class LoanResource extends Resource
                                 ->live()
                                 ->afterStateUpdated(function ($state, callable $set) {
                                     if ($state) {
-                                        $lastNomor = Loan::where('user_id', $state)->count();
-                                        $nextNomor = $lastNomor + 1;
-                                        $set('number', 'LO-' . $state . '-' . str_pad($nextNomor, 6, '0', STR_PAD_LEFT));
+                                        $set('number', Loan::generateLoanNumber($state));
                                     } else {
                                         $set('number', null);
                                     }
@@ -66,6 +64,9 @@ class LoanResource extends Resource
                                 ->disabled()
                                 ->dehydrated()
                                 ->unique(ignoreRecord: true)
+                                ->validationMessages([
+                                    'unique' => 'Nomor Peminjaman sudah ada di sistem. Silakan pilih ulang Peminjam untuk memperbarui nomor lalu submit ulang.',
+                                ])
                                 ->required(),
                             Forms\Components\DatePicker::make('loan_date')
                                 ->label('Tanggal Peminjaman')
@@ -257,14 +258,48 @@ class LoanResource extends Resource
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
                     Tables\Actions\EditAction::make()
-                        ->hidden(fn (Loan $record): bool => $record->status === 'Dikembalikan'),
+                        ->hidden(fn (Loan $record): bool => in_array($record->status, ['Diproses', 'Disetujui', 'Dikembalikan'])),
                     Tables\Actions\DeleteAction::make()
-                        ->hidden(fn (Loan $record): bool => $record->status === 'Dikembalikan'),
+                        ->hidden(fn (Loan $record): bool => in_array($record->status, ['Diproses', 'Disetujui', 'Dikembalikan'])),
                 ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records) {
+                            $cannotDeleteCount = 0;
+                            $deletedCount = 0;
+
+                            foreach ($records as $record) {
+                                if (in_array($record->status, ['Diproses', 'Disetujui', 'Dikembalikan'])) {
+                                    $cannotDeleteCount++;
+                                    continue;
+                                }
+
+                                $record->delete();
+                                $deletedCount++;
+                            }
+
+                            if ($cannotDeleteCount > 0 && $deletedCount === 0) {
+                                \Filament\Notifications\Notification::make()
+                                    ->danger()
+                                    ->title('Gagal Menghapus Data Peminjaman')
+                                    ->body('Data peminjaman yang sudah diproses tidak dapat dihapus untuk menjaga riwayat peminjaman (nirsangkal).')
+                                    ->send();
+                            } elseif ($cannotDeleteCount > 0 && $deletedCount > 0) {
+                                \Filament\Notifications\Notification::make()
+                                    ->warning()
+                                    ->title('Sebagian Data Berhasil Dihapus')
+                                    ->body("{$deletedCount} data berhasil dihapus. {$cannotDeleteCount} data peminjaman yang sudah diproses tidak dapat dihapus.")
+                                    ->send();
+                            } else {
+                                \Filament\Notifications\Notification::make()
+                                    ->success()
+                                    ->title('Berhasil Menghapus Data')
+                                    ->body("{$deletedCount} data peminjaman berhasil dihapus.")
+                                    ->send();
+                            }
+                        }),
                 ]),
             ]);
     }

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\LoanResource\Pages;
 
 use App\Filament\Resources\LoanResource;
+use App\Models\Loan;
 use App\Models\DataKoleksi;
 use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
@@ -24,6 +25,15 @@ class CreateLoan extends CreateRecord
     protected function getFormActions(): array
     {
         return [];
+    }
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        if (!empty($data['user_id']) && Loan::withTrashed()->where('number', $data['number'] ?? '')->exists()) {
+            $data['number'] = Loan::generateLoanNumber($data['user_id']);
+        }
+
+        return $data;
     }
 
     protected function getRedirectUrl(): string

@@ -67,7 +67,6 @@ class ViewStorageResource extends Resource
                         ->schema([
                             Forms\Components\Select::make('kelompok_koleksi_id')
                                 ->label('Kelompok Koleksi')
-                                //->relationship(name: 'jenis_koleksi', titleAttribute: 'nama')
                                 ->required(false)
                                 ->preload()
                                 ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
@@ -85,20 +84,13 @@ class ViewStorageResource extends Resource
                                 ->readOnly()
                                 ->label('Kategori BMN'),
                             Forms\Components\TextInput::make('nup_bmn')
-                                ->label('NUP BMN')
-                                ->numeric(),
+                                ->label('NUP BMN'),
                             Forms\Components\TextInput::make('no_registrasi')
-                                ->required(false)
-                                ->unique(ignoreRecord: true)
-                                ->maxLength(12),
+                                ->required(false),
                             Forms\Components\TextInput::make('no_inventaris')
-                                ->required(false)
-                                ->maxLength(50)
-                                ->unique(ignoreRecord: true),
+                                ->required(false),
                             Forms\Components\TextInput::make('no_awal')
-                                ->required(false)
-                                ->unique(ignoreRecord: true)
-                                ->maxLength(50),
+                                ->required(false),
                             Forms\Components\Select::make('satuan')
                                 ->required(false)
                                 ->options([
@@ -168,12 +160,9 @@ class ViewStorageResource extends Resource
                                     'Rusak Berat' => 'Rusak Berat',
                                 ])
                                 ->required(false),
-                            Forms\Components\TextInput::make('nama_koleksi')
-                                ->maxLength(255),
-                            Forms\Components\TextInput::make('nama_formasi')
-                                ->maxLength(255),
-                            Forms\Components\TextInput::make('umur_geologi')
-                                ->maxLength(100),
+                            Forms\Components\TextInput::make('nama_koleksi'),
+                            Forms\Components\TextInput::make('nama_formasi'),
+                            Forms\Components\TextInput::make('umur_geologi'),
                             Forms\Components\Textarea::make('deskripsi_koleksi')
                                 ->columnSpanFull(),
                         ])->columns(3),
@@ -215,18 +204,10 @@ class ViewStorageResource extends Resource
                                 ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
                                 ->live()
                                 ->columnSpan(2),
-                            Forms\Components\TextInput::make('no_lajur')
-                                ->maxLength(2)
-                                ->rules(['regex:/^[0-9]+$/']),
-                            Forms\Components\TextInput::make('no_lemari')
-                                ->maxLength(2)
-                                ->rules(['regex:/^[0-9]+$/']),
-                            Forms\Components\TextInput::make('no_laci')
-                                ->maxLength(2)
-                                ->rules(['regex:/^[0-9]+$/']),
-                            Forms\Components\TextInput::make('no_slot')
-                                ->maxLength(2)
-                                ->rules(['regex:/^[0-9]+$/']),
+                            Forms\Components\TextInput::make('no_lajur'),
+                            Forms\Components\TextInput::make('no_lemari'),
+                            Forms\Components\TextInput::make('no_laci'),
+                            Forms\Components\TextInput::make('no_slot'),
                         ])->columns(4),
                     Forms\Components\Wizard\Step::make('Lokasi Temuan')
                         ->schema([
@@ -354,18 +335,10 @@ class ViewStorageResource extends Resource
                                     }
                                 }),
                             Forms\Components\TextInput::make('alamat')
-                                ->maxLength(255)
                                 ->columnSpanFull(),
                             Forms\Components\TextInput::make('latitude'),
                             Forms\Components\TextInput::make('longitude'),
                             Forms\Components\TextInput::make('elevasi'),
-                            // Forms\Components\Select::make('peta')
-                            //     ->options([
-                            //         'Rupabumi' => 'Rupabumi',
-                            //         'Geologi' => 'Geologi',
-                            //         'Blad' => 'Blad',
-                            //         'Luar Negeri' => 'Luar Negeri',
-                            //     ]),
                             Forms\Components\Select::make('skala')
                                 ->options([
                                     '1:10000' => '1:10000',
@@ -377,8 +350,7 @@ class ViewStorageResource extends Resource
                                     '1:1000000' => '1:1000000',
                                 ]),
                             Forms\Components\TextInput::make('lembar_peta_geologi')
-                                ->label('Lembar Peta Geologi')
-                                ->maxLength(50),
+                                ->label('Lembar Peta Geologi'),
                             Forms\Components\Select::make('cara_perolehan')
                                 ->options([
                                     'Pembelian' => 'Pembelian',
@@ -389,15 +361,11 @@ class ViewStorageResource extends Resource
                                     'Ekskavasi' => 'Ekskavasi',
                                 ])
                                 ->required(false),
-                            // Dibagi menjadi tgl, bulan, tahun perolehan
                             Forms\Components\Grid::make(3)
                                 ->schema([
                                     Forms\Components\TextInput::make('tgl_perolehan')
                                         ->label('Tgl Perolehan')
-                                        ->numeric()
                                         ->nullable()
-                                        ->minValue(1)
-                                        ->maxValue(31)
                                         ->placeholder('HH')
                                         ->dehydrated(false)
                                         ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
@@ -408,10 +376,7 @@ class ViewStorageResource extends Resource
                                         }),
                                     Forms\Components\TextInput::make('bulan_perolehan')
                                         ->label('Bulan Perolehan')
-                                        ->numeric()
                                         ->nullable()
-                                        ->minValue(1)
-                                        ->maxValue(12)
                                         ->placeholder('BB')
                                         ->dehydrated(false)
                                         ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
@@ -422,10 +387,7 @@ class ViewStorageResource extends Resource
                                         }),
                                     Forms\Components\TextInput::make('tahun_perolehan_input')
                                         ->label('Tahun Perolehan')
-                                        ->numeric()
                                         ->nullable()
-                                        ->minValue(1000)
-                                        ->maxValue(date('Y') + 10)
                                         ->placeholder('TTTT')
                                         ->dehydrated(false)
                                         ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
@@ -452,17 +414,12 @@ class ViewStorageResource extends Resource
                                         }),
                                 ])
                                 ->columnSpanFull(),
-                             Forms\Components\TextInput::make('kolektor')
-                                 ->maxLength(100)
-                                 ->columnSpanFull(),
-                             Forms\Components\TextInput::make('kepemilikan_awal')
-                                 ->maxLength(255),
+                            Forms\Components\TextInput::make('kolektor')
+                                ->columnSpanFull(),
+                            Forms\Components\TextInput::make('kepemilikan_awal'),
                             Forms\Components\Textarea::make('publikasi'),
-                            Forms\Components\TextInput::make('url')
-                                ->url()
-                                ->maxLength(255),
+                            Forms\Components\TextInput::make('url'),
                             Forms\Components\TextInput::make('determinator')
-                                ->maxLength(255)
                                 ->columnSpan(2),
                             Forms\Components\Textarea::make('keterangan')
                                 ->columnSpan(2),
@@ -484,34 +441,11 @@ class ViewStorageResource extends Resource
                                 ->disk('public'),
                             Forms\Components\FileUpload::make('audio')
                                 ->directory('audio')
-                                ->acceptedFileTypes([
-                                    'audio/mpeg',
-                                    'audio/wav',
-                                    'audio/x-wav',
-                                    'audio/mp4',
-                                    'audio/aac',
-                                    'audio/ogg',
-                                    'audio/x-m4a',
-                                    'audio/m4a',
-                                    'audio/mp3',
-                                    'audio/webm',
-                                ])
                                 ->disk('public'),
                             Forms\Components\FileUpload::make('video')
                                 ->directory('video')
-                                //->previewable(true)
                                 ->openable()
                                 ->downloadable()
-                                ->acceptedFileTypes([
-                                    'video/mp4',
-                                    'video/quicktime',
-                                    'video/x-msvideo',
-                                    'video/avi',
-                                    'video/mpeg',
-                                    'video/webm',
-                                    'video/ogg',
-                                    'video/3gpp',
-                                ])
                                 ->disk('public'),
                         ])->columns(2),
                 ])->columnSpanFull(),
