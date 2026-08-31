@@ -34,8 +34,8 @@ class CheckoutPage extends Component
             $this->nomorPeminjaman = $this->generateLoanNumber($userId);
 
             $this->tanggalPeminjaman = Carbon::now()->toDateString();
-            $this->tanggalMulai = Carbon::now()->addDays(7)->toDateString();
-            $this->tanggalSelesai = Carbon::now()->addDays(14)->toDateString();
+            $this->tanggalMulai = Carbon::now()->addDays(1)->toDateString();
+            $this->tanggalSelesai = Carbon::now()->addDays(8)->toDateString();
         }
     }
 
@@ -47,30 +47,73 @@ class CheckoutPage extends Component
         return Loan::generateLoanNumber($userId);
     }
 
+    public function rules()
+    {
+        return [
+            'nomorPeminjaman' => 'required',
+            'tanggalPeminjaman' => 'required|date',
+            'tanggalMulai' => 'required|date|after_or_equal:today',
+            'tanggalSelesai' => 'required|date|after:tanggalMulai',
+            'ktp' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'surat' => 'required|file|mimes:pdf|max:2048',
+        ];
+    }
+
+    public function messages()
+    {
+        return [
+            'tanggalMulai.required' => 'Tanggal mulai wajib diisi.',
+            'tanggalMulai.date' => 'Format tanggal mulai tidak valid.',
+            'tanggalMulai.after_or_equal' => 'Tanggal mulai tidak boleh kurang dari hari ini.',
+            'tanggalSelesai.required' => 'Tanggal selesai wajib diisi.',
+            'tanggalSelesai.date' => 'Format tanggal selesai tidak valid.',
+            'tanggalSelesai.after' => 'Tanggal selesai tidak boleh kurang dari atau sama dengan tanggal mulai.',
+            'ktp.required' => 'Gambar KTP wajib diunggah.',
+            'ktp.image' => 'File KTP harus berupa gambar.',
+            'ktp.mimes' => 'Format KTP harus JPEG, PNG, JPG, atau WEBP.',
+            'ktp.max' => 'Ukuran file KTP maksimal 2MB.',
+            'surat.required' => 'Surat permohonan wajib diunggah.',
+            'surat.file' => 'Surat permohonan harus berupa file PDF.',
+            'surat.mimes' => 'Format surat permohonan harus PDF.',
+            'surat.max' => 'Ukuran file surat permohonan maksimal 2MB.',
+        ];
+    }
+
     public function updated($propertyName)
     {
         $this->resetErrorBag($propertyName);
         if (in_array($propertyName, ['ktp', 'surat', 'tanggalMulai', 'tanggalSelesai'])) {
-            $rules = [
-                'tanggalMulai' => 'required|date|after:today',
-                'tanggalSelesai' => 'required|date|after:tanggalMulai',
-                'ktp' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
-                'surat' => 'required|file|mimes:pdf|max:2048',
-            ];
-            $this->validateOnly($propertyName, $rules);
+            $this->validateOnly($propertyName);
+        }
+    }
+
+    /**
+     * Update tanggal selesai otomatis ketika tanggal mulai berubah
+     */
+    public function updatedTanggalMulai($value)
+    {
+        if ($value) {
+            // Set tanggal selesai 7 hari setelah tanggal mulai secara otomatis
+            $this->tanggalSelesai = Carbon::parse($value)->addDays(7)->toDateString();
+            $this->resetErrorBag(['tanggalMulai', 'tanggalSelesai']);
+            $this->validateOnly('tanggalMulai');
+            $this->validateOnly('tanggalSelesai');
+        }
+    }
+
+    /**
+     * Validasi tanggal selesai ketika diubah manual oleh user
+     */
+    public function updatedTanggalSelesai($value)
+    {
+        if ($value) {
+            $this->validateOnly('tanggalSelesai');
         }
     }
 
     public function placeOrder()
     {
-        $this->validate([
-            'nomorPeminjaman' => 'required',
-            'tanggalPeminjaman' => 'required',
-            'tanggalMulai' => 'required|date|after:today',
-            'tanggalSelesai' => 'required|date|after:tanggalMulai',
-            'ktp' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'surat' => 'required|file|mimes:pdf|max:2048',
-        ]);
+        $this->validate();
 
         $cart_items = CartManagement::getCartItemsFromCookie();
         $userId = Auth::id();
@@ -131,17 +174,6 @@ class CheckoutPage extends Component
         }
     }
 
-    /**
-     * Update tanggal selesai otomatis ketika tanggal mulai berubah
-     */
-    public function updatedTanggalMulai()
-    {
-        if ($this->tanggalMulai) {
-            // Set tanggal selesai 7 hari setelah tanggal mulai
-            $this->tanggalSelesai = Carbon::parse($this->tanggalMulai)->addDays(7)->toDateString();
-        }
-    }
-
     public function render()
     {
         $cart_items = CartManagement::getCartItemsFromCookie();
@@ -153,3 +185,4 @@ class CheckoutPage extends Component
         ]);
     }
 }
+
