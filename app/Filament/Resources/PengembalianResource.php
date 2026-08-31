@@ -97,6 +97,7 @@ class PengembalianResource extends Resource
                             Forms\Components\DatePicker::make('return_date')
                                 ->label('Tanggal Pengembalian')
                                 ->required()
+                                ->minDate(fn (Forms\Get $get) => $get('loan_date') ?: now()->subYears(10))
                                 ->default(now()),
                             Forms\Components\FileUpload::make('surat')
                                 ->acceptedFileTypes(['application/pdf'])
@@ -169,15 +170,16 @@ class PengembalianResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->query(fn () => Pengembalian::query()->with(['loan', 'user', 'items']))
             ->columns([
                 Tables\Columns\TextColumn::make('number')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('loan.number')
                     ->label('No. Peminjaman')
-                    ->numeric()
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('user.name')
-                    ->numeric()
+                    ->label('Peminjam')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('loan_date')
                     ->label('Tanggal Peminjaman')
@@ -215,14 +217,13 @@ class PengembalianResource extends Resource
             ->actions([
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
+                    // Pengembalian bersifat final (read-only) — edit & delete dinonaktifkan
+                    Tables\Actions\EditAction::make()->hidden(),
+                    Tables\Actions\DeleteAction::make()->hidden(),
                 ]),
             ])
             ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
-                ]),
+                // Tidak ada bulk-delete untuk riwayat pengembalian
             ]);
     }
 

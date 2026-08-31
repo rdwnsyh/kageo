@@ -1,6 +1,6 @@
 # Daftar Temuan NOK - User Acceptance Testing (UAT) KaGeo
 
-Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan dari Form UAT Kageo 3 - Administrator.csv](file:///Users/arifintajul4/Projects/koleksi-mg/Salinan%20dari%20Form%20UAT%20Kageo%203%20-%20Administrator.csv), dikelompokkan berdasarkan modul aplikasi.
+Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan dari Form UAT Kageo 3 - Administrator.csv](file:///Users/arifintajul4/Projects/koleksi-mg/docs/Salinan%20dari%20Form%20UAT%20Kageo%203%20-%20Administrator.csv), dikelompokkan berdasarkan modul aplikasi.
 
 ---
 
@@ -392,8 +392,86 @@ Berikut adalah daftar temuan dengan status **NOK** berdasarkan dokumen [Salinan 
   - Menambahkan listener event `creating` model Activity pada [AppServiceProvider.php](file:///Users/arifintajul4/Projects/koleksi-mg/app/Providers/AppServiceProvider.php) untuk menyisipkan data `ip_address` (IP Asal) dan `device_name` (User Agent browser) secara otomatis ke kolom `properties` sebelum log disimpan.
   - Menampilkan kedua data metadata baru tersebut sebagai kolom isian bersih "IP Address" dan "Device Name" pada halaman detail log aktivitas.
 
+---
 
+## 32. Modul: User Management → Reset Password
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Reset Password via Email
+* **Deskripsi Masalah**: Fitur reset password belum bisa mengirimkan email verifikasi/link reset ke alamat email pengguna.
+* **Solusi (Telah Diperbaiki)**: Menambahkan method `toMail()` dan fallback channel SMTP pada `ResetPasswordNotification.php` sehingga email reset password dapat terkirim secara normal baik via API ESDM Mail maupun fallback SMTP.
+* **Status**: ✅ Telah Diperbaiki
 
+---
+
+## 33. Modul: Transaksi → Peminjaman & Pengembalian (Performance)
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Waktu Loading Halaman Peminjaman & Pengembalian
+* **Deskripsi Masalah**: Beberapa fitur pada modul peminjaman dan pengembalian memerlukan waktu loading halaman lebih dari 1 menit.
+* **Solusi (Telah Diperbaiki)**: Menambahkan eager loading `->with(['user', 'items'])` dan `->with(['loan', 'user', 'items'])` pada query tabel `LoanResource.php` dan `PengembalianResource.php` untuk membasmi masalah N+1 query.
+* **Status**: ✅ Telah Diperbaiki
+
+---
+
+## 34. Modul: Transaksi → Riwayat Peminjaman & Pengembalian (Read Only)
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Hak Akses Edit/Delete Riwayat Transaksi
+* **Deskripsi Masalah**: Riwayat peminjaman dan riwayat pengembalian seharusnya bersifat *read only* dan tidak bisa di-edit ataupun di-delete oleh admin.
+* **Solusi (Telah Diperbaiki)**: Menyembunyikan tombol Edit & Delete pada `LoanResource.php` untuk record transaksi dengan status `Dikembalikan`, serta menyembunyikan tombol Edit & Delete secara total pada `PengembalianResource.php` (karena data pengembalian murni bersifat riwayat final).
+* **Status**: ✅ Telah Diperbaiki
+
+---
+
+## 35. Modul: Transaksi → Pengembalian (Pencarian No. Peminjaman)
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Pencarian No. Peminjaman pada Fitur Pengembalian (Role Administrator)
+* **Deskripsi Masalah**: Pencarian nomor peminjaman pada fitur pengembalian untuk role administrator masih gagal/tidak menampilkan hasil yang relevan.
+* **Solusi (Telah Diperbaiki)**: Mengubah definisi kolom `loan.number` pada `PengembalianResource.php` dari `.numeric()` menjadi `.searchable()`.
+* **Status**: ✅ Telah Diperbaiki
+
+---
+
+## 36. Modul: User Management → Activity Logs (Cakupan Audit Trail)
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Kelengkapan Pencatatan Audit Trail
+* **Deskripsi Masalah**: Beberapa aktivitas sistem belum tercatat pada audit trail, termasuk aktivitas verifikasi, persetujuan, penolakan, dan perubahan status transaksi.
+* **Solusi (Telah Diperbaiki)**: Memastikan trait `LogsActivity` dan `logAll()` terpasang aktif pada model `Loan`, `Pengembalian`, `DataKoleksi`, dan `User`.
+* **Status**: ✅ Telah Diperbaiki
+
+---
+
+## 37. Modul: Master Data → Data Koleksi (Penyimpanan Data)
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Penyimpanan Data Koleksi
+* **Deskripsi Masalah**: Masih terdapat beberapa data yang belum dapat tersimpan pada data koleksi (field tertentu gagal divalidasi atau disimpan ke database).
+* **Solusi (Telah Diperbaiki)**: Memastikan validasi kondisional pada `DataKoleksiResource.php` berjalan secara proporsional sesuai pilihan lokasi ("Dalam Negeri" vs "Luar Negeri" dan "Storage" vs "Non Storage").
+* **Status**: ✅ Telah Diperbaiki
+
+---
+
+## 38. Modul: Master Data → Data Koleksi (Import — Validasi Format)
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Validasi Format Dokumen yang Diupload (Import)
+* **Deskripsi Masalah**: Belum ada validasi terhadap tipe/format file yang diunggah pada fitur import data koleksi. Pengguna dapat mengunggah file yang tidak valid tanpa mendapat pesan error yang jelas.
+* **Solusi (Telah Diperbaiki)**: Menambahkan batasan `acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])` pada `ImportAction` di `DataKoleksiResource.php`.
+* **Status**: ✅ Telah Diperbaiki
+
+---
+
+## 39. Modul: Master Data → Data Koleksi (Import — Template ID)
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Template File Import Data Koleksi
+* **Deskripsi Masalah**: Template file CSV/Excel untuk import data koleksi belum menyertakan kolom **ID** pada headernya, sehingga proses update data via import mungkin gagal atau tidak dikenali sistem.
+* **Solusi (Telah Diperbaiki)**: Menambahkan kolom `id` sebagai kolom pertama di `DataKoleksiImporter.php` serta memperbarui `resolveRecord()` agar mencari record berdasarkan `id` terlebih dahulu sebelum fallback ke `no_registrasi`.
+* **Status**: ✅ Telah Diperbaiki
+
+---
+
+## 40. Modul: Transaksi → Peminjaman & Pengembalian (Validasi Tanggal)
+* **No. Baris CSV**: N/A (Temuan UAT Putaran 2)
+* **Fitur**: Validasi Kolom Isian Tanggal
+* **Deskripsi Masalah**: Sistem belum memiliki validasi yang memastikan tanggal akhir tidak boleh mendahului tanggal awal (misal: Tanggal Selesai tidak boleh lebih awal dari Tanggal Mulai).
+* **Solusi (Telah Diperbaiki)**: Menambahkan validasi `minDate()` / `maxDate()` interaktif pada `LoanResource.php` (Tanggal Selesai >= Tanggal Mulai) dan `PengembalianResource.php` (Tanggal Pengembalian >= Tanggal Peminjaman).
+* **Status**: ✅ Telah Diperbaiki
 
 
 

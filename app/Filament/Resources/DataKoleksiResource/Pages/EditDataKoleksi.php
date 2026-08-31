@@ -36,7 +36,7 @@ class EditDataKoleksi extends EditRecord
     {
         $data = $this->data;
 
-        if ($data['ruang_penyimpanan'] === 'Non Storage') {
+        if (($data['ruang_penyimpanan'] ?? '') === 'Non Storage') {
             // Reset storage-related fields
             $this->record->storage_id = null;
             $this->record->lantai_id = null;
@@ -44,7 +44,7 @@ class EditDataKoleksi extends EditRecord
             $this->record->no_lemari = null;
             $this->record->no_laci = null;
             $this->record->no_slot = null;
-        } elseif ($data['ruang_penyimpanan'] === 'Storage') {
+        } elseif (($data['ruang_penyimpanan'] ?? '') === 'Storage') {
             // Reset lokasi field
             $this->record->lokasi = null;
         }
@@ -56,6 +56,19 @@ class EditDataKoleksi extends EditRecord
             $data['pulau'] = $data['pulau_luar'] ?? null;
             $data['propinsi'] = $data['propinsi_luar'] ?? null;
             $data['kota'] = $data['kota_luar'] ?? null;
+        }
+
+        unset($data['pulau_luar'], $data['propinsi_luar'], $data['kota_luar']);
+
+        if (($data['ruang_penyimpanan'] ?? '') === 'Non Storage') {
+            $data['storage_id'] = null;
+            $data['lantai_id'] = null;
+            $data['no_lajur'] = null;
+            $data['no_lemari'] = null;
+            $data['no_laci'] = null;
+            $data['no_slot'] = null;
+        } elseif (($data['ruang_penyimpanan'] ?? '') === 'Storage') {
+            $data['lokasi'] = null;
         }
 
         $data['umur_geologi'] = \App\Models\DataKoleksi::buildUmurGeologiRingkasan(

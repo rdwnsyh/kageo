@@ -20,6 +20,12 @@ class DataKoleksiImporter extends Importer
     public static function getColumns(): array
     {
         return [
+            ImportColumn::make('id')
+                ->label('ID (kosongkan untuk data baru)')
+                ->rules(['nullable', 'integer'])
+                ->fillRecordUsing(function ($record, $state) {
+                    // ID dipakai resolveRecord() — tidak perlu di-set ulang di sini
+                }),
             ImportColumn::make('kategori_bmn')->rules(['nullable']),
             ImportColumn::make('nup_bmn')->numeric()->rules(['nullable', 'integer']),
             ImportColumn::make('no_registrasi')->rules(['nullable', 'max:12']),
@@ -91,9 +97,14 @@ class DataKoleksiImporter extends Importer
 
     public function resolveRecord(): ?DataKoleksi
     {
-        // Gunakan pencarian berdasarkan no_registrasi saja (unique)
+        // Utamakan lookup berdasarkan ID (untuk update data yang sudah ada)
         $record = null;
-        if (!empty($this->data['no_registrasi'])) {
+        if (!empty($this->data['id'])) {
+            $record = static::getModel()::find((int) $this->data['id']);
+        }
+
+        // Fallback: lookup berdasarkan no_registrasi
+        if (!$record && !empty($this->data['no_registrasi'])) {
             $record = static::getModel()::query()
                 ->where('no_registrasi', $this->data['no_registrasi'])
                 ->first();

@@ -24,7 +24,34 @@ class ResetPasswordNotification extends Notification
    */
   public function via(mixed $notifiable): array
   {
-    return [EsdmMailChannel::class];
+    // Jika ESDM Mail dikonfigurasi, gunakan channel ESDM
+    // Jika tidak (mis. lokal tanpa konfigurasi), fallback ke mail SMTP Laravel
+    $esdmUrl = config('services.esdm_mail.base_url', '');
+    $esdmUser = config('services.esdm_mail.username', '');
+
+    if ($esdmUrl !== '' && $esdmUser !== '') {
+      return [EsdmMailChannel::class];
+    }
+
+    // Fallback: kirim via SMTP/Laravel Mail standar
+    return ['mail'];
+  }
+
+  /**
+   * Fallback: Laravel standard mail (untuk lingkungan lokal / SMTP).
+   */
+  public function toMail(mixed $notifiable): \Illuminate\Notifications\Messages\MailMessage
+  {
+    $url = $this->resetUrl($notifiable);
+    $berlaku = $this->expireInMinutes();
+
+    return (new \Illuminate\Notifications\Messages\MailMessage)
+      ->subject('Reset Password ' . config('app.name'))
+      ->greeting('Halo ' . ($notifiable->name ?: 'Pengguna') . ',')
+      ->line('Kami menerima permintaan reset password untuk akun Anda.')
+      ->action('Reset Password', $url)
+      ->line("Tautan ini berlaku {$berlaku} menit.")
+      ->line('Jika Anda tidak meminta reset password, abaikan email ini.');
   }
 
   /**

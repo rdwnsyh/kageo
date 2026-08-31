@@ -192,6 +192,7 @@ class LoanResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->query(fn () => Loan::query()->with(['user', 'items']))
             ->columns([
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
@@ -246,8 +247,10 @@ class LoanResource extends Resource
             ->actions([
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
+                    Tables\Actions\EditAction::make()
+                        ->hidden(fn (Loan $record): bool => $record->status === 'Dikembalikan'),
+                    Tables\Actions\DeleteAction::make()
+                        ->hidden(fn (Loan $record): bool => $record->status === 'Dikembalikan'),
                 ]),
             ])
             ->bulkActions([

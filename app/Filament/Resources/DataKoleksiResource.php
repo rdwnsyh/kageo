@@ -269,6 +269,12 @@ class DataKoleksiResource extends Resource
                     'Dalam Negeri' => 'Dalam Negeri',
                     'Luar Negeri' => 'Luar Negeri',
                 ])
+                ->default('Dalam Negeri')
+                ->afterStateHydrated(function ($state, Set $set) {
+                    if (blank($state)) {
+                        $set('ditemukan', 'Dalam Negeri');
+                    }
+                })
                 ->preload()
                 ->live()
                 ->afterStateUpdated(function (Set $set) {
@@ -410,19 +416,31 @@ class DataKoleksiResource extends Resource
                 ->maxLength(25)
                 ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->dehydrated(false),
+                ->afterStateHydrated(function ($state, $record, Set $set, Get $get) {
+                    if ($record && $get('ditemukan') === 'Luar Negeri') {
+                        $set('pulau_luar', $record->pulau);
+                    }
+                }),
             Forms\Components\TextInput::make('propinsi_luar')
                 ->label('Provinsi / Negara Bagian')
                 ->maxLength(50)
                 ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->dehydrated(false),
+                ->afterStateHydrated(function ($state, $record, Set $set, Get $get) {
+                    if ($record && $get('ditemukan') === 'Luar Negeri') {
+                        $set('propinsi_luar', $record->propinsi);
+                    }
+                }),
             Forms\Components\TextInput::make('kota_luar')
                 ->label('Kota')
                 ->maxLength(35)
                 ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->dehydrated(false),
+                ->afterStateHydrated(function ($state, $record, Set $set, Get $get) {
+                    if ($record && $get('ditemukan') === 'Luar Negeri') {
+                        $set('kota_luar', $record->kota);
+                    }
+                }),
             Forms\Components\TextInput::make('alamat')
                 ->maxLength(255)
                 ->columnSpanFull(),
@@ -565,6 +583,12 @@ class DataKoleksiResource extends Resource
                     'Dikonservasi/ Diperbaiki' => 'Dikonservasi/ Diperbaiki',
                     'Dihapus' => 'Dihapus',
                 ])
+                ->default('Disimpan')
+                ->afterStateHydrated(function ($state, Set $set) {
+                    if (blank($state)) {
+                        $set('status_koleksi', 'Disimpan');
+                    }
+                })
                 ->selectablePlaceholder(false)
                 ->required()
                 ->columnSpan(2),
@@ -825,6 +849,7 @@ class DataKoleksiResource extends Resource
                     ->button()
                     ->color('primary')
                     ->fileRules([
+                        'mimes:csv,txt,xls,xlsx',
                         function () {
                             return function (string $attribute, mixed $value, \Closure $fail) {
                                 if (! $value instanceof TemporaryUploadedFile) {

@@ -43,6 +43,8 @@ class CreateDataKoleksi extends CreateRecord
             $data['kota'] = $data['kota_luar'] ?? null;
         }
 
+        unset($data['pulau_luar'], $data['propinsi_luar'], $data['kota_luar']);
+
         $data['umur_geologi'] = DataKoleksi::buildUmurGeologiRingkasan(
             $data['umur_geologi_bawah_id'] ?? null,
             $data['umur_geologi_atas_id'] ?? null,
