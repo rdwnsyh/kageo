@@ -895,17 +895,43 @@ class DataKoleksiResource extends Resource
                 //
             ])
             ->headerActions([
+                Tables\Actions\Action::make('downloadTemplate')
+                    ->label('Unduh Template Excel')
+                    ->icon('heroicon-m-document-arrow-down')
+                    ->button()
+                    ->color('success')
+                    ->action(fn () => \App\Services\DataKoleksiTemplateService::download()),
+                Tables\Actions\Action::make('viewImportStatus')
+                    ->label('Status & Progress Impor/Ekspor')
+                    ->icon('heroicon-m-clock')
+                    ->button()
+                    ->color('info')
+                    ->modalHeading('Status & Progress Impor & Ekspor Data')
+                    ->modalDescription('Pantau riwayat, persentase progress, pembatalan, serta tautan unduhan berkas impor dan ekspor data koleksi secara real-time.')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Tutup')
+                    ->modalContent(fn () => view('filament.components.import-status-wrapper')),
                 ImportAction::make()->importer(DataKoleksiImporter::class)
-                    ->chunkSize(1000)
-                    ->label('Import CSV')
+                    ->chunkSize(100)
+                    ->label('Import CSV/Excel')
                     ->icon('heroicon-m-arrow-down-tray')
                     ->button()
                     ->color('primary')
+                    ->modalHeading('Import Data Koleksi')
+                    ->modalDescription('Unggah file CSV atau Excel. Nomor Registrasi akan dibuat secara otomatis jika dikosongkan. Notifikasi real-time dan ringkasan hasil import (berhasil/gagal) akan dikirimkan otomatis setelah proses selesai.')
                     ->fileRules([
-                        'mimes:csv,txt,xls,xlsx',
+                        'required',
+                        'file',
                         function () {
                             return function (string $attribute, mixed $value, \Closure $fail) {
                                 if (! $value instanceof TemporaryUploadedFile) {
+                                    return;
+                                }
+
+                                $extension = strtolower($value->getClientOriginalExtension());
+                                // HANYA bersihkan trailing delimiter pada file teks CSV / TXT.
+                                // JANGAN edit file biner Excel (.xlsx / .xls) agar file tidak korup.
+                                if (! in_array($extension, ['csv', 'txt'])) {
                                     return;
                                 }
 
@@ -945,10 +971,12 @@ class DataKoleksiResource extends Resource
                         },
                     ]),
                 ExportAction::make()->exporter(DataKoleksiExporter::class)
-                    ->label('Export CSV')
+                    ->label('Export CSV/Excel')
                     ->icon('heroicon-m-arrow-up-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->modalHeading('Export Data Koleksi')
+                    ->modalDescription('Pilih kolom yang akan diekspor. Setelah tombol ekspor ditekan, proses akan berjalan dan notifikasi real-time beserta tautan unduhan akan muncul di layar.'),
             ])
             ->actions([
                 Tables\Actions\ActionGroup::make([
@@ -960,7 +988,7 @@ class DataKoleksiResource extends Resource
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     ExportBulkAction::make()
-                        ->label('Export CSV')
+                        ->label('Export Selected')
                         ->icon('heroicon-m-arrow-up-tray')
                         ->button()
                         ->exporter(DataKoleksiExporter::class),
