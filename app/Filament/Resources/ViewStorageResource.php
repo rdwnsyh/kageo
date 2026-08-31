@@ -123,6 +123,34 @@ class ViewStorageResource extends Resource
                                     ->pluck('nama_subjenis_koleksi', 'id'))
                                 ->preload()
                                 ->live()
+                                ->placeholder(function (Get $get): string {
+                                    $jenisId = $get('jenis_koleksi_id');
+                                    if (blank($jenisId)) {
+                                        return 'Pilih Sub Jenis Koleksi';
+                                    }
+
+                                    $hasSub = SubJenisKoleksi::query()
+                                        ->where('jenis_koleksi_id', $jenisId)
+                                        ->exists();
+
+                                    return $hasSub ? 'Pilih Sub Jenis Koleksi' : 'Tidak ada sub jenis koleksi';
+                                })
+                                ->helperText(function (Get $get): ?string {
+                                    $jenisId = $get('jenis_koleksi_id');
+                                    if (blank($jenisId)) {
+                                        return null;
+                                    }
+
+                                    $hasSub = SubJenisKoleksi::query()
+                                        ->where('jenis_koleksi_id', $jenisId)
+                                        ->exists();
+
+                                    if (!$hasSub) {
+                                        return '⚠️ Jenis Koleksi ini belum memiliki Sub Jenis yang di-setup di Master Data.';
+                                    }
+
+                                    return null;
+                                })
                                 ->afterStateUpdated(function ($state, callable $set) {
                                     $kode_koleksi = SubJenisKoleksi::find($state);
                                     if ($kode_koleksi) {

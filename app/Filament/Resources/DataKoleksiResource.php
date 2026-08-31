@@ -105,6 +105,34 @@ class DataKoleksiResource extends Resource
                     ->pluck('nama_subjenis_koleksi', 'id'))
                 ->preload()
                 ->live()
+                ->placeholder(function (Get $get): string {
+                    $jenisId = $get('jenis_koleksi_id');
+                    if (blank($jenisId)) {
+                        return 'Pilih Sub Jenis Koleksi';
+                    }
+
+                    $hasSub = ModelsSubJenisKoleksi::query()
+                        ->where('jenis_koleksi_id', $jenisId)
+                        ->exists();
+
+                    return $hasSub ? 'Pilih Sub Jenis Koleksi' : 'Tidak ada sub jenis koleksi';
+                })
+                ->helperText(function (Get $get): ?string {
+                    $jenisId = $get('jenis_koleksi_id');
+                    if (blank($jenisId)) {
+                        return null;
+                    }
+
+                    $hasSub = ModelsSubJenisKoleksi::query()
+                        ->where('jenis_koleksi_id', $jenisId)
+                        ->exists();
+
+                    if (!$hasSub) {
+                        return '⚠️ Jenis Koleksi ini belum memiliki Sub Jenis yang di-setup di Master Data.';
+                    }
+
+                    return null;
+                })
                 ->afterStateUpdated(function ($state, Set $set) {
                     $kode_koleksi = ModelsSubJenisKoleksi::find($state);
                     if ($kode_koleksi) {
@@ -115,7 +143,7 @@ class DataKoleksiResource extends Resource
                         $set('no_inventaris', null);
                     }
                 })
-                ->required(),
+                ->required(fn (Get $get): bool => filled($get('jenis_koleksi_id')) && ModelsSubJenisKoleksi::query()->where('jenis_koleksi_id', $get('jenis_koleksi_id'))->exists()),
             Forms\Components\TextInput::make('kode_koleksi')
                 ->readOnly(),
             Forms\Components\TextInput::make('no_registrasi')
@@ -124,8 +152,9 @@ class DataKoleksiResource extends Resource
                 ->default(fn () => DataKoleksi::generateNextNoRegistrasi())
                 ->maxLength(12),
             Forms\Components\TextInput::make('no_inventaris')
-                ->required()
+                ->required(fn (Get $get): bool => filled($get('kode_koleksi')))
                 ->readOnly()
+                ->placeholder(fn (Get $get): ?string => empty($get('kode_koleksi')) ? 'Otomatis terisi jika ada sub jenis' : null)
                 ->maxLength(50),
             Forms\Components\TextInput::make('no_awal')
                 ->maxLength(50),
