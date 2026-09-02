@@ -98,8 +98,6 @@ class ListDataKoleksis extends ListRecords
             $countTerkirim = (clone $baseRoleQuery())->whereIn('workflow_status', [
                 DataKoleksi::WORKFLOW_VERIFIKATOR,
                 DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                DataKoleksi::WORKFLOW_REGISTRAR,
-                DataKoleksi::WORKFLOW_SELESAI,
             ])->count();
 
             $tabs['menunggu_kurator'] = Tab::make('Menunggu Kurator')
@@ -113,8 +111,6 @@ class ListDataKoleksis extends ListRecords
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('workflow_status', [
                     DataKoleksi::WORKFLOW_VERIFIKATOR,
                     DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                    DataKoleksi::WORKFLOW_REGISTRAR,
-                    DataKoleksi::WORKFLOW_SELESAI,
                 ]));
 
             $tabs['dikembalikan_ke_kurator'] = Tab::make('Dikembalikan ke Kurator')
