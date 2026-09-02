@@ -237,21 +237,39 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
      * Apply scope koleksi user ke query DataKoleksi.
      *
      * Logika:
+     * - Jika $roleName diberikan, prioritaskan scope dengan role_name tersebut atau role_name NULL.
      * - scope hanya kelompok → where kelompok_koleksi_id = scope.kelompok_koleksi_id
      * - scope hanya jenis    → where jenis_koleksi_id = scope.jenis_koleksi_id
      * - scope keduanya       → where kelompok = X AND jenis = Y
      * - multiple baris       → OR antar baris
      */
-    public function applyCollectionScopeToQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    public function applyCollectionScopeToQuery(\Illuminate\Database\Eloquent\Builder $query, ?string $roleName = null): \Illuminate\Database\Eloquent\Builder
     {
-        $scopes = $this->collectionScopes()->get();
+        $allScopes = $this->collectionScopes()->get();
 
-        if ($scopes->isEmpty()) {
+        if ($allScopes->isEmpty()) {
             // Kurator & Verifikator tanpa scope spesifik → dapat mengakses semua kelompok koleksi
             if ($this->isKurator() || $this->isVerifikator()) {
                 return $query;
             }
             return $query;
+        }
+
+        $scopes = $allScopes;
+        if ($roleName) {
+            $roleSpecificScopes = $allScopes->filter(function ($scope) use ($roleName) {
+                if (is_null($scope->role_name)) {
+                    return true;
+                }
+                if ($roleName === 'Data Entry') {
+                    return in_array($scope->role_name, ['Data Entry', 'Petugas Data Entry']);
+                }
+                return $scope->role_name === $roleName;
+            });
+
+            if ($roleSpecificScopes->isNotEmpty()) {
+                $scopes = $roleSpecificScopes;
+            }
         }
 
         return $query->where(function ($q) use ($scopes) {
@@ -285,6 +303,36 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
 
         // Data Entry, Kurator & Verifikator: data sesuai collection scope (jika ada, jika tidak ada tampilkan semua)
         if ($this->isDataEntry() || $this->isKurator() || $this->isVerifikator()) {
+            $hasRoleScopedEntries = $this->collectionScopes()->whereNotNull('role_name')->exists();
+            if ($hasRoleScopedEntries) {
+                return $query->where(function ($q) {
+                    if ($this->isDataEntry()) {
+                        $q->orWhere(function ($sub) {
+                            $sub->whereIn('workflow_status', [\App\Models\DataKoleksi::WORKFLOW_DRAFT, \App\Models\DataKoleksi::WORKFLOW_KURATOR]);
+                            $this->applyCollectionScopeToQuery($sub, 'Data Entry');
+                        });
+                    }
+                    if ($this->isKurator()) {
+                        $q->orWhere(function ($sub) {
+                            $sub->whereIn('workflow_status', [
+                                \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                            ]);
+                            $this->applyCollectionScopeToQuery($sub, 'Kurator');
+                        });
+                    }
+                    if ($this->isVerifikator()) {
+                        $q->orWhere(function ($sub) {
+                            $sub->whereIn('workflow_status', [
+                                \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                            ]);
+                            $this->applyCollectionScopeToQuery($sub, 'Verifikator');
+                        });
+                    }
+                });
+            }
+
             return $this->applyCollectionScopeToQuery($query);
         }
 

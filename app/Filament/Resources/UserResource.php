@@ -447,6 +447,46 @@ class UserResource extends Resource
                             ->label('Daftar Scope Koleksi')
                             ->relationship('collectionScopes')
                             ->schema([
+                                Forms\Components\Select::make('role_name')
+                                    ->label('Peran / Role Scope')
+                                    ->options(function (Get $get) {
+                                        $selectedRoles = (array) $get('../../roles');
+                                        if (empty($selectedRoles)) {
+                                            return [
+                                                'Data Entry' => 'Data Entry',
+                                                'Kurator' => 'Kurator',
+                                                'Verifikator' => 'Verifikator',
+                                            ];
+                                        }
+
+                                        $scopedRoleNames = ['Data Entry', 'Petugas Data Entry', 'Kurator', 'Verifikator'];
+                                        $scopedRoles = \Spatie\Permission\Models\Role::whereIn('name', $scopedRoleNames)->get();
+                                        $idToNameMap = $scopedRoles->pluck('name', 'id')->mapWithKeys(fn ($name, $id) => [(string) $id => $name])->toArray();
+
+                                        $availableRoleNames = [];
+                                        foreach ($selectedRoles as $val) {
+                                            $valStr = (string) $val;
+                                            if (isset($idToNameMap[$valStr])) {
+                                                $roleName = $idToNameMap[$valStr];
+                                                $availableRoleNames[$roleName] = $roleName;
+                                            } elseif (in_array($valStr, $scopedRoleNames)) {
+                                                $availableRoleNames[$valStr] = $valStr;
+                                            }
+                                        }
+
+                                        if (empty($availableRoleNames)) {
+                                            return [
+                                                'Data Entry' => 'Data Entry',
+                                                'Kurator' => 'Kurator',
+                                                'Verifikator' => 'Verifikator',
+                                            ];
+                                        }
+
+                                        return $availableRoleNames;
+                                    })
+                                    ->placeholder('Semua Peran (Umum)')
+                                    ->helperText('Pilih role spesifik'),
+
                                 Forms\Components\Select::make('kelompok_koleksi_id')
                                     ->label('Kelompok Koleksi')
                                     ->options(KelompokKoleksi::pluck('name', 'id'))
@@ -465,7 +505,7 @@ class UserResource extends Resource
                                     ->searchable()
                                     ->placeholder('Semua jenis (opsional)'),
                             ])
-                            ->columns(2)
+                            ->columns(3)
                             ->addActionLabel('+ Tambah Scope')
                             ->defaultItems(1)
                             ->reorderable(false)
