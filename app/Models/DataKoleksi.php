@@ -197,14 +197,29 @@ class DataKoleksi extends Model implements HasMedia
         return $this->belongsTo(KelompokKoleksi::class);
     }
 
+    public function kelompokKoleksi(): BelongsTo
+    {
+        return $this->belongsTo(KelompokKoleksi::class, 'kelompok_koleksi_id');
+    }
+
     public function jenis_koleksi(): BelongsTo
     {
         return $this->belongsTo(JenisKoleksi::class);
     }
 
+    public function jenisKoleksi(): BelongsTo
+    {
+        return $this->belongsTo(JenisKoleksi::class, 'jenis_koleksi_id');
+    }
+
     public function sub_jenis_koleksi(): BelongsTo
     {
         return $this->belongsTo(SubJenisKoleksi::class);
+    }
+
+    public function subJenisKoleksi(): BelongsTo
+    {
+        return $this->belongsTo(SubJenisKoleksi::class, 'sub_jenis_koleksi_id');
     }
 
     public function storage(): BelongsTo

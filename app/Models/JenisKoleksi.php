@@ -33,6 +33,11 @@ class JenisKoleksi extends Model
         return $this->belongsTo(KelompokKoleksi::class);
     }
 
+    public function kelompokKoleksi(): BelongsTo
+    {
+        return $this->belongsTo(KelompokKoleksi::class, 'kelompok_koleksi_id');
+    }
+
     protected static function booted()
     {
         static::deleting(function ($jenisKoleksi) {
