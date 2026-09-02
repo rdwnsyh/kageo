@@ -509,16 +509,7 @@ class UserResource extends Resource
                             ->addActionLabel('+ Tambah Scope')
                             ->defaultItems(1)
                             ->reorderable(false)
-                            ->rule(function () {
-                                return function ($attribute, $value, $fail) {
-                                    foreach ($value as $item) {
-                                        if (empty($item['kelompok_koleksi_id']) && empty($item['jenis_koleksi_id'])) {
-                                            $fail('Setiap baris scope harus memiliki minimal Kelompok Koleksi atau Jenis Koleksi.');
-                                        }
-                                    }
-                                };
-                            })
-                            ->helperText('Minimal satu baris. Setiap baris harus isi Kelompok dan/atau Jenis Koleksi.')
+                            ->helperText('Pilih Kelompok dan/atau Jenis Koleksi untuk membatasi scope. Jika dikosongkan ("Semua kelompok/jenis"), user dapat mengakses semua koleksi untuk peran tersebut.')
                             ->columnSpanFull(),
                     ])
                     ->visible(function (Get $get) {
