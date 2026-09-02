@@ -298,6 +298,9 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
                     } elseif ($scope->jenis_koleksi_id) {
                         // Hanya jenis: tanpa peduli kelompok
                         $sub->where('jenis_koleksi_id', $scope->jenis_koleksi_id);
+                    } else {
+                        // Keduanya NULL (Semua kelompok & Semua jenis) → akses ke seluruh koleksi
+                        $sub->whereRaw('1 = 1');
                     }
                 });
             }
