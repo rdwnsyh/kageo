@@ -247,12 +247,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         $scopes = $this->collectionScopes()->get();
 
         if ($scopes->isEmpty()) {
-            // Kurator tanpa scope spesifik → dapat mengkurasi semua kelompok koleksi (sesuai SOP poin 2)
-            if ($this->isKurator()) {
+            // Kurator & Verifikator tanpa scope spesifik → dapat mengakses semua kelompok koleksi
+            if ($this->isKurator() || $this->isVerifikator()) {
                 return $query;
             }
-            // Role lain tanpa scope → tidak ada data yang tampil
-            return $query->whereRaw('1=0');
+            return $query;
         }
 
         return $query->where(function ($q) use ($scopes) {
@@ -284,13 +283,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
             return $query;
         }
 
-        // Data Entry: hanya data yang dia buat
-        if ($this->isDataEntry()) {
-            return $query->where('created_by', $this->id);
-        }
-
-        // Kurator & Verifikator: data sesuai collection scope
-        if ($this->isKurator() || $this->isVerifikator()) {
+        // Data Entry, Kurator & Verifikator: data sesuai collection scope (jika ada, jika tidak ada tampilkan semua)
+        if ($this->isDataEntry() || $this->isKurator() || $this->isVerifikator()) {
             return $this->applyCollectionScopeToQuery($query);
         }
 
