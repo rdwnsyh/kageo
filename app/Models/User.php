@@ -3,35 +3,39 @@
 namespace App\Models;
 
 use App\Notifications\ResetPasswordNotification;
+use App\Notifications\VerifyEmailNotification;
 use Carbon\Carbon;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Spatie\Permission\Traits\HasRoles;
 
-use Filament\Models\Contracts\HasAvatar;
-
-class User extends Authenticatable implements FilamentUser, MustVerifyEmail, HasAvatar
+class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail
 {
-    use HasFactory, Notifiable, HasRoles, LogsActivity;
+    use HasFactory, HasRoles, LogsActivity, Notifiable;
 
     protected static function boot()
     {
         parent::boot();
 
         static::creating(function ($user) {
-            if ($user->password && !$user->password_changed_at) {
+            if ($user->password && ! $user->password_changed_at) {
                 $user->password_changed_at = now();
             }
         });
 
         static::updating(function ($user) {
-            if ($user->isDirty('password') && !$user->isDirty('password_changed_at')) {
+            if ($user->isDirty('password') && ! $user->isDirty('password_changed_at')) {
                 $user->password_changed_at = now();
             }
         });
@@ -90,11 +94,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         // Jika user internal, set password ke null
         if ($this->type === 'internal') {
             $this->attributes['password'] = null;
+
             return;
         }
 
         // Jika user eksternal dan password tidak kosong
-        if (!empty($value)) {
+        if (! empty($value)) {
             $this->attributes['password'] = $value;
         }
     }
@@ -112,7 +117,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
      */
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new \App\Notifications\VerifyEmailNotification());
+        $this->notify(new VerifyEmailNotification);
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -123,11 +128,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
 
     /**
      * ✅ UPDATED: User dengan permissions dapat access admin panel
-     * Logika: 
+     * Logika:
      * - User tanpa role: tidak bisa akses
      * - User tanpa permission (count = 0): tidak bisa akses
      * - User dengan permission (count != 0): bisa akses berdasarkan role_has_permissions
-     * 
+     *
      * Note: Baik user internal maupun eksternal bisa akses admin jika punya permission
      */
     public function canAccessPanel(Panel $panel): bool
@@ -141,6 +146,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         if ($this->roles->isEmpty()) {
             return false;
         }
+
+        // Super Admin, Administrator, & Admin Koleksi selalu bisa akses admin panel
+        // if ($this->hasAnyRole(['super_admin', 'Administrator', 'Admin Koleksi'])) {
+        //     return true;
+        // }
 
         // ✅ Check permission count dari role_has_permissions
         // Jika permission count = 0, user tidak bisa akses admin panel
@@ -164,17 +174,18 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
             }
 
             // Count permission dari role_has_permissions
-            $permissionCount = \Illuminate\Support\Facades\DB::table('role_has_permissions')
+            $permissionCount = DB::table('role_has_permissions')
                 ->whereIn('role_id', $roleIds)
                 ->distinct()
                 ->count('permission_id');
 
             return $permissionCount;
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Error getting permission count', [
+            Log::error('Error getting permission count', [
                 'user_id' => $this->id,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return 0;
         }
     }
@@ -228,7 +239,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
     /**
      * Relasi ke scope koleksi user (untuk Kurator & Verifikator).
      */
-    public function collectionScopes(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function collectionScopes(): HasMany
     {
         return $this->hasMany(UserCollectionScope::class);
     }
@@ -243,7 +254,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
      * - scope keduanya       → where kelompok = X AND jenis = Y
      * - multiple baris       → OR antar baris
      */
-    public function applyCollectionScopeToQuery(\Illuminate\Database\Eloquent\Builder $query, ?string $roleName = null): \Illuminate\Database\Eloquent\Builder
+    public function applyCollectionScopeToQuery(Builder $query, ?string $roleName = null): Builder
     {
         $allScopes = $this->collectionScopes()->get();
 
@@ -252,6 +263,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
             if ($this->isKurator() || $this->isVerifikator()) {
                 return $query;
             }
+
             return $query;
         }
 
@@ -264,6 +276,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
                 if ($roleName === 'Data Entry') {
                     return in_array($scope->role_name, ['Data Entry', 'Petugas Data Entry']);
                 }
+
                 return $scope->role_name === $roleName;
             });
 
@@ -294,7 +307,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
     /**
      * Apply scope role dan collection scope user ke query DataKoleksi.
      */
-    public function applyRoleScopeToDataKoleksiQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    public function applyRoleScopeToDataKoleksiQuery(Builder $query): Builder
     {
         // Super admin, Administrator, Admin Koleksi, Manajemen: lihat semua
         if ($this->isSuperAdmin() || $this->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi']) || $this->isManajemen()) {
@@ -330,16 +343,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         // Registrar: data status registrar, selesai, dan dikembalikan ke verifikator
         if ($this->isRegistrar()) {
             return $query->whereIn('workflow_status', [
-                \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
-                \App\Models\DataKoleksi::WORKFLOW_SELESAI,
-                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                DataKoleksi::WORKFLOW_REGISTRAR,
+                DataKoleksi::WORKFLOW_SELESAI,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
             ]);
         }
 
         // Admin BMN
         if ($this->isAdminBmn()) {
             return $query->whereIn('workflow_status', [
-                \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                DataKoleksi::WORKFLOW_SELESAI,
                 'PENETAPAN_NUP',
             ]);
         }
@@ -370,7 +383,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
      */
     public function getFotoUrlAttribute(): ?string
     {
-        if (!$this->foto) {
+        if (! $this->foto) {
             return null;
         }
 
@@ -380,7 +393,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         }
 
         // Jika foto adalah path relatif
-        return asset('storage/' . $this->foto);
+        return asset('storage/'.$this->foto);
     }
 
     /**
@@ -396,7 +409,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
      */
     public function passwordHasExpired(): bool
     {
-        if (!config('auth.password_expiration.enabled', true)) {
+        if (! config('auth.password_expiration.enabled', true)) {
             return false;
         }
 
@@ -409,11 +422,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         }
 
         $lastChanged = $this->password_changed_at ?? $this->created_at;
-        if (!$lastChanged) {
+        if (! $lastChanged) {
             return false;
         }
 
         $months = config('auth.password_expiration.months', 3);
-        return \Carbon\Carbon::parse($lastChanged)->diffInMonths(now()) >= $months;
+
+        return Carbon::parse($lastChanged)->diffInMonths(now()) >= $months;
     }
 }
