@@ -105,3 +105,24 @@ Route::middleware(['auth'])->group(function () {
 Route::post('/livewire/upload-file', [\App\Http\Controllers\LivewireUploadController::class, 'handle'])
     ->middleware(['web'])
     ->name('livewire.upload-file');
+
+// Email Verification Route
+Route::get('/email/verify/{id}/{hash}', function (\Illuminate\Http\Request $request, $id, $hash) {
+    $user = \App\Models\User::findOrFail($id);
+
+    if (! hash_equals((string) $hash, sha1($user->getEmailForVerification()))) {
+        throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
+    }
+
+    if ($user->hasVerifiedEmail()) {
+        session()->flash('success', 'Email Anda sudah terverifikasi sebelumnya.');
+        return redirect()->route('login');
+    }
+
+    if ($user->markEmailAsVerified()) {
+        event(new \Illuminate\Auth\Events\Verified($user));
+    }
+
+    session()->flash('success', 'Email Anda berhasil diverifikasi. Silakan login.');
+    return redirect()->route('login');
+})->middleware(['signed'])->name('verification.verify');

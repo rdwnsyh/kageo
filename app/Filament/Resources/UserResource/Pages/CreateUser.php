@@ -14,7 +14,20 @@ class CreateUser extends CreateRecord
     {
         $user = $this->record;
         if ($user->type === 'eksternal' && !$user->hasVerifiedEmail()) {
-            $user->sendEmailVerificationNotification();
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Gagal mengirim email verifikasi:', [
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage()
+                ]);
+
+                \Filament\Notifications\Notification::make()
+                    ->title('Gagal Mengirim Email Verifikasi')
+                    ->body('User berhasil dibuat, tetapi email verifikasi tidak terkirim: ' . $e->getMessage())
+                    ->warning()
+                    ->send();
+            }
         }
     }
 

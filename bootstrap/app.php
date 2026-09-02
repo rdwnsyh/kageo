@@ -41,6 +41,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (\Illuminate\Auth\Access\AuthorizationException $e, \Illuminate\Http\Request $request) {
             if ($request->is('admin*') || $request->is('kageo/admin*')) {
+                if (auth()->check()) {
+                    $targetUrl = \App\Filament\Pages\Dashboard::getFirstAccessibleUrl(auth()->user());
+                    if ($targetUrl && $targetUrl !== $request->url()) {
+                        return redirect($targetUrl);
+                    }
+                }
                 abort(404);
             }
         });
@@ -48,6 +54,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
             if ($e->getStatusCode() === 403) {
                 if ($request->is('admin*') || $request->is('kageo/admin*')) {
+                    if (auth()->check()) {
+                        $targetUrl = \App\Filament\Pages\Dashboard::getFirstAccessibleUrl(auth()->user());
+                        if ($targetUrl && $targetUrl !== $request->url()) {
+                            return redirect($targetUrl);
+                        }
+                    }
                     abort(404);
                 }
             }

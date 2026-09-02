@@ -5,9 +5,9 @@ namespace App\Filament\Widgets;
 use Carbon\Carbon;
 use App\Models\Loan;
 use App\Models\Pengembalian;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
-use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 
 class PeminjamanPengembalianBulananChartWidget extends ChartWidget
 {

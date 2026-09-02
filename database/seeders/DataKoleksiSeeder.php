@@ -119,6 +119,7 @@ class DataKoleksiSeeder extends Seeder
                 'video' => 'koleksi/video_' . ($counter + 1) . '.mp4',
                 'document' => 'koleksi/doc_' . ($counter + 1) . '.pdf',
                 'status_koleksi' => ['Disimpan', 'Dipinjam', 'Dikonservasi/ Diperbaiki'][$counter % 3],
+                'workflow_status' => DataKoleksi::WORKFLOW_KURATOR,
                 'created_by' => $adminId,
                 'updated_by' => $adminId,
             ]);
