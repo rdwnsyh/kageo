@@ -3,15 +3,23 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Storage;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
 
 class KoleksiPerStorageChartWidget extends ChartWidget
 {
+    use HasWidgetShield;
+
     protected static ?string $heading = 'Jumlah Koleksi per Storage';
 
     protected function getData(): array
     {
-        $storages = Storage::withCount('dataKoleksi')->get();
+        $user = auth()->user();
+        $storages = Storage::withCount(['dataKoleksi' => function ($q) use ($user) {
+            if ($user) {
+                $user->applyRoleScopeToDataKoleksiQuery($q);
+            }
+        }])->get();
 
         return [
             'datasets' => [

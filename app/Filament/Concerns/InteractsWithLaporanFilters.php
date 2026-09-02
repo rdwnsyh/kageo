@@ -114,6 +114,10 @@ trait InteractsWithLaporanFilters
         $query = DataKoleksi::query()
             ->whereBetween('created_at', [$this->laporanStartDate(), $this->laporanEndDate()]);
 
+        if ($user = auth()->user()) {
+            $user->applyRoleScopeToDataKoleksiQuery($query);
+        }
+
         if ($kelompokId = $this->laporanKelompokId()) {
             $query->where('kelompok_koleksi_id', $kelompokId);
         }
@@ -133,6 +137,10 @@ trait InteractsWithLaporanFilters
     protected function laporanKoleksiSemuaQuery(): Builder
     {
         $query = DataKoleksi::query();
+
+        if ($user = auth()->user()) {
+            $user->applyRoleScopeToDataKoleksiQuery($query);
+        }
 
         if ($kelompokId = $this->laporanKelompokId()) {
             $query->where('kelompok_koleksi_id', $kelompokId);

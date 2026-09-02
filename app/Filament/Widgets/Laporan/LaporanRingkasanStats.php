@@ -4,6 +4,7 @@ namespace App\Filament\Widgets\Laporan;
 
 use App\Filament\Concerns\InteractsWithLaporanFilters;
 use App\Models\DataKoleksi;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -13,6 +14,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class LaporanRingkasanStats extends BaseWidget
 {
+    use HasWidgetShield;
     use InteractsWithLaporanFilters;
     use InteractsWithPageFilters;
 

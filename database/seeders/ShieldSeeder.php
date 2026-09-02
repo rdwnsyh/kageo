@@ -35,12 +35,26 @@ class ShieldSeeder extends Seeder
         $workflowVerifikator = ['workflow_teruskan_ke_registrar', 'workflow_kembalikan_ke_kurator'];
         $workflowRegistrar = ['workflow_approve_registrar', 'workflow_kembalikan_ke_verifikator'];
 
-        // Laporan — halaman "Laporan Input Koleksi" (widget di dalamnya ikut
-        // permission halaman karena hanya dirender dari halaman tersebut).
-        $laporanKoleksi = ['page_LaporanKoleksi'];
+        // Laporan — halaman "Laporan Input Koleksi" & widget-widget laporan
+        $laporanKoleksi = [
+            'page_LaporanKoleksi',
+            'widget_LaporanStatusRegistrasiStats',
+            'widget_LaporanRingkasanStats',
+            'widget_LaporanTrenInputChart',
+            'widget_LaporanPerPetugasChart',
+            'widget_LaporanPerKelompokChart',
+        ];
 
-        // Dashboard
-        $dashboard = ['page_Dashboard', 'widget_StatsOverview', 'widget_PeminjamanChartWidget', 'widget_PengembalianChartWidget', 'widget_LoanReturnChartWidget'];
+        // Dashboard & Widget Dashboard
+        $dashboard = [
+            'page_Dashboard',
+            'widget_StatsOverview',
+            'widget_PeminjamanPengembalianBulananChartWidget',
+            'widget_KoleksiPerStorageChartWidget',
+            'widget_KoleksiPerStatusChartWidget',
+            'widget_KoleksiPerRuangPenyimpananChartWidget',
+            'widget_KoleksiPerKondisiChartWidget',
+        ];
 
         // Activity log
         $activityAll = [

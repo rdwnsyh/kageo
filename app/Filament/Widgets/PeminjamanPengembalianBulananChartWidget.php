@@ -5,11 +5,13 @@ namespace App\Filament\Widgets;
 use Carbon\Carbon;
 use App\Models\Loan;
 use App\Models\Pengembalian;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
 
 class PeminjamanPengembalianBulananChartWidget extends ChartWidget
 {
+    use HasWidgetShield;
     protected static ?string $heading = 'Peminjaman dan Pengembalian per Bulan';
 
     protected function getData(): array

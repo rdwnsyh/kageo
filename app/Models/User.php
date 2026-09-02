@@ -274,6 +274,46 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         });
     }
 
+    /**
+     * Apply scope role dan collection scope user ke query DataKoleksi.
+     */
+    public function applyRoleScopeToDataKoleksiQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        // Super admin, Administrator, Admin Koleksi, Manajemen: lihat semua
+        if ($this->isSuperAdmin() || $this->hasAnyRole(['Administrator', 'Admin Koleksi']) || $this->isManajemen()) {
+            return $query;
+        }
+
+        // Data Entry: hanya data yang dia buat
+        if ($this->isDataEntry()) {
+            return $query->where('created_by', $this->id);
+        }
+
+        // Kurator & Verifikator: data sesuai collection scope
+        if ($this->isKurator() || $this->isVerifikator()) {
+            return $this->applyCollectionScopeToQuery($query);
+        }
+
+        // Registrar: data status registrar, selesai, dan dikembalikan ke verifikator
+        if ($this->isRegistrar()) {
+            return $query->whereIn('workflow_status', [
+                \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+            ]);
+        }
+
+        // Admin BMN
+        if ($this->isAdminBmn()) {
+            return $query->whereIn('workflow_status', [
+                \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                'PENETAPAN_NUP',
+            ]);
+        }
+
+        return $query;
+    }
+
     public function isRegistrar(): bool
     {
         return $this->hasRole('Registrar');

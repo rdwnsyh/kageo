@@ -3,16 +3,24 @@
 namespace App\Filament\Widgets;
 
 use App\Models\DataKoleksi;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
 
 class KoleksiPerRuangPenyimpananChartWidget extends ChartWidget
 {
+    use HasWidgetShield;
+
     protected static ?string $heading = 'Koleksi per Ruang Penyimpanan';
 
     protected function getData(): array
     {
-        $data = DataKoleksi::query()
+        $query = DataKoleksi::query();
+        if ($user = auth()->user()) {
+            $user->applyRoleScopeToDataKoleksiQuery($query);
+        }
+
+        $data = $query
             ->select('ruang_penyimpanan', DB::raw('COUNT(*) as count'))
             ->groupBy('ruang_penyimpanan')
             ->get();
