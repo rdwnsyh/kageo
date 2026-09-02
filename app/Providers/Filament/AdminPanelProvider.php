@@ -18,6 +18,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use App\Filament\Pages\LayoutStorage;
+use App\Filament\Pages\LaporanKoleksi;
+use App\Filament\Widgets\Laporan\LaporanPerKelompokChart;
+use App\Filament\Widgets\Laporan\LaporanPerPetugasChart;
+use App\Filament\Widgets\Laporan\LaporanRingkasanStats;
+use App\Filament\Widgets\Laporan\LaporanStatusRegistrasiStats;
+use App\Filament\Widgets\Laporan\LaporanTrenInputChart;
 use Illuminate\Support\Facades\Cache;
 use App\Filament\Widgets\StatsOverview;
 use App\Filament\Resources\LoanResource;
@@ -28,6 +34,7 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Navigation\NavigationBuilder;
 use App\Filament\Resources\InboundResource;
 use App\Filament\Resources\StorageResource;
+use App\Filament\Resources\PenetapanNupBmnResource;
 use Rmsramos\Activitylog\ActivitylogPlugin;
 use App\Filament\Resources\OutboundResource;
 use Filament\FontProviders\GoogleFontProvider;
@@ -74,7 +81,8 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::Indigo,
             ])
             ->font('Inter', provider: GoogleFontProvider::class)
-            ->darkMode(true)
+            ->defaultThemeMode(\Filament\Enums\ThemeMode::Light)
+            ->darkMode(false)
             ->favicon(asset('images/favicon.ico'))
             ->sidebarCollapsibleOnDesktop()
             ->databaseNotifications()
@@ -182,6 +190,15 @@ class AdminPanelProvider extends PanelProvider
                 KoleksiPerRuangPenyimpananChartWidget::class,
                 KoleksiPerKondisiChartWidget::class,
             ])
+            // Widget laporan hanya dirender di halaman Laporan Input Koleksi,
+            // jadi cukup didaftarkan sebagai komponen Livewire (bukan widget dashboard).
+            ->livewireComponents([
+                LaporanStatusRegistrasiStats::class,
+                LaporanRingkasanStats::class,
+                LaporanTrenInputChart::class,
+                LaporanPerPetugasChart::class,
+                LaporanPerKelompokChart::class,
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -235,6 +252,16 @@ class AdminPanelProvider extends PanelProvider
                             ...(PengembalianResource::canViewAny() ? PengembalianResource::getNavigationItems() : []),
                             // ...InboundResource::getNavigationItems(),
                             // ...OutboundResource::getNavigationItems(),
+                        ]),
+                    NavigationGroup::make('BMN')
+                        ->items([
+                            ...(PenetapanNupBmnResource::canViewAny() ? PenetapanNupBmnResource::getNavigationItems() : []),
+                        ]),
+                    NavigationGroup::make('Laporan')
+                        ->items([
+                            ...(auth()->check() && LaporanKoleksi::canAccess()
+                                ? LaporanKoleksi::getNavigationItems()
+                                : []),
                         ]),
                     NavigationGroup::make('Storage Location')
                         ->items([

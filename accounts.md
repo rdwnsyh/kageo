@@ -17,3 +17,4 @@ Semua akun di bawah ini telah diperbarui kata sandinya untuk lingkungan lokal.
 | 9 | **Pengunjung** | `pengunjung@kageo.id` | Pengunjung |
 | 10 | **Tri Haryanto, S.T.** | `tri.haryanto@esdm.go.id` | Pengunjung |
 | 11 | **tri** | `tri.haryant@gmail.com` | tester 1 |
+| 12 | **Manajemen Testing** | `manajemen@kageo.id` | Manajemen |

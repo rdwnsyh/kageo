@@ -20,6 +20,8 @@ class CreateDataKoleksi extends CreateRecord
     public ?bool $tempCreateAnother = null;
     public bool $tempIsSubmitting = false;
 
+    public ?string $targetWorkflowStatus = null;
+
     protected function getHeaderActions(): array
     {
         return [
@@ -30,9 +32,91 @@ class CreateDataKoleksi extends CreateRecord
         ];
     }
 
+    public function simpanKeKuratorAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeKurator')
+            ->modalHeading('Simpan & Teruskan ke Kurator?')
+            ->modalDescription('Data akan disimpan dan diteruskan ke antrian Kurator.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Kurator (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Kurator membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                $this->data['catatan_workflow'] = $data['catatan'] ?? null;
+                $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_KURATOR;
+                $this->create();
+            });
+    }
+
+    public function simpanKeVerifikatorAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeVerifikator')
+            ->modalHeading('Simpan & Teruskan ke Verifikator?')
+            ->modalDescription('Data akan disimpan dan diteruskan ke antrian Verifikator.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Verifikator (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Verifikator membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                $this->data['catatan_workflow'] = $data['catatan'] ?? null;
+                $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_VERIFIKATOR;
+                $this->create();
+            });
+    }
+
+    public function simpanKeRegistrarAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanKeRegistrar')
+            ->modalHeading('Simpan & Teruskan ke Registrar?')
+            ->modalDescription('Data akan disimpan dan diteruskan ke antrian Penetapan & Registrasi.')
+            ->modalSubmitActionLabel('Simpan & Teruskan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                \Filament\Forms\Components\Textarea::make('catatan')
+                    ->label('Catatan untuk Registrar (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Registrar membuka data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                $this->data['catatan_workflow'] = $data['catatan'] ?? null;
+                $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_REGISTRAR;
+                $this->create();
+            });
+    }
+
+    public function saveWithStatus(string $status): void
+    {
+        $this->targetWorkflowStatus = $status === 'kurator'
+            ? DataKoleksi::WORKFLOW_KURATOR
+            : DataKoleksi::WORKFLOW_DRAFT;
+
+        $this->create();
+    }
+
     protected function getFormActions(): array
     {
         return [];
+    }
+
+    protected function getCreatedNotificationTitle(): ?string
+    {
+        return match ($this->targetWorkflowStatus) {
+            DataKoleksi::WORKFLOW_KURATOR => 'Data berhasil disimpan dan diteruskan ke Kurator',
+            DataKoleksi::WORKFLOW_VERIFIKATOR => 'Data berhasil disimpan dan diteruskan ke Verifikator',
+            DataKoleksi::WORKFLOW_REGISTRAR => 'Data berhasil disimpan dan diteruskan ke Registrar',
+            default => 'Data berhasil disimpan sebagai Draft',
+        };
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array
@@ -43,17 +127,47 @@ class CreateDataKoleksi extends CreateRecord
             $data['kota'] = $data['kota_luar'] ?? null;
         }
 
+        unset($data['pulau_luar'], $data['propinsi_luar'], $data['kota_luar']);
+
         $data['umur_geologi'] = DataKoleksi::buildUmurGeologiRingkasan(
             $data['umur_geologi_bawah_id'] ?? null,
             $data['umur_geologi_atas_id'] ?? null,
         );
 
+        $data['workflow_status'] = $this->targetWorkflowStatus ?? DataKoleksi::WORKFLOW_DRAFT;
+
+        // No. registrasi & inventaris diterbitkan saat Registrar approve, bukan saat data entry.
+        // Super Admin / Administrator tetap bisa set manual.
+        if (! auth()->user()?->isSuperAdmin() && ! auth()->user()?->hasRole('Administrator')) {
+            $data['no_registrasi'] = null;
+            $data['no_inventaris'] = null;
+        }
+
         return $data;
     }
+
 
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
+    }
+
+    /**
+     * Catatan opsional dari wizard ikut tersimpan ke riwayat workflow
+     * data yang baru dibuat, supaya Kurator bisa membacanya.
+     */
+    protected function handleRecordCreation(array $data): \Illuminate\Database\Eloquent\Model
+    {
+        $record = new (static::getModel())();
+
+        $record->workflowCatatan = filled($this->data['catatan_workflow'] ?? null)
+            ? trim($this->data['catatan_workflow'])
+            : null;
+
+        $record->fill($data);
+        $record->save();
+
+        return $record;
     }
 
     public function create(bool $another = false): void
@@ -82,11 +196,20 @@ class CreateDataKoleksi extends CreateRecord
             throw $exception;
         }
 
+        $data['workflow_status'] = $this->targetWorkflowStatus ?? DataKoleksi::WORKFLOW_DRAFT;
+
+        // No. registrasi hanya di-generate saat create untuk Super Admin / Administrator
         $noRegistrasi = $data['no_registrasi'] ?? null;
-        if (empty($noRegistrasi)) {
-            $noRegistrasi = DataKoleksi::generateNextNoRegistrasi();
-            $data['no_registrasi'] = $noRegistrasi;
-            $this->data['no_registrasi'] = $noRegistrasi;
+        if (! auth()->user()?->isSuperAdmin() && ! auth()->user()?->hasRole('Administrator')) {
+            $data['no_registrasi'] = null;
+            $data['no_inventaris'] = null;
+            $noRegistrasi = null;
+        } else {
+            if (empty($noRegistrasi)) {
+                $noRegistrasi = DataKoleksi::generateNextNoRegistrasi();
+                $data['no_registrasi'] = $noRegistrasi;
+                $this->data['no_registrasi'] = $noRegistrasi;
+            }
         }
 
         $noInventaris = $data['no_inventaris'] ?? null;

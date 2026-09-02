@@ -198,7 +198,94 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         return $this->roles->pluck('name')->toArray();
     }
 
+    // ─── Role Helper Methods ────────────────────────────────────────────────
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('super_admin');
+    }
+
+    public function isDataEntry(): bool
+    {
+        return $this->hasAnyRole(['Data Entry', 'Petugas Data Entry']);
+    }
+
+    public function isKurator(): bool
+    {
+        return $this->hasRole('Kurator');
+    }
+
+    public function isVerifikator(): bool
+    {
+        return $this->hasRole('Verifikator');
+    }
+
+    /**
+     * Relasi ke scope koleksi user (untuk Kurator & Verifikator).
+     */
+    public function collectionScopes(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserCollectionScope::class);
+    }
+
+    /**
+     * Apply scope koleksi user ke query DataKoleksi.
+     *
+     * Logika:
+     * - scope hanya kelompok → where kelompok_koleksi_id = scope.kelompok_koleksi_id
+     * - scope hanya jenis    → where jenis_koleksi_id = scope.jenis_koleksi_id
+     * - scope keduanya       → where kelompok = X AND jenis = Y
+     * - multiple baris       → OR antar baris
+     */
+    public function applyCollectionScopeToQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        $scopes = $this->collectionScopes()->get();
+
+        if ($scopes->isEmpty()) {
+            // Kurator tanpa scope spesifik → dapat mengkurasi semua kelompok koleksi (sesuai SOP poin 2)
+            if ($this->isKurator()) {
+                return $query;
+            }
+            // Role lain tanpa scope → tidak ada data yang tampil
+            return $query->whereRaw('1=0');
+        }
+
+        return $query->where(function ($q) use ($scopes) {
+            foreach ($scopes as $scope) {
+                $q->orWhere(function ($sub) use ($scope) {
+                    if ($scope->kelompok_koleksi_id && $scope->jenis_koleksi_id) {
+                        // Keduanya diisi: match kelompok DAN jenis
+                        $sub->where('kelompok_koleksi_id', $scope->kelompok_koleksi_id)
+                            ->where('jenis_koleksi_id', $scope->jenis_koleksi_id);
+                    } elseif ($scope->kelompok_koleksi_id) {
+                        // Hanya kelompok: semua jenis dalam kelompok itu
+                        $sub->where('kelompok_koleksi_id', $scope->kelompok_koleksi_id);
+                    } elseif ($scope->jenis_koleksi_id) {
+                        // Hanya jenis: tanpa peduli kelompok
+                        $sub->where('jenis_koleksi_id', $scope->jenis_koleksi_id);
+                    }
+                });
+            }
+        });
+    }
+
+    public function isRegistrar(): bool
+    {
+        return $this->hasRole('Registrar');
+    }
+
+    public function isAdminBmn(): bool
+    {
+        return $this->hasRole('Admin BMN');
+    }
+
+    /**
+     * Role Manajemen: hanya memantau laporan & progres input koleksi (read-only).
+     */
+    public function isManajemen(): bool
+    {
+        return $this->hasRole('Manajemen');
+    }
 
     /**
      * Get foto URL
