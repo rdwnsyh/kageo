@@ -48,22 +48,160 @@ class DataKoleksiResource extends Resource
 
     protected static ?string $navigationGroup = 'Master Data';
 
-    protected static ?string $modelLabel = 'Data Koleksi';
-
     protected static ?string $pluralModelLabel = 'Data Koleksi';
 
     protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'data-koleksi';
 
+    public static function canEdit(mixed $record): bool
+    {
+        $user = auth()->user();
+
+        if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+            return true;
+        }
+
+        if ($user?->isDataEntry()) {
+            return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
+        }
+
+        if ($user?->isKurator()) {
+            return in_array($record->workflow_status, [
+                DataKoleksi::WORKFLOW_KURATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+            ]);
+        }
+
+        if ($user?->isVerifikator()) {
+            return in_array($record->workflow_status, [
+                DataKoleksi::WORKFLOW_VERIFIKATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+            ]);
+        }
+
+        if ($user?->isRegistrar()) {
+            return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+        }
+
+        return false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return null;
+        }
+
+        if ($user->isKurator()) {
+            $query = static::getModel()::whereIn('workflow_status', [
+                DataKoleksi::WORKFLOW_KURATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+            ]);
+            $count = $user->applyCollectionScopeToQuery($query)->count();
+            return $count > 0 ? (string) $count : null;
+        }
+
+        if ($user->isVerifikator()) {
+            $query = static::getModel()::whereIn('workflow_status', [
+                DataKoleksi::WORKFLOW_VERIFIKATOR,
+                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+            ]);
+            $count = $user->applyCollectionScopeToQuery($query)->count();
+            return $count > 0 ? (string) $count : null;
+        }
+
+        if ($user->isRegistrar()) {
+            $count = static::getModel()::where('workflow_status', DataKoleksi::WORKFLOW_REGISTRAR)->count();
+            return $count > 0 ? (string) $count : null;
+        }
+
+        return null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        $user = auth()->user();
+
+        if ($user?->isKurator()) {
+            return 'warning';
+        }
+
+        if ($user?->isVerifikator()) {
+            return 'info';
+        }
+
+        if ($user?->isRegistrar()) {
+            return 'primary';
+        }
+
+        return 'primary';
+    }
+
     public static function form(Form $form): Form
     {
         $step1Schema = [
+            // Catatan dari petugas tahap sebelumnya (pengembalian maupun penerusan biasa).
+            Forms\Components\Section::make(fn (?DataKoleksi $record) => DataKoleksi::isReturnStatus($record?->workflow_status)
+                ? '⚠️ Alasan Pengembalian / Catatan Revisi'
+                : '📝 Catatan dari Pengirim')
+                ->description(fn (?DataKoleksi $record) => DataKoleksi::isReturnStatus($record?->workflow_status)
+                    ? 'Catatan pengembalian data untuk diperbaiki/dilengkapi:'
+                    : 'Catatan dari petugas yang meneruskan data ini:')
+                ->schema([
+                    Forms\Components\Placeholder::make('catatan_return_display')
+                        ->label('')
+                        ->content(function (?DataKoleksi $record) {
+                            $note = $record?->currentWorkflowNote();
+
+                            if (! $note) {
+                                return '-';
+                            }
+
+                            $meta = collect([
+                                $note->actor,
+                                $note->created_at?->locale('id')->translatedFormat('d F Y, H:i'),
+                            ])->filter()->implode(' · ');
+
+                            return new \Illuminate\Support\HtmlString(
+                                e($note->catatan)
+                                . ($meta ? '<span class="mt-1 block text-xs text-gray-500">' . e($meta) . '</span>' : '')
+                            );
+                        }),
+                ])
+                ->visible(fn (?DataKoleksi $record) => $record?->currentWorkflowNote() !== null)
+                ->columnSpanFull(),
+
             Forms\Components\Select::make('kelompok_koleksi_id')
                 ->label('Kelompok Koleksi')
                 ->required()
                 ->preload()
-                ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
+                ->options(function () {
+                    $user = auth()->user();
+                    $query = KelompokKoleksi::query();
+
+                    if ($user && $user->collectionScopes()->exists()) {
+                        $scopes = $user->collectionScopes;
+                        $allowedKelompokIds = collect();
+
+                        foreach ($scopes as $scope) {
+                            if ($scope->kelompok_koleksi_id) {
+                                $allowedKelompokIds->push($scope->kelompok_koleksi_id);
+                            } elseif ($scope->jenis_koleksi_id) {
+                                $jenis = JenisKoleksi::find($scope->jenis_koleksi_id);
+                                if ($jenis?->kelompok_koleksi_id) {
+                                    $allowedKelompokIds->push($jenis->kelompok_koleksi_id);
+                                }
+                            }
+                        }
+
+                        $query->whereIn('id', $allowedKelompokIds->filter()->unique());
+                    }
+
+                    return $query->pluck('name', 'id');
+                })
                 ->live()
                 ->afterStateUpdated(function ($state, Set $set) {
                     $koleksi = KelompokKoleksi::find($state);
@@ -87,9 +225,36 @@ class DataKoleksiResource extends Resource
                 ->helperText('Nomor Urut Pendaftaran BMN (Hanya angka).'),
             Forms\Components\Select::make('jenis_koleksi_id')
                 ->label('Jenis Koleksi')
-                ->options(fn (Get $get): Collection => JenisKoleksi::query()
-                    ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
-                    ->pluck('nama_jenis_koleksi', 'id'))
+                ->options(function (Get $get): Collection {
+                    $kelompokId = $get('kelompok_koleksi_id');
+                    if (!$kelompokId) {
+                        return collect();
+                    }
+
+                    $user = auth()->user();
+                    $query = JenisKoleksi::query()->where('kelompok_koleksi_id', $kelompokId);
+
+                    if ($user && $user->collectionScopes()->exists()) {
+                        $scopes = $user->collectionScopes;
+
+                        $matchingScopes = $scopes->filter(function ($scope) use ($kelompokId) {
+                            return $scope->kelompok_koleksi_id == $kelompokId || blank($scope->kelompok_koleksi_id);
+                        });
+
+                        if ($matchingScopes->isNotEmpty()) {
+                            $allowsAllInKelompok = $matchingScopes->contains(fn ($s) => blank($s->jenis_koleksi_id));
+
+                            if (!$allowsAllInKelompok) {
+                                $allowedJenisIds = $matchingScopes->pluck('jenis_koleksi_id')->filter()->unique();
+                                $query->whereIn('id', $allowedJenisIds);
+                            }
+                        } else {
+                            return collect();
+                        }
+                    }
+
+                    return $query->pluck('nama_jenis_koleksi', 'id');
+                })
                 ->preload()
                 ->live()
                 ->afterStateUpdated(function (Set $set) {
@@ -105,57 +270,37 @@ class DataKoleksiResource extends Resource
                     ->pluck('nama_subjenis_koleksi', 'id'))
                 ->preload()
                 ->live()
-                ->placeholder(function (Get $get): string {
-                    $jenisId = $get('jenis_koleksi_id');
-                    if (blank($jenisId)) {
-                        return 'Pilih Sub Jenis Koleksi';
-                    }
-
-                    $hasSub = ModelsSubJenisKoleksi::query()
-                        ->where('jenis_koleksi_id', $jenisId)
-                        ->exists();
-
-                    return $hasSub ? 'Pilih Sub Jenis Koleksi' : 'Tidak ada sub jenis koleksi';
-                })
-                ->helperText(function (Get $get): ?string {
-                    $jenisId = $get('jenis_koleksi_id');
-                    if (blank($jenisId)) {
-                        return null;
-                    }
-
-                    $hasSub = ModelsSubJenisKoleksi::query()
-                        ->where('jenis_koleksi_id', $jenisId)
-                        ->exists();
-
-                    if (!$hasSub) {
-                        return '⚠️ Jenis Koleksi ini belum memiliki Sub Jenis yang di-setup di Master Data.';
-                    }
-
-                    return null;
-                })
                 ->afterStateUpdated(function ($state, Set $set) {
                     $kode_koleksi = ModelsSubJenisKoleksi::find($state);
                     if ($kode_koleksi) {
                         $set('kode_koleksi', $kode_koleksi->kode);
-                        $set('no_inventaris', DataKoleksi::generateNextNoInventaris($kode_koleksi->kode));
                     } else {
                         $set('kode_koleksi', null);
-                        $set('no_inventaris', null);
                     }
                 })
-                ->required(fn (Get $get): bool => filled($get('jenis_koleksi_id')) && ModelsSubJenisKoleksi::query()->where('jenis_koleksi_id', $get('jenis_koleksi_id'))->exists()),
+                ->required(),
             Forms\Components\TextInput::make('kode_koleksi')
                 ->readOnly(),
             Forms\Components\TextInput::make('no_registrasi')
-                ->required()
                 ->readOnly()
-                ->default(fn () => DataKoleksi::generateNextNoRegistrasi())
-                ->maxLength(12),
+                ->maxLength(12)
+                ->label('No. Registrasi')
+                ->helperText('Diterbitkan otomatis saat Registrar approve.')
+                ->visible(fn (?DataKoleksi $record) => in_array($record?->workflow_status, [
+                    DataKoleksi::WORKFLOW_REGISTRAR,
+                    DataKoleksi::WORKFLOW_SELESAI,
+                ]))
+                ->default(null),
             Forms\Components\TextInput::make('no_inventaris')
-                ->required(fn (Get $get): bool => filled($get('kode_koleksi')))
                 ->readOnly()
-                ->placeholder(fn (Get $get): ?string => empty($get('kode_koleksi')) ? 'Otomatis terisi jika ada sub jenis' : null)
-                ->maxLength(50),
+                ->maxLength(50)
+                ->label('No. Inventaris')
+                ->helperText('Diterbitkan otomatis saat Registrar approve.')
+                ->visible(fn (?DataKoleksi $record) => in_array($record?->workflow_status, [
+                    DataKoleksi::WORKFLOW_REGISTRAR,
+                    DataKoleksi::WORKFLOW_SELESAI,
+                ]))
+                ->default(null),
             Forms\Components\TextInput::make('no_awal')
                 ->maxLength(50),
             Forms\Components\Select::make('satuan')
@@ -300,12 +445,6 @@ class DataKoleksiResource extends Resource
                     'Dalam Negeri' => 'Dalam Negeri',
                     'Luar Negeri' => 'Luar Negeri',
                 ])
-                ->default('Dalam Negeri')
-                ->afterStateHydrated(function ($state, Set $set) {
-                    if (blank($state)) {
-                        $set('ditemukan', 'Dalam Negeri');
-                    }
-                })
                 ->preload()
                 ->live()
                 ->afterStateUpdated(function (Set $set) {
@@ -457,33 +596,18 @@ class DataKoleksiResource extends Resource
             Forms\Components\TextInput::make('pulau_luar')
                 ->label('Negara/Benua')
                 ->maxLength(25)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->afterStateHydrated(function ($state, $record, Set $set, Get $get) {
-                    if ($record && $get('ditemukan') === 'Luar Negeri') {
-                        $set('pulau_luar', $record->pulau);
-                    }
-                }),
+                ->dehydrated(true),
             Forms\Components\TextInput::make('propinsi_luar')
                 ->label('Provinsi / Negara Bagian')
                 ->maxLength(50)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->afterStateHydrated(function ($state, $record, Set $set, Get $get) {
-                    if ($record && $get('ditemukan') === 'Luar Negeri') {
-                        $set('propinsi_luar', $record->propinsi);
-                    }
-                }),
+                ->dehydrated(true),
             Forms\Components\TextInput::make('kota_luar')
                 ->label('Kota')
                 ->maxLength(35)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
-                ->afterStateHydrated(function ($state, $record, Set $set, Get $get) {
-                    if ($record && $get('ditemukan') === 'Luar Negeri') {
-                        $set('kota_luar', $record->kota);
-                    }
-                }),
+                ->dehydrated(true),
             Forms\Components\TextInput::make('alamat')
                 ->maxLength(255)
                 ->columnSpanFull(),
@@ -627,11 +751,6 @@ class DataKoleksiResource extends Resource
                     'Dihapus' => 'Dihapus',
                 ])
                 ->default('Disimpan')
-                ->afterStateHydrated(function ($state, Set $set) {
-                    if (blank($state)) {
-                        $set('status_koleksi', 'Disimpan');
-                    }
-                })
                 ->selectablePlaceholder(false)
                 ->required()
                 ->columnSpan(2),
@@ -646,43 +765,12 @@ class DataKoleksiResource extends Resource
                 ->openable()
                 ->nullable()
                 ->disk('public')
-                ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
-                ->live()
-                ->afterStateUpdated(function ($component, $livewire) {
-                    $livewire->resetErrorBag($component->getStatePath());
-                    $livewire->resetErrorBag($component->getName());
-                })
                 ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB per file.'),
             Forms\Components\FileUpload::make('audio')
                 ->directory('audio')
                 ->maxSize(5120)
                 ->nullable()
                 ->disk('public')
-                ->acceptedFileTypes([
-                    'audio/*',
-                    '.mp3',
-                    '.wav',
-                    '.m4a',
-                    '.aac',
-                    '.ogg',
-                    '.webm',
-                    'audio/mpeg',
-                    'audio/wav',
-                    'audio/x-wav',
-                    'audio/mp4',
-                    'audio/aac',
-                    'audio/ogg',
-                    'audio/x-m4a',
-                    'audio/m4a',
-                    'audio/mp3',
-                    'audio/webm',
-                ])
-                ->rules(['nullable', 'file', 'mimes:mp3,wav,m4a,aac,ogg,webm'])
-                ->live()
-                ->afterStateUpdated(function ($component, $livewire) {
-                    $livewire->resetErrorBag($component->getStatePath());
-                    $livewire->resetErrorBag($component->getName());
-                })
                 ->helperText('Format: MP3, WAV, M4A. Maksimal: 5MB.'),
             Forms\Components\FileUpload::make('video')
                 ->directory('video')
@@ -691,29 +779,6 @@ class DataKoleksiResource extends Resource
                 ->nullable()
                 ->downloadable()
                 ->disk('public')
-                ->acceptedFileTypes([
-                    'video/*',
-                    '.mp4',
-                    '.mov',
-                    '.avi',
-                    '.wmv',
-                    '.mkv',
-                    '.webm',
-                    'video/mp4',
-                    'video/quicktime',
-                    'video/x-msvideo',
-                    'video/avi',
-                    'video/mpeg',
-                    'video/webm',
-                    'video/ogg',
-                    'video/3gpp',
-                ])
-                ->rules(['nullable', 'file', 'mimes:mp4,mov,avi,wmv,mkv,webm'])
-                ->live()
-                ->afterStateUpdated(function ($component, $livewire) {
-                    $livewire->resetErrorBag($component->getStatePath());
-                    $livewire->resetErrorBag($component->getName());
-                })
                 ->helperText('Format: MP4, MOV, AVI. Maksimal: 10MB.'),
             Forms\Components\FileUpload::make('document')
                 ->directory('document')
@@ -721,14 +786,23 @@ class DataKoleksiResource extends Resource
                 ->openable()
                 ->nullable()
                 ->downloadable()
-                ->acceptedFileTypes(['application/pdf', '.pdf'])
-                ->rules(['nullable', 'file', 'mimes:pdf'])
-                ->live()
-                ->afterStateUpdated(function ($component, $livewire) {
-                    $livewire->resetErrorBag($component->getStatePath());
-                    $livewire->resetErrorBag($component->getName());
-                })
+                ->acceptedFileTypes(['application/pdf'])
+                ->disk('public')
                 ->helperText('Format: PDF. Maksimal: 2MB.'),
+
+            // Catatan opsional yang ikut terkirim ke petugas tahap berikutnya.
+            // Tidak disimpan sebagai kolom koleksi, melainkan ke riwayat workflow.
+            Forms\Components\Textarea::make('catatan_workflow')
+                ->label('Catatan untuk Kurator (opsional)')
+                ->helperText('Catatan ini akan tampil untuk Kurator saat membuka data ini. Boleh dikosongkan.')
+                ->maxLength(500)
+                ->rows(3)
+                ->dehydrated(false)
+                // Hanya relevan saat data masih di tangan Data Entry, karena
+                // tombol wizard mengirimkannya ke Kurator.
+                ->visible(fn (string $operation, ?DataKoleksi $record) => $operation === 'create'
+                    || ($operation === 'edit' && $record?->workflow_status === DataKoleksi::WORKFLOW_DRAFT))
+                ->columnSpanFull(),
         ];
 
         if ($form->getOperation() === 'view') {
@@ -802,10 +876,8 @@ class DataKoleksiResource extends Resource
                         ->schema($step4Schema)
                         ->columns(2),
                 ])
-                    // Jangan aktifkan skippable(): flag itu membuat Filament melewatkan
-                    // validasi langkah pada tombol "Selanjutnya", sehingga field wajib
-                    // bisa dilompati baik saat create maupun edit.
-                    ->skippable(false)
+                    ->view('filament.components.custom-wizard')
+                    ->skippable(true)
                     ->submitAction(view('filament.components.wizard-submit'))
                     ->columnSpanFull(),
             ]);
@@ -820,12 +892,21 @@ class DataKoleksiResource extends Resource
                     ->sortable(),
                 // Tables\Columns\TextColumn::make('nup_bmn')
                 //    ->numeric(),
+                Tables\Columns\BadgeColumn::make('workflow_status')
+                    ->label('Status Workflow')
+                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::workflowStatusLabels()[$state] ?? $state)
+                    ->color(fn ($state) => \App\Models\DataKoleksi::workflowStatusColor($state ?? 'draft'))
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('no_registrasi')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->placeholder('—')
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('no_inventaris')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->placeholder('—')
+                    ->toggleable(),
                 Tables\Columns\TextColumn::make('no_awal')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('satuan')
@@ -940,47 +1021,121 @@ class DataKoleksiResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('no_registrasi', 'desc')
+            ->modifyQueryUsing(function ($query) {
+                $user = auth()->user();
+
+                if (! $user) {
+                    return $query->whereRaw('1=0');
+                }
+
+                return $user->applyRoleScopeToDataKoleksiQuery($query);
+            })
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('workflow_status')
+                    ->label('Status Workflow')
+                    ->options(function () {
+                        $user = auth()->user();
+                        $allLabels = \App\Models\DataKoleksi::workflowStatusLabels();
+
+                        if (! $user) {
+                            return [];
+                        }
+
+                        if ($user->isSuperAdmin() || $user->isManajemen() || $user->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+                            return $allLabels;
+                        }
+
+                        if ($user->isKurator()) {
+                            return [
+                                \App\Models\DataKoleksi::WORKFLOW_KURATOR            => $allLabels[\App\Models\DataKoleksi::WORKFLOW_KURATOR],
+                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR => $allLabels[\App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR],
+                            ];
+                        }
+
+                        if ($user->isVerifikator()) {
+                            return [
+                                \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR            => $allLabels[\App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR],
+                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR => $allLabels[\App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR],
+                            ];
+                        }
+
+                        if ($user->isRegistrar()) {
+                            return [
+                                \App\Models\DataKoleksi::WORKFLOW_REGISTRAR              => $allLabels[\App\Models\DataKoleksi::WORKFLOW_REGISTRAR],
+                                \App\Models\DataKoleksi::WORKFLOW_SELESAI                => $allLabels[\App\Models\DataKoleksi::WORKFLOW_SELESAI],
+                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR => $allLabels[\App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR],
+                            ];
+                        }
+
+                        return $allLabels;
+                    }),
+
+                Tables\Filters\SelectFilter::make('kelompok_koleksi_id')
+                    ->label('Kelompok Koleksi')
+                    ->options(function () {
+                        $user = auth()->user();
+                        $query = \App\Models\KelompokKoleksi::query();
+
+                        if ($user && $user->collectionScopes()->exists()) {
+                            $scopes = $user->collectionScopes;
+                            if ($scopes->isNotEmpty()) {
+                                $allowedKelompokIds = collect();
+                                foreach ($scopes as $scope) {
+                                    if ($scope->kelompok_koleksi_id) {
+                                        $allowedKelompokIds->push($scope->kelompok_koleksi_id);
+                                    } elseif ($scope->jenis_koleksi_id) {
+                                        $jenis = JenisKoleksi::find($scope->jenis_koleksi_id);
+                                        if ($jenis?->kelompok_koleksi_id) {
+                                            $allowedKelompokIds->push($jenis->kelompok_koleksi_id);
+                                        }
+                                    }
+                                }
+                                $query->whereIn('id', $allowedKelompokIds->filter()->unique());
+                            }
+                        }
+
+                        return $query->pluck('name', 'id');
+                    }),
+
+                Tables\Filters\SelectFilter::make('jenis_koleksi_id')
+                    ->label('Jenis Koleksi')
+                    ->options(function () {
+                        $user = auth()->user();
+                        $query = \App\Models\JenisKoleksi::query();
+
+                        if ($user && $user->collectionScopes()->exists()) {
+                            $scopes = $user->collectionScopes;
+                            if ($scopes->isNotEmpty()) {
+                                $jenisIds = $scopes->pluck('jenis_koleksi_id')->filter()->unique();
+                                $kelompokIds = $scopes->pluck('kelompok_koleksi_id')->filter()->unique();
+
+                                if ($jenisIds->isNotEmpty()) {
+                                    $query->whereIn('id', $jenisIds);
+                                } elseif ($kelompokIds->isNotEmpty()) {
+                                    $query->whereIn('kelompok_koleksi_id', $kelompokIds);
+                                }
+                            }
+                        }
+
+                        return $query->pluck('nama_jenis_koleksi', 'id');
+                    }),
             ])
             ->headerActions([
-                Tables\Actions\Action::make('downloadTemplate')
-                    ->label('Unduh Template Excel')
-                    ->icon('heroicon-m-document-arrow-down')
-                    ->button()
-                    ->color('success')
-                    ->action(fn () => \App\Services\DataKoleksiTemplateService::download()),
-                Tables\Actions\Action::make('viewImportStatus')
-                    ->label('Status & Progress Impor/Ekspor')
-                    ->icon('heroicon-m-clock')
-                    ->button()
-                    ->color('info')
-                    ->modalHeading('Status & Progress Impor & Ekspor Data')
-                    ->modalDescription('Pantau riwayat, persentase progress, pembatalan, serta tautan unduhan berkas impor dan ekspor data koleksi secara real-time.')
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Tutup')
-                    ->modalContent(fn () => view('filament.components.import-status-wrapper')),
                 ImportAction::make()->importer(DataKoleksiImporter::class)
-                    ->chunkSize(100)
-                    ->label('Import CSV/Excel')
+                    ->chunkSize(1000)
+                    ->label('Import CSV')
                     ->icon('heroicon-m-arrow-down-tray')
                     ->button()
                     ->color('primary')
-                    ->modalHeading('Import Data Koleksi')
-                    ->modalDescription('Unggah file CSV atau Excel. Nomor Registrasi akan dibuat secara otomatis jika dikosongkan. Notifikasi real-time dan ringkasan hasil import (berhasil/gagal) akan dikirimkan otomatis setelah proses selesai.')
+                    ->visible(fn () =>
+                        auth()->user()?->isSuperAdmin() ||
+                        auth()->user()?->hasAnyRole(['Administrator', 'Administrator2']) ||
+                        auth()->user()?->isDataEntry()
+                    )
                     ->fileRules([
-                        'required',
-                        'file',
                         function () {
                             return function (string $attribute, mixed $value, \Closure $fail) {
                                 if (! $value instanceof TemporaryUploadedFile) {
-                                    return;
-                                }
-
-                                $extension = strtolower($value->getClientOriginalExtension());
-                                // HANYA bersihkan trailing delimiter pada file teks CSV / TXT.
-                                // JANGAN edit file biner Excel (.xlsx / .xls) agar file tidak korup.
-                                if (! in_array($extension, ['csv', 'txt'])) {
                                     return;
                                 }
 
@@ -1020,24 +1175,259 @@ class DataKoleksiResource extends Resource
                         },
                     ]),
                 ExportAction::make()->exporter(DataKoleksiExporter::class)
-                    ->label('Export CSV/Excel')
+                    ->label('Export CSV')
                     ->icon('heroicon-m-arrow-up-tray')
                     ->button()
-                    ->color('primary')
-                    ->modalHeading('Export Data Koleksi')
-                    ->modalDescription('Pilih kolom yang akan diekspor. Setelah tombol ekspor ditekan, proses akan berjalan dan notifikasi real-time beserta tautan unduhan akan muncul di layar.'),
+                    ->color('primary'),
             ])
             ->actions([
+                // ─── Workflow Actions ─────────────────────────────────────────
+
+                // Kurator: teruskan ke verifikator
+                Tables\Actions\Action::make('teruskan_ke_verifikator')
+                    ->label('Teruskan ke Verifikator')
+                    ->icon('heroicon-o-paper-airplane')
+                    ->color('info')
+                    ->visible(fn ($record) =>
+                        (auth()->user()?->isKurator() || auth()->user()?->can('workflow_teruskan_ke_verifikator')) &&
+                        in_array($record->workflow_status, [
+                            \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        ])
+                    )
+                    ->modalHeading('Teruskan ke Verifikator?')
+                    ->modalDescription('Data akan diteruskan ke antrian Verifikator.')
+                    ->modalSubmitActionLabel('Teruskan')
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan untuk Verifikator (opsional)')
+                            ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Verifikator membuka data ini.')
+                            ->maxLength(500)
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                            $data['catatan'] ?? null,
+                        );
+                        \Filament\Notifications\Notification::make()
+                            ->success()->title('Data berhasil diteruskan ke Verifikator')->send();
+                    }),
+
+
+
+                // Verifikator: teruskan ke registrar
+                Tables\Actions\Action::make('teruskan_ke_registrar')
+                    ->label('Teruskan ke Registrar')
+                    ->icon('heroicon-o-arrow-right-circle')
+                    ->color('primary')
+                    ->visible(fn ($record) =>
+                        (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_teruskan_ke_registrar')) &&
+                        in_array($record->workflow_status, [
+                            \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        ])
+                    )
+                    ->modalHeading('Teruskan ke Registrar?')
+                    ->modalDescription('Data akan diteruskan ke antrian Penetapan & Registrasi.')
+                    ->modalSubmitActionLabel('Teruskan')
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan untuk Registrar (opsional)')
+                            ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Registrar membuka data ini.')
+                            ->maxLength(500)
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                            $data['catatan'] ?? null,
+                        );
+                        \Filament\Notifications\Notification::make()
+                            ->success()->title('Data diteruskan ke Registrar')->send();
+                    }),
+
+                // Verifikator: kembalikan ke kurator
+                Tables\Actions\Action::make('kembalikan_ke_kurator')
+                    ->label('Kembalikan ke Kurator')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->visible(fn ($record) =>
+                        (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_kembalikan_ke_kurator')) &&
+                        in_array($record->workflow_status, [
+                            \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        ])
+                    )
+                    ->modalHeading('Kembalikan ke Kurator?')
+                    ->modalSubmitActionLabel('Kembalikan')
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan / Alasan Pengembalian ke Kurator')
+                            ->helperText('Catatan ini tampil untuk Kurator saat membuka data ini.')
+                            ->required()
+                            ->maxLength(500)
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                            $data['catatan'],
+                        );
+                        \Filament\Notifications\Notification::make()
+                            ->warning()->title('Data dikembalikan ke Kurator')->send();
+                    }),
+
+                // Registrar: approve → generate no. registrasi & inventaris
+                Tables\Actions\Action::make('approve_registrar')
+                    ->label('Approve & Terbitkan Nomor')
+                    ->icon('heroicon-o-check-badge')
+                    ->color('success')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_approve_registrar') &&
+                        $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_REGISTRAR
+                    )
+                    ->modalHeading('Approve & Terbitkan Nomor?')
+                    ->modalDescription('Apakah Anda yakin ingin menyetujui data ini? Nomor Registrasi dan Nomor Inventaris akan diterbitkan secara otomatis oleh sistem.')
+                    ->modalSubmitActionLabel('Ya, Approve & Terbitkan')
+                    ->modalCancelActionLabel('Batal')
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan Persetujuan (opsional)')
+                            ->helperText('Boleh dikosongkan. Bila diisi, catatan tersimpan di riwayat data ini.')
+                            ->maxLength(500)
+                            ->rows(3),
+                    ])
+                    ->action(function ($record, $livewire, array $data) {
+                        $noRegistrasi = \App\Models\DataKoleksi::generateNextNoRegistrasi();
+                        $noInventaris = \App\Models\DataKoleksi::generateNextNoInventaris(
+                            $record->kode_koleksi
+                        );
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                            $data['catatan'] ?? null,
+                            [
+                                'no_registrasi' => $noRegistrasi,
+                                'no_inventaris' => $noInventaris,
+                            ],
+                        );
+
+                        if (property_exists($livewire, 'approvedNoRegistrasi')) {
+                            $livewire->approvedNoRegistrasi = $noRegistrasi;
+                            $livewire->approvedNoInventaris = $noInventaris;
+                            $livewire->mountAction('showApprovalSuccessModal');
+                        }
+                    }),
+
+                // Registrar: kembalikan ke verifikator (bukan ke kurator)
+                Tables\Actions\Action::make('kembalikan_ke_verifikator')
+                    ->label('Kembalikan ke Verifikator')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->visible(fn ($record) =>
+                        auth()->user()?->can('workflow_kembalikan_ke_verifikator') &&
+                        $record->workflow_status === \App\Models\DataKoleksi::WORKFLOW_REGISTRAR
+                    )
+                    ->form([
+                        \Filament\Forms\Components\Textarea::make('catatan')
+                            ->label('Catatan / Alasan Pengembalian ke Verifikator')
+                            ->required()
+                            ->maxLength(500),
+                    ])
+                    ->action(function ($record, array $data) {
+                        $record->moveWorkflowTo(
+                            \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                            $data['catatan'],
+                        );
+                        \Filament\Notifications\Notification::make()
+                            ->warning()->title('Data dikembalikan ke Verifikator')->send();
+                    }),
+
+                // ─── Timeline progres (semua role bisa lihat) ─────────────────
+                \App\Filament\Actions\WorkflowTimelineAction::table(),
+
+                // ─── Standard actions ─────────────────────────────────────────
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
+                    Tables\Actions\EditAction::make()
+                        ->visible(function ($record) {
+                            $user = auth()->user();
+                            if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+                                return true;
+                            }
+                            if ($user?->isDataEntry()) {
+                                return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
+                            }
+                            if ($user?->isKurator()) {
+                                return in_array($record->workflow_status, [
+                                    DataKoleksi::WORKFLOW_KURATOR,
+                                    DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                                ]);
+                            }
+                            if ($user?->isVerifikator()) {
+                                return in_array($record->workflow_status, [
+                                    DataKoleksi::WORKFLOW_VERIFIKATOR,
+                                    DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                                ]);
+                            }
+                            if ($user?->isRegistrar()) {
+                                return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+                            }
+                            return false;
+                        }),
+                    Tables\Actions\DeleteAction::make()
+                        ->visible(function ($record) {
+                            $user = auth()->user();
+                            if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2'])) {
+                                return true;
+                            }
+                            if ($user?->isDataEntry()) {
+                                return false;
+                            }
+                            if ($user?->isKurator()) {
+                                return in_array($record->workflow_status, [
+                                    DataKoleksi::WORKFLOW_KURATOR,
+                                    DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                                ]);
+                            }
+                            if ($user?->isVerifikator()) {
+                                return in_array($record->workflow_status, [
+                                    DataKoleksi::WORKFLOW_VERIFIKATOR,
+                                    DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                                ]);
+                            }
+                            if ($user?->isRegistrar()) {
+                                return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+                            }
+                            return false;
+                        }),
                 ]),
             ])
+            ->recordUrl(function ($record) {
+                $user = auth()->user();
+
+                if ($user?->isDataEntry() && $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+
+                if ($user?->isKurator() && in_array($record->workflow_status, [DataKoleksi::WORKFLOW_KURATOR, DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR])) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+
+                if ($user?->isVerifikator() && in_array($record->workflow_status, [DataKoleksi::WORKFLOW_VERIFIKATOR, DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR])) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+
+                if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+
+                return static::getUrl('view', ['record' => $record]);
+            })
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     ExportBulkAction::make()
-                        ->label('Export Selected')
+                        ->label('Export CSV')
                         ->icon('heroicon-m-arrow-up-tray')
                         ->button()
                         ->exporter(DataKoleksiExporter::class),
@@ -1104,11 +1494,6 @@ class DataKoleksiResource extends Resource
     public static function canCreate(): bool
     {
         return auth()->user()?->can('create_data::koleksi') ?? false;
-    }
-
-    public static function canEdit($record): bool
-    {
-        return auth()->user()?->can('update_data::koleksi') ?? false;
     }
 
     public static function canDelete($record): bool

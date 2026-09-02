@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Notifications\ResetPasswordNotification;
-use App\Notifications\VerifyEmailNotification;
 use Carbon\Carbon;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -48,14 +47,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         'email',
         'password',
         'nip',
-        'keycloak_id',
         'email_verified_at',
         'type',
         'person_id',
         'foto',
         'password_changed_at',
         'force_password_change',
-        'last_login_at',
     ];
 
     /**
@@ -80,7 +77,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
             'password' => 'hashed',
             'password_changed_at' => 'datetime',
             'force_password_change' => 'boolean',
-            'last_login_at' => 'datetime',
         ];
     }
 
@@ -112,11 +108,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
     }
 
     /**
-     * Kirim email verifikasi alamat email lewat API Noreply Mail ESDM.
+     * Kirim email verifikasi lewat API Noreply Mail ESDM, bukan SMTP.
      */
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyEmailNotification());
+        $this->notify(new \App\Notifications\VerifyEmailNotification());
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -207,7 +203,128 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         return $this->roles->pluck('name')->toArray();
     }
 
+    // ─── Role Helper Methods ────────────────────────────────────────────────
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('super_admin');
+    }
+
+    public function isDataEntry(): bool
+    {
+        return $this->hasAnyRole(['Data Entry', 'Petugas Data Entry']);
+    }
+
+    public function isKurator(): bool
+    {
+        return $this->hasRole('Kurator');
+    }
+
+    public function isVerifikator(): bool
+    {
+        return $this->hasRole('Verifikator');
+    }
+
+    /**
+     * Relasi ke scope koleksi user (untuk Kurator & Verifikator).
+     */
+    public function collectionScopes(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserCollectionScope::class);
+    }
+
+    /**
+     * Apply scope koleksi user ke query DataKoleksi.
+     *
+     * Logika:
+     * - scope hanya kelompok → where kelompok_koleksi_id = scope.kelompok_koleksi_id
+     * - scope hanya jenis    → where jenis_koleksi_id = scope.jenis_koleksi_id
+     * - scope keduanya       → where kelompok = X AND jenis = Y
+     * - multiple baris       → OR antar baris
+     */
+    public function applyCollectionScopeToQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        $scopes = $this->collectionScopes()->get();
+
+        if ($scopes->isEmpty()) {
+            // Kurator & Verifikator tanpa scope spesifik → dapat mengakses semua kelompok koleksi
+            if ($this->isKurator() || $this->isVerifikator()) {
+                return $query;
+            }
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($scopes) {
+            foreach ($scopes as $scope) {
+                $q->orWhere(function ($sub) use ($scope) {
+                    if ($scope->kelompok_koleksi_id && $scope->jenis_koleksi_id) {
+                        // Keduanya diisi: match kelompok DAN jenis
+                        $sub->where('kelompok_koleksi_id', $scope->kelompok_koleksi_id)
+                            ->where('jenis_koleksi_id', $scope->jenis_koleksi_id);
+                    } elseif ($scope->kelompok_koleksi_id) {
+                        // Hanya kelompok: semua jenis dalam kelompok itu
+                        $sub->where('kelompok_koleksi_id', $scope->kelompok_koleksi_id);
+                    } elseif ($scope->jenis_koleksi_id) {
+                        // Hanya jenis: tanpa peduli kelompok
+                        $sub->where('jenis_koleksi_id', $scope->jenis_koleksi_id);
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Apply scope role dan collection scope user ke query DataKoleksi.
+     */
+    public function applyRoleScopeToDataKoleksiQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        // Super admin, Administrator, Admin Koleksi, Manajemen: lihat semua
+        if ($this->isSuperAdmin() || $this->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi']) || $this->isManajemen()) {
+            return $query;
+        }
+
+        // Data Entry, Kurator & Verifikator: data sesuai collection scope (jika ada, jika tidak ada tampilkan semua)
+        if ($this->isDataEntry() || $this->isKurator() || $this->isVerifikator()) {
+            return $this->applyCollectionScopeToQuery($query);
+        }
+
+        // Registrar: data status registrar, selesai, dan dikembalikan ke verifikator
+        if ($this->isRegistrar()) {
+            return $query->whereIn('workflow_status', [
+                \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+            ]);
+        }
+
+        // Admin BMN
+        if ($this->isAdminBmn()) {
+            return $query->whereIn('workflow_status', [
+                \App\Models\DataKoleksi::WORKFLOW_SELESAI,
+                'PENETAPAN_NUP',
+            ]);
+        }
+
+        return $query;
+    }
+
+    public function isRegistrar(): bool
+    {
+        return $this->hasRole('Registrar');
+    }
+
+    public function isAdminBmn(): bool
+    {
+        return $this->hasRole('Admin BMN');
+    }
+
+    /**
+     * Role Manajemen: hanya memantau laporan & progres input koleksi (read-only).
+     */
+    public function isManajemen(): bool
+    {
+        return $this->hasRole('Manajemen');
+    }
 
     /**
      * Get foto URL
