@@ -11,7 +11,7 @@ class EnsureUserIsInternal
     /**
      * Handle an incoming request.
      */
-    public function handle(Request $request, Closure $next): mixed
+    public function handle(Request $request, Closure $next)
     {
         if (auth()->check() && auth()->user()->type === 'eksternal') {
             // User eksternal tidak boleh akses admin

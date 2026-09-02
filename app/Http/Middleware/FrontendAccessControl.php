@@ -14,7 +14,7 @@ class FrontendAccessControl
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next): mixed
+    public function handle(Request $request, Closure $next)
     {
         // Bypass Livewire requests
         if ($request->is('livewire/*') || $request->is('*/livewire/*')) {

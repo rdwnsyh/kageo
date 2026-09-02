@@ -26,7 +26,7 @@ class CheckPasswordExpiration
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next): mixed
+    public function handle(Request $request, Closure $next)
     {
         // Skip if expiration check is disabled in config
         if (!config('auth.password_expiration.enabled', true)) {
