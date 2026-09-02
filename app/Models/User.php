@@ -301,32 +301,23 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
             return $query;
         }
 
-        // Data Entry, Kurator & Verifikator: data sesuai collection scope (jika ada, jika tidak ada tampilkan semua)
+        // Data Entry, Kurator & Verifikator: data sesuai collection scope
         if ($this->isDataEntry() || $this->isKurator() || $this->isVerifikator()) {
             $hasRoleScopedEntries = $this->collectionScopes()->whereNotNull('role_name')->exists();
             if ($hasRoleScopedEntries) {
                 return $query->where(function ($q) {
                     if ($this->isDataEntry()) {
                         $q->orWhere(function ($sub) {
-                            $sub->whereIn('workflow_status', [\App\Models\DataKoleksi::WORKFLOW_DRAFT, \App\Models\DataKoleksi::WORKFLOW_KURATOR]);
                             $this->applyCollectionScopeToQuery($sub, 'Data Entry');
                         });
                     }
                     if ($this->isKurator()) {
                         $q->orWhere(function ($sub) {
-                            $sub->whereIn('workflow_status', [
-                                \App\Models\DataKoleksi::WORKFLOW_KURATOR,
-                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                            ]);
                             $this->applyCollectionScopeToQuery($sub, 'Kurator');
                         });
                     }
                     if ($this->isVerifikator()) {
                         $q->orWhere(function ($sub) {
-                            $sub->whereIn('workflow_status', [
-                                \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                                \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                            ]);
                             $this->applyCollectionScopeToQuery($sub, 'Verifikator');
                         });
                     }
