@@ -282,6 +282,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
 
             if ($roleSpecificScopes->isNotEmpty()) {
                 $scopes = $roleSpecificScopes;
+            } else {
+                return $query;
             }
         }
 
