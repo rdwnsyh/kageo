@@ -279,7 +279,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
     public function applyRoleScopeToDataKoleksiQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         // Super admin, Administrator, Admin Koleksi, Manajemen: lihat semua
-        if ($this->isSuperAdmin() || $this->hasAnyRole(['Administrator', 'Admin Koleksi']) || $this->isManajemen()) {
+        if ($this->isSuperAdmin() || $this->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi']) || $this->isManajemen()) {
             return $query;
         }
 

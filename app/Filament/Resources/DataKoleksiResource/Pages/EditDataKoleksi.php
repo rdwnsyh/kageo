@@ -187,6 +187,7 @@ class EditDataKoleksi extends EditRecord
 
 
     public ?string $targetWorkflowStatus = null;
+    public bool $isSavingDraft = false;
 
     public function saveWithStatus(string $status): void
     {
@@ -194,7 +195,76 @@ class EditDataKoleksi extends EditRecord
             ? \App\Models\DataKoleksi::WORKFLOW_KURATOR
             : \App\Models\DataKoleksi::WORKFLOW_DRAFT;
 
+        $this->isSavingDraft = ($this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_DRAFT);
+
         $this->save();
+    }
+
+    public function validate($rules = null, $messages = [], $attributes = []): array
+    {
+        if ($this->isSavingDraft || $this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_DRAFT) {
+            if (is_array($rules)) {
+                $rules = $this->stripRequiredRules($rules);
+            }
+        }
+
+        return parent::validate($rules, $messages, $attributes);
+    }
+
+    public function validateOnly($field, $rules = null, $messages = [], $attributes = [], $dataOverrides = [])
+    {
+        if ($this->isSavingDraft || $this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_DRAFT) {
+            if (is_array($rules)) {
+                $rules = $this->stripRequiredRules($rules);
+            }
+        }
+
+        return parent::validateOnly($field, $rules, $messages, $attributes, $dataOverrides);
+    }
+
+    protected function stripRequiredRules(array $rules): array
+    {
+        $newRules = [];
+        foreach ($rules as $field => $fieldRules) {
+            if (is_array($fieldRules)) {
+                $filtered = array_filter($fieldRules, function ($rule) {
+                    if (is_string($rule)) {
+                        return ! (
+                            $rule === 'required' ||
+                            str_starts_with($rule, 'required_if') ||
+                            str_starts_with($rule, 'required_with') ||
+                            str_starts_with($rule, 'required_unless')
+                        );
+                    }
+                    if ($rule instanceof \Illuminate\Validation\Rules\RequiredIf) {
+                        return false;
+                    }
+                    return true;
+                });
+                $newRules[$field] = array_values($filtered);
+                if (empty($newRules[$field]) || ! in_array('nullable', $newRules[$field])) {
+                    $newRules[$field][] = 'nullable';
+                }
+            } elseif (is_string($fieldRules)) {
+                $parts = explode('|', $fieldRules);
+                $filtered = array_filter($parts, function ($r) {
+                    return ! (
+                        $r === 'required' ||
+                        str_starts_with($r, 'required_if') ||
+                        str_starts_with($r, 'required_with') ||
+                        str_starts_with($r, 'required_unless')
+                    );
+                });
+                if (! in_array('nullable', $filtered)) {
+                    $filtered[] = 'nullable';
+                }
+                $newRules[$field] = implode('|', $filtered);
+            } else {
+                $newRules[$field] = $fieldRules;
+            }
+        }
+
+        return $newRules;
     }
 
 

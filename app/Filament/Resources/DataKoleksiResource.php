@@ -58,25 +58,29 @@ class DataKoleksiResource extends Resource
     {
         $user = auth()->user();
 
-        if ($user->isDataEntry()) {
+        if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+            return true;
+        }
+
+        if ($user?->isDataEntry()) {
             return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
         }
 
-        if ($user->isKurator()) {
+        if ($user?->isKurator()) {
             return in_array($record->workflow_status, [
                 DataKoleksi::WORKFLOW_KURATOR,
                 DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
             ]);
         }
 
-        if ($user->isVerifikator()) {
+        if ($user?->isVerifikator()) {
             return in_array($record->workflow_status, [
                 DataKoleksi::WORKFLOW_VERIFIKATOR,
                 DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
             ]);
         }
 
-        if ($user->isRegistrar()) {
+        if ($user?->isRegistrar()) {
             return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
         }
 
@@ -592,19 +596,16 @@ class DataKoleksiResource extends Resource
             Forms\Components\TextInput::make('pulau_luar')
                 ->label('Negara/Benua')
                 ->maxLength(25)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->dehydrated(true),
             Forms\Components\TextInput::make('propinsi_luar')
                 ->label('Provinsi / Negara Bagian')
                 ->maxLength(50)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->dehydrated(true),
             Forms\Components\TextInput::make('kota_luar')
                 ->label('Kota')
                 ->maxLength(35)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->dehydrated(true),
             Forms\Components\TextInput::make('alamat')
@@ -875,10 +876,8 @@ class DataKoleksiResource extends Resource
                         ->schema($step4Schema)
                         ->columns(2),
                 ])
-                    // Jangan aktifkan skippable(): flag itu membuat Filament melewatkan
-                    // validasi langkah pada tombol "Selanjutnya", sehingga field wajib
-                    // bisa dilompati baik saat create maupun edit.
-                    ->skippable(false)
+                    ->view('filament.components.custom-wizard')
+                    ->skippable(true)
                     ->submitAction(view('filament.components.wizard-submit'))
                     ->columnSpanFull(),
             ]);
@@ -1029,41 +1028,7 @@ class DataKoleksiResource extends Resource
                     return $query->whereRaw('1=0');
                 }
 
-                // Super admin & Administrator: lihat semua
-                if ($user->isSuperAdmin() || $user->hasAnyRole(['Administrator', 'Admin Koleksi'])) {
-                    return $query;
-                }
-
-                // Manajemen: lihat seluruh data untuk keperluan laporan (read-only)
-                if ($user->isManajemen()) {
-                    return $query;
-                }
-
-                // Data Entry: hanya data yang dia buat (semua status), read-only — tidak bisa edit setelah submit
-                if ($user->isDataEntry()) {
-                    return $query->where('created_by', $user->id);
-                }
-
-                // Kurator: semua data dalam scope koleksinya
-                if ($user->isKurator()) {
-                    return $user->applyCollectionScopeToQuery($query);
-                }
-
-                // Verifikator: semua data dalam scope koleksinya
-                if ($user->isVerifikator()) {
-                    return $user->applyCollectionScopeToQuery($query);
-                }
-
-                // Registrar: data status registrar, selesai, dan dikembalikan ke verifikator
-                if ($user->isRegistrar()) {
-                    return $query->whereIn('workflow_status', [
-                        \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
-                        \App\Models\DataKoleksi::WORKFLOW_SELESAI,
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                    ]);
-                }
-
-                return $query->whereRaw('1=0');
+                return $user->applyRoleScopeToDataKoleksiQuery($query);
             })
             ->filters([
                 Tables\Filters\SelectFilter::make('workflow_status')
@@ -1076,7 +1041,7 @@ class DataKoleksiResource extends Resource
                             return [];
                         }
 
-                        if ($user->isSuperAdmin() || $user->isManajemen() || $user->hasAnyRole(['Administrator', 'Admin Koleksi'])) {
+                        if ($user->isSuperAdmin() || $user->isManajemen() || $user->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
                             return $allLabels;
                         }
 
@@ -1164,7 +1129,7 @@ class DataKoleksiResource extends Resource
                     ->color('primary')
                     ->visible(fn () =>
                         auth()->user()?->isSuperAdmin() ||
-                        auth()->user()?->hasRole('Administrator') ||
+                        auth()->user()?->hasAnyRole(['Administrator', 'Administrator2']) ||
                         auth()->user()?->isDataEntry()
                     )
                     ->fileRules([
@@ -1387,6 +1352,9 @@ class DataKoleksiResource extends Resource
                     Tables\Actions\EditAction::make()
                         ->visible(function ($record) {
                             $user = auth()->user();
+                            if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+                                return true;
+                            }
                             if ($user?->isDataEntry()) {
                                 return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
                             }
@@ -1402,12 +1370,15 @@ class DataKoleksiResource extends Resource
                                     DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
                                 ]);
                             }
-                            return true;
+                            if ($user?->isRegistrar()) {
+                                return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+                            }
+                            return false;
                         }),
                     Tables\Actions\DeleteAction::make()
                         ->visible(function ($record) {
                             $user = auth()->user();
-                            if ($user?->isSuperAdmin() || $user?->hasRole('Administrator')) {
+                            if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2'])) {
                                 return true;
                             }
                             if ($user?->isDataEntry()) {
@@ -1434,12 +1405,23 @@ class DataKoleksiResource extends Resource
             ])
             ->recordUrl(function ($record) {
                 $user = auth()->user();
+
+                if ($user?->isDataEntry() && $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+
                 if ($user?->isKurator() && in_array($record->workflow_status, [DataKoleksi::WORKFLOW_KURATOR, DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR])) {
                     return static::getUrl('edit', ['record' => $record]);
                 }
+
                 if ($user?->isVerifikator() && in_array($record->workflow_status, [DataKoleksi::WORKFLOW_VERIFIKATOR, DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR])) {
                     return static::getUrl('edit', ['record' => $record]);
                 }
+
+                if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+
                 return static::getUrl('view', ['record' => $record]);
             })
             ->bulkActions([
