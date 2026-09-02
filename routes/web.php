@@ -59,7 +59,7 @@ Route::get('/email/verify/{id}/{hash}', function (\Illuminate\Http\Request $requ
     session()->flash('success', 'Email Anda berhasil diverifikasi! Silakan login.');
 
     return redirect()->route('login');
-})->name('verification.verify');
+})->middleware(['throttle:6,1'])->name('verification.verify');
 
 Route::post('/email/verification-notification', function (\Illuminate\Http\Request $request) {
     $user = $request->user();
