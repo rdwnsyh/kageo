@@ -283,11 +283,19 @@ class RoleResource extends Resource implements HasShieldPermissions
     public static function getWidgetOptions(): array
     {
         return collect(FilamentShield::getWidgets())
-            ->flatMap(fn ($widget) => [
-                $widget['permission'] => static::shield()->hasLocalizedPermissionLabels()
+            ->flatMap(function ($widget) {
+                $label = static::shield()->hasLocalizedPermissionLabels()
                     ? FilamentShield::getLocalizedWidgetLabel($widget['class'])
-                    : $widget['permission'],
-            ])
+                    : $widget['permission'];
+
+                if (blank($label)) {
+                    $label = str($widget['class'])->afterLast('\\')->headline()->toString();
+                }
+
+                return [
+                    $widget['permission'] => $label,
+                ];
+            })
             ->toArray();
     }
 

@@ -10,6 +10,13 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class StatsOverview extends BaseWidget
 {
+    protected ?string $heading = 'Statistik Ringkasan';
+
+    public function getHeading(): ?string
+    {
+        return 'Statistik Ringkasan';
+    }
+
     public static function getLabel(): string
     {
         return 'Statistik Ringkasan';

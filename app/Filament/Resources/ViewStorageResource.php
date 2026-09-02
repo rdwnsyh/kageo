@@ -36,6 +36,7 @@ class ViewStorageResource extends Resource
     use \Livewire\WithFileUploads;
 
     protected static ?string $model = DataKoleksi::class;
+    protected static ?string $modelLabel = 'Lihat Data Storage';
     //protected static bool $shouldRegisterNavigation = false;
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $navigationLabel = 'Lihat Data Storage';
