@@ -33,7 +33,7 @@
 >
     <x-slot name="trigger">
         <button
-            aria-label="{{ __('filament-panels::layout.actions.open_user_menu.label') }}"
+            aria-label="{{ __('Menu pengguna') }}"
             type="button"
             class="shrink-0"
         >
