@@ -51,8 +51,45 @@ class Loan extends Model
         return $this->belongsTo(DataKoleksi::class, 'koleksi_id');
     }
 
+    public static function generateLoanNumber($userId): string
+    {
+        if (!$userId) {
+            return '';
+        }
+
+        $lastLoan = static::withTrashed()
+            ->where('user_id', $userId)
+            ->orderBy('id', 'desc')
+            ->first();
+
+        $nextNumber = 1;
+        if ($lastLoan && $lastLoan->number) {
+            $parts = explode('-', $lastLoan->number);
+            $lastSequence = (int) end($parts);
+            if ($lastSequence > 0) {
+                $nextNumber = $lastSequence + 1;
+            }
+        }
+
+        do {
+            $candidate = 'LO-' . $userId . '-' . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+            $exists = static::withTrashed()->where('number', $candidate)->exists();
+            if ($exists) {
+                $nextNumber++;
+            }
+        } while ($exists);
+
+        return $candidate;
+    }
+
     protected static function booted()
     {
+        static::creating(function ($loan) {
+            if (empty($loan->number) && !empty($loan->user_id)) {
+                $loan->number = static::generateLoanNumber($loan->user_id);
+            }
+        });
+
         static::created(function ($loan) {
             $loan->refresh();
 

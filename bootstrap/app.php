@@ -21,15 +21,21 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(\App\Http\Middleware\ForceBasePath::class);
         $middleware->web(append: [
             \App\Http\Middleware\FrontendAccessControl::class,
+            // Sinkronisasi sesi SSO ESDM. No-op untuk sesi non-SSO.
+            \App\Http\Middleware\CheckKeycloakSession::class,
             \App\Http\Middleware\CheckPasswordExpiration::class,
         ]);
         $middleware->alias([
-            'cas.auth' => \App\Http\Middleware\CasAuthenticate::class,
+            'keycloak.session' => \App\Http\Middleware\CheckKeycloakSession::class,
             'filament.sso.logout' => \App\Http\Middleware\FilamentSSOLogout::class,
             'internal' => EnsureUserIsInternal::class,
         ]);
         $middleware->validateCsrfTokens(except: [
-            'livewire/*'
+            'livewire/*',
+            // Webhook back-channel logout dikirim langsung dari server Keycloak,
+            // tanpa membawa token CSRF aplikasi. Verifikasinya memakai signature
+            // Logout Token (JWT), bukan CSRF.
+            'auth/backchannel-logout',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

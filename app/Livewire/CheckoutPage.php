@@ -34,8 +34,8 @@ class CheckoutPage extends Component
             $this->nomorPeminjaman = $this->generateLoanNumber($userId);
 
             $this->tanggalPeminjaman = Carbon::now()->toDateString();
-            $this->tanggalMulai = Carbon::now()->addDays(7)->toDateString();
-            $this->tanggalSelesai = Carbon::now()->addDays(14)->toDateString();
+            $this->tanggalMulai = Carbon::now()->addDays(1)->toDateString();
+            $this->tanggalSelesai = Carbon::now()->addDays(8)->toDateString();
         }
     }
 
@@ -44,59 +44,82 @@ class CheckoutPage extends Component
      */
     private function generateLoanNumber($userId)
     {
-        // Ambil peminjaman terakhir dari user yang sedang login
-        $lastUserLoan = Loan::where('user_id', $userId)
-            ->orderBy('id', 'desc')
-            ->first();
+        return Loan::generateLoanNumber($userId);
+    }
 
-        if ($lastUserLoan) {
-            // Extract nomor urutan dari nomor peminjaman terakhir user ini
-            $lastNumber = (int) substr($lastUserLoan->number, strrpos($lastUserLoan->number, '-') + 1);
-            $nextNumber = $lastNumber + 1;
-        } else {
-            // Jika user belum pernah meminjam, mulai dari 1
-            $nextNumber = 1;
+    public function rules()
+    {
+        return [
+            'nomorPeminjaman' => 'required',
+            'tanggalPeminjaman' => 'required|date',
+            'tanggalMulai' => 'required|date|after_or_equal:today',
+            'tanggalSelesai' => 'required|date|after:tanggalMulai',
+            'ktp' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'surat' => 'required|file|mimes:pdf|max:2048',
+        ];
+    }
+
+    public function messages()
+    {
+        return [
+            'tanggalMulai.required' => 'Tanggal mulai wajib diisi.',
+            'tanggalMulai.date' => 'Format tanggal mulai tidak valid.',
+            'tanggalMulai.after_or_equal' => 'Tanggal mulai tidak boleh kurang dari hari ini.',
+            'tanggalSelesai.required' => 'Tanggal selesai wajib diisi.',
+            'tanggalSelesai.date' => 'Format tanggal selesai tidak valid.',
+            'tanggalSelesai.after' => 'Tanggal selesai tidak boleh kurang dari atau sama dengan tanggal mulai.',
+            'ktp.required' => 'Gambar KTP wajib diunggah.',
+            'ktp.image' => 'File KTP harus berupa gambar.',
+            'ktp.mimes' => 'Format KTP harus JPEG, PNG, JPG, atau WEBP.',
+            'ktp.max' => 'Ukuran file KTP maksimal 2MB.',
+            'surat.required' => 'Surat permohonan wajib diunggah.',
+            'surat.file' => 'Surat permohonan harus berupa file PDF.',
+            'surat.mimes' => 'Format surat permohonan harus PDF.',
+            'surat.max' => 'Ukuran file surat permohonan maksimal 2MB.',
+        ];
+    }
+
+    public function updated($propertyName)
+    {
+        $this->resetErrorBag($propertyName);
+        if (in_array($propertyName, ['ktp', 'surat', 'tanggalMulai', 'tanggalSelesai'])) {
+            $this->validateOnly($propertyName);
         }
+    }
 
-        // Format: LO-{USER_ID}-{NOMOR_URUTAN}
-        return 'LO-' . $userId . '-' . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+    /**
+     * Update tanggal selesai otomatis ketika tanggal mulai berubah
+     */
+    public function updatedTanggalMulai($value)
+    {
+        if ($value) {
+            // Set tanggal selesai 7 hari setelah tanggal mulai secara otomatis
+            $this->tanggalSelesai = Carbon::parse($value)->addDays(7)->toDateString();
+            $this->resetErrorBag(['tanggalMulai', 'tanggalSelesai']);
+            $this->validateOnly('tanggalMulai');
+            $this->validateOnly('tanggalSelesai');
+        }
+    }
+
+    /**
+     * Validasi tanggal selesai ketika diubah manual oleh user
+     */
+    public function updatedTanggalSelesai($value)
+    {
+        if ($value) {
+            $this->validateOnly('tanggalSelesai');
+        }
     }
 
     public function placeOrder()
     {
-        $this->validate([
-            'nomorPeminjaman' => 'required',
-            'tanggalPeminjaman' => 'required',
-            'tanggalMulai' => 'required|date|after:today',
-            'tanggalSelesai' => 'required|date|after:tanggalMulai',
-            'ktp' => 'required|image|mimes:jpeg,png,jpg|max:2048',
-            'surat' => 'required|file|mimes:pdf|max:2048',
-        ]);
+        $this->validate();
 
         $cart_items = CartManagement::getCartItemsFromCookie();
         $userId = Auth::id();
 
         // Re-generate nomor peminjaman untuk memastikan tidak ada duplikat
-        $this->nomorPeminjaman = $this->generateLoanNumber($userId);
-
-        // Double check - jika masih ada duplikat, regenerate lagi
-        $attempts = 0;
-        while (Loan::where('number', $this->nomorPeminjaman)->exists() && $attempts < 5) {
-            $attempts++;
-            // Jika masih duplikat, ambil nomor terbaru lagi
-            $lastUserLoan = Loan::where('user_id', $userId)
-                ->orderBy('id', 'desc')
-                ->first();
-
-            if ($lastUserLoan) {
-                $lastNumber = (int) substr($lastUserLoan->number, strrpos($lastUserLoan->number, '-') + 1);
-                $nextNumber = $lastNumber + 1;
-            } else {
-                $nextNumber = 1;
-            }
-
-            $this->nomorPeminjaman = 'LO-' . $userId . '-' . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
-        }
+        $this->nomorPeminjaman = Loan::generateLoanNumber($userId);
 
         try {
             // Simpan file KTP dan Surat
@@ -136,23 +159,18 @@ class CheckoutPage extends Component
             session()->flash('success', 'Peminjaman berhasil diajukan dengan nomor: ' . $this->nomorPeminjaman);
 
             return redirect()->route('success');
+        } catch (\Illuminate\Database\UniqueConstraintViolationException|\Illuminate\Database\QueryException $e) {
+            Log::warning('Checkout Duplicate Error: ' . $e->getMessage());
+            // Re-generate nomor peminjaman baru
+            $this->nomorPeminjaman = Loan::generateLoanNumber($userId);
+            session()->flash('error', 'Nomor peminjaman sudah ada di sistem. Nomor baru telah di-generate, silakan klik Submit Ulang.');
+            return;
         } catch (\Exception $e) {
             // Log error untuk debugging
             Log::error('Checkout Error: ' . $e->getMessage());
 
-            session()->flash('error', 'Terjadi kesalahan saat memproses peminjaman. Silakan coba lagi.');
+            session()->flash('error', 'Terjadi kesalahan saat memproses peminjaman. Silakan periksa kembali data Anda dan klik Submit Ulang.');
             return;
-        }
-    }
-
-    /**
-     * Update tanggal selesai otomatis ketika tanggal mulai berubah
-     */
-    public function updatedTanggalMulai()
-    {
-        if ($this->tanggalMulai) {
-            // Set tanggal selesai 7 hari setelah tanggal mulai
-            $this->tanggalSelesai = Carbon::parse($this->tanggalMulai)->addDays(7)->toDateString();
         }
     }
 
@@ -167,3 +185,4 @@ class CheckoutPage extends Component
         ]);
     }
 }
+

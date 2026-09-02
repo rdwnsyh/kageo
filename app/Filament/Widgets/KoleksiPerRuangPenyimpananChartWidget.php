@@ -33,21 +33,62 @@ class KoleksiPerRuangPenyimpananChartWidget extends ChartWidget
             $counts[] = $item->count;
         }
 
+        $palette = [
+            '#36A2EB', '#FFCE56', '#4CAF50', '#F44336', '#9966FF',
+            '#FF9F40', '#E91E63', '#00BCD4', '#8BC34A', '#FFEB3B',
+        ];
+
+        $bgColors = [];
+        foreach ($labels as $index => $label) {
+            $bgColors[] = $palette[$index % count($palette)];
+        }
+
         return [
             'datasets' => [
                 [
                     'label' => 'Jumlah Koleksi',
                     'data' => $counts,
-                    'backgroundColor' => [
-                        '#36A2EB', // Biru
-                        '#FFCE56', // Kuning
-                        '#4CAF50', // Hijau
-                        '#F44336', // Merah
-                        '#9966FF', // Ungu
-                    ],
+                    'backgroundColor' => $bgColors,
+                    'borderColor' => $bgColors,
+                    'borderWidth' => 1,
                 ],
             ],
             'labels' => $labels,
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'plugins' => [
+                'legend' => [
+                    'display' => false,
+                ],
+            ],
+            'scales' => [
+                'x' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Ruang Penyimpanan',
+                        'font' => [
+                            'weight' => 'bold',
+                        ],
+                    ],
+                ],
+                'y' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Jumlah Koleksi',
+                        'font' => [
+                            'weight' => 'bold',
+                        ],
+                    ],
+                    'beginAtZero' => true,
+                    'ticks' => [
+                        'precision' => 0,
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -56,3 +97,4 @@ class KoleksiPerRuangPenyimpananChartWidget extends ChartWidget
         return 'bar';
     }
 }
+

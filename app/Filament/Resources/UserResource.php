@@ -36,6 +36,11 @@ class UserResource extends Resource
         return $count > 0 ? (string) $count : null;
     }
 
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'email', 'nip'];
+    }
+
     public static function getNavigationBadgeColor(): ?string
     {
         return 'warning';
@@ -342,6 +347,12 @@ class UserResource extends Resource
                             ->maxSize(2048)
                             ->imageEditor()
                             ->circleCropper()
+                            ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
+                            ->live()
+                            ->afterStateUpdated(function ($component, $livewire) {
+                                $livewire->resetErrorBag($component->getStatePath());
+                                $livewire->resetErrorBag($component->getName());
+                            })
                             ->helperText(
                                 fn(Get $get) =>
                                 ($get('type') === 'internal'
@@ -583,6 +594,13 @@ class UserResource extends Resource
                     ->boolean()
                     ->sortable()
                     ->toggleable(),
+
+                Tables\Columns\TextColumn::make('last_login_at')
+                    ->label('Login Terakhir')
+                    ->dateTime('d M Y H:i')
+                    ->sortable()
+                    ->toggleable()
+                    ->placeholder('Belum pernah'),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Dibuat')

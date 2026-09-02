@@ -21,31 +21,65 @@ class KoleksiPerStorageChartWidget extends ChartWidget
             }
         }])->get();
 
+        $labels = $storages->pluck('nama')->toArray();
+        $counts = $storages->pluck('data_koleksi_count')->toArray();
+
+        $palette = [
+            '#36A2EB', '#FF6384', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40',
+            '#4CAF50', '#E91E63', '#9C27B0', '#00BCD4', '#8BC34A', '#FFEB3B',
+        ];
+
+        $bgColors = [];
+        foreach ($labels as $index => $label) {
+            $bgColors[] = $palette[$index % count($palette)];
+        }
+
         return [
             'datasets' => [
                 [
                     'label' => 'Jumlah Koleksi',
-                    'data' => $storages->pluck('data_koleksi_count')->toArray(),
-                    'backgroundColor' => [
-                        'rgba(54, 162, 235, 0.2)',
-                        'rgba(255, 99, 132, 0.2)',
-                        'rgba(255, 206, 86, 0.2)',
-                        'rgba(75, 192, 192, 0.2)',
-                        'rgba(153, 102, 255, 0.2)',
-                        'rgba(255, 159, 64, 0.2)',
-                    ],
-                    'borderColor' => [
-                        'rgba(54, 162, 235, 1)',
-                        'rgba(255, 99, 132, 1)',
-                        'rgba(255, 206, 86, 1)',
-                        'rgba(75, 192, 192, 1)',
-                        'rgba(153, 102, 255, 1)',
-                        'rgba(255, 159, 64, 1)',
-                    ],
+                    'data' => $counts,
+                    'backgroundColor' => $bgColors,
+                    'borderColor' => $bgColors,
                     'borderWidth' => 1,
                 ],
             ],
-            'labels' => $storages->pluck('nama')->map(fn($nama) => $nama)->toArray(),
+            'labels' => $labels,
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'plugins' => [
+                'legend' => [
+                    'display' => false,
+                ],
+            ],
+            'scales' => [
+                'x' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Nama Storage',
+                        'font' => [
+                            'weight' => 'bold',
+                        ],
+                    ],
+                ],
+                'y' => [
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Jumlah Koleksi',
+                        'font' => [
+                            'weight' => 'bold',
+                        ],
+                    ],
+                    'beginAtZero' => true,
+                    'ticks' => [
+                        'precision' => 0,
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -54,3 +88,4 @@ class KoleksiPerStorageChartWidget extends ChartWidget
         return 'bar';
     }
 }
+

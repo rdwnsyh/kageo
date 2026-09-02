@@ -49,7 +49,17 @@ class RegisterPage extends Component
 
     public function save()
     {
+        $throttleKey = 'register:' . request()->ip();
+
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 3)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+            $this->dispatch('resetSubmitButton');
+            $this->addError('email', "Terlalu banyak percobaan pendaftaran dari perangkat Anda. Silakan coba lagi dalam {$seconds} detik.");
+            return;
+        }
+
         $this->validate();
+        \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 300);
 
         try {
             // Create user dengan type eksternal

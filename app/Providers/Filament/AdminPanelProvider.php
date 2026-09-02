@@ -47,6 +47,8 @@ use App\Filament\Resources\PengembalianResource;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use App\Filament\Widgets\KoleksiPerStorageChartWidget;
 use App\Filament\Widgets\PeminjamanPengembalianBulananChartWidget;
+use App\Filament\Widgets\PeminjamanBulananChartWidget;
+use App\Filament\Widgets\PengembalianBulananChartWidget;
 use App\Filament\Widgets\KoleksiPerStatusChartWidget;
 use App\Filament\Widgets\KoleksiPerRuangPenyimpananChartWidget;
 use App\Filament\Widgets\KoleksiPerKondisiChartWidget;
@@ -64,7 +66,6 @@ use Filament\Navigation\MenuItem;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use App\Filament\Pages\Auth\Login;
-use Filament\Http\Responses\Auth\Contracts\LogoutResponse;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -185,6 +186,8 @@ class AdminPanelProvider extends PanelProvider
             ->pages([])
             ->widgets([
                 StatsOverview::class,
+                PeminjamanBulananChartWidget::class,
+                PengembalianBulananChartWidget::class,
                 PeminjamanPengembalianBulananChartWidget::class,
                 KoleksiPerStorageChartWidget::class,
                 KoleksiPerStatusChartWidget::class,
@@ -211,47 +214,15 @@ class AdminPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
                 \App\Http\Middleware\FilamentSSOLogout::class,
+                // Panel Filament tidak memakai grup middleware 'web', jadi
+                // sinkronisasi sesi SSO harus didaftarkan di sini juga.
+                \App\Http\Middleware\CheckKeycloakSession::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
                 \App\Http\Middleware\CheckPasswordExpiration::class,
             ])
-            ->userMenuItems([
-                MenuItem::make()
-                    ->label(function () {
-                        $user = Auth::user();
-                        if ($user) {
-                            return 'Role: ' . $this->getUserRole($user);
-                        }
-                        return 'Role: -';
-                    })
-                    ->icon('heroicon-o-shield-check')
-                    ->url('#'),
-                MenuItem::make()
-                    ->label(function () {
-                        $user = Auth::user();
-                        if ($user && $user->type === 'internal' && $user->nip) {
-                            $sipegData = $this->getSipegData($user->nip);
-                            return 'Unit: ' . ($sipegData['kode_org'] ?? '-');
-                        }
-                        return 'Unit: -';
-                    })
-                    ->icon('heroicon-o-building-office')
-                    ->visible(fn() => Auth::user()?->type === 'internal')
-                    ->url('#'),
-                MenuItem::make()
-                    ->label(function () {
-                        $user = Auth::user();
-                        if ($user && $user->type === 'internal' && $user->nip) {
-                            $sipegData = $this->getSipegData($user->nip);
-                            return 'Jabatan: ' . ($sipegData['jabatan'] ?? '-');
-                        }
-                        return 'Jabatan: -';
-                    })
-                    ->icon('heroicon-o-briefcase')
-                    ->visible(fn() => Auth::user()?->type === 'internal')
-                    ->url('#'),
-            ])
+
             ->plugins([
                 FilamentShieldPlugin::make(),
                 ActivitylogPlugin::make(),
@@ -323,10 +294,10 @@ class AdminPanelProvider extends PanelProvider
             return '';
         }
 
-        $sipegData = $this->getSipegData($user->nip);
+        $sipegData = self::getSipegData($user->nip);
 
         // ✅ Tambah informasi role user
-        $userRole = $this->getUserRole($user);
+        $userRole = self::getUserRole($user);
 
         if (!$sipegData) {
             return '';
@@ -338,7 +309,7 @@ class AdminPanelProvider extends PanelProvider
     /**
      * ✅ Get SIPEG Data with Cache
      */
-    protected function getSipegData(string $nip): ?array
+    public static function getSipegData(string $nip): ?array
     {
         try {
             return Cache::remember("sipeg_user_menu_{$nip}", now()->addMinutes(10), function () use ($nip) {
@@ -388,7 +359,7 @@ class AdminPanelProvider extends PanelProvider
     /**
      * ✅ Get User Role - NEW METHOD
      */
-    protected function getUserRole($user): string
+    public static function getUserRole($user): string
     {
         try {
             // Check if user has roles (Spatie Permission)

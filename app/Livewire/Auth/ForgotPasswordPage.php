@@ -15,6 +15,16 @@ class ForgotPasswordPage extends Component
             'email' => 'required|email|max:255'
         ]);
 
+        $throttleKey = 'forgot-password:' . \Illuminate\Support\Str::lower($this->email) . '|' . request()->ip();
+
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 3)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+            $this->addError('email', "Terlalu banyak permintaan reset password. Silakan coba lagi dalam {$seconds} detik.");
+            return;
+        }
+
+        \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 300);
+
         try {
             $status = Password::sendResetLink(['email' => $this->email]);
 

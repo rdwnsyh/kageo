@@ -10,6 +10,19 @@ class EditPengembalian extends EditRecord
 {
     protected static string $resource = PengembalianResource::class;
 
+    public function mount(int | string $record): void
+    {
+        parent::mount($record);
+
+        \Filament\Notifications\Notification::make()
+            ->warning()
+            ->title('Tidak Dapat Mengedit Data')
+            ->body('Data pengembalian bersifat final/read-only dan tidak dapat diedit.')
+            ->send();
+
+        $this->redirect($this->getResource()::getUrl('view', ['record' => $record]));
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
@@ -19,7 +32,6 @@ class EditPengembalian extends EditRecord
     {
         return [
             Actions\ViewAction::make(),
-            Actions\DeleteAction::make(),
             Actions\Action::make('back')
                 ->label('Kembali')
                 ->color('gray')

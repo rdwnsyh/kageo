@@ -34,37 +34,59 @@
 
                 </div>
                 <div class="w-full px-3 lg:w-3/4">
-                    <div class="flex flex-wrap items-center ">
+                    <!-- Top Toolbar: Items Count & Per Page Selector -->
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-800 rounded-lg shadow-sm">
+                        <div class="text-sm text-gray-600 dark:text-gray-400">
+                            Menampilkan <span class="font-semibold text-gray-900 dark:text-gray-200">{{ $data_koleksi->firstItem() ?? 0 }}</span> - <span class="font-semibold text-gray-900 dark:text-gray-200">{{ $data_koleksi->lastItem() ?? 0 }}</span> dari <span class="font-semibold text-gray-900 dark:text-gray-200">{{ $data_koleksi->total() }}</span> koleksi
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="perPage" class="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">Tampilkan per halaman:</label>
+                            <select id="perPage" wire:model.live="perPage" class="py-1.5 px-3 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-rose-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
+                                <option value="9">9</option>
+                                <option value="12">12</option>
+                                <option value="24">24</option>
+                                <option value="36">36</option>
+                                <option value="48">48</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap -mx-3 items-stretch">
 
                         @foreach ($data_koleksi as $koleksi)
-                        <div class="w-full px-3 mb-6 sm:w-1/2 md:w-1/3">
-                            <div class="border border-gray-300 dark:border-gray-700">
-                                <div class="relative bg-gray-200">
-                                    <a href="{{ route('koleksi.show', array_merge(['id' => $koleksi->id], request()->query())) }}" class="">
-                                        @php
-                                            $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
-                                            $firstGambar = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg';
-                                        @endphp
-                                        <img src="{{ url('storage', $firstGambar) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full h-56 mx-auto">
-                                    </a>
-                                </div>
-                                <div class="p-3 ">
-                                    <div class="flex items-center justify-between gap-2 mb-2">
-                                        <h3 class="text-xl font-medium dark:text-gray-400">
+                        <div class="w-full px-3 mb-6 sm:w-1/2 md:w-1/3 flex">
+                            <div class="w-full flex flex-col justify-between border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition duration-200">
+                                <div>
+                                    <div class="relative bg-gray-200 aspect-[4/3] overflow-hidden">
+                                        <a href="{{ route('koleksi.show', array_merge(['id' => $koleksi->id], request()->query())) }}" class="block w-full h-full">
+                                            @php
+                                                $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
+                                                $firstGambar = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg';
+                                            @endphp
+                                            <img src="{{ url('storage', $firstGambar) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full h-56 mx-auto hover:scale-105 transition duration-300">
+                                        </a>
+                                    </div>
+                                    <div class="p-4">
+                                        <h3 class="text-base font-semibold text-gray-900 dark:text-gray-200 line-clamp-2 leading-snug mb-2" title="{{ $koleksi->nama_koleksi }}">
                                             {{ $koleksi->nama_koleksi }}
                                         </h3>
+                                        @if(!empty($koleksi->deskripsi_koleksi))
+                                            <p class="text-xs text-gray-600 dark:text-gray-400 line-clamp-2 mb-2" title="{{ $koleksi->deskripsi_koleksi }}">
+                                                {{ $koleksi->deskripsi_koleksi }}
+                                            </p>
+                                        @endif
+                                        <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400 line-clamp-1" title="{{ $koleksi->ditemukan }}, {{ $koleksi->pulau }}">
+                                            📍 Lokasi: {{ $koleksi->ditemukan ?? '-' }}, {{ $koleksi->pulau ?? '-' }}
+                                        </p>
                                     </div>
-                                    <p class="text-lg ">
-                                        <span class="text-green-600 dark:text-green-600">Lokasi ditemukan: {{ $koleksi->ditemukan }}, {{ $koleksi->pulau }}</span>
-                                    </p>
                                 </div>
-                                <div class="flex justify-center p-4 border-t border-gray-300 dark:border-gray-700">
+                                <div class="flex justify-center p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 mt-auto">
 
                                     @auth
                                         @if(auth()->user()->hasRole('Pengunjung'))
-                                            <span class="text-gray-400 text-sm">Pengunjung tidak dapat meminjam</span>
+                                            <span class="text-gray-400 text-xs">Pengunjung tidak dapat meminjam</span>
                                         @else
-                                            <a wire:click.prevent='addToCart({{ $koleksi->id }})' href="#" class="text-gray-500 flex items-center space-x-2 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-300">
+                                            <a wire:click.prevent='addToCart({{ $koleksi->id }})' href="#" class="text-gray-600 flex items-center space-x-2 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 font-medium text-sm">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-4 h-4 bi bi-cart3 " viewBox="0 0 16 16">
                                                     <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .49.598l-1 5a.5.5 0 0 1-.465.401l-9.397.472L4.415 11H13a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM3.102 4l.84 4.479 9.144-.459L13.89 4H3.102zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"></path>
                                                 </svg><span wire:loading.remove wire:target='addToCart({{ $koleksi->id }})'>Tambah ke keranjang</span>
@@ -72,7 +94,7 @@
                                             </a>
                                         @endif
                                     @else
-                                        <a wire:click.prevent='addToCart({{ $koleksi->id }})' href="#" class="text-gray-500 flex items-center space-x-2 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-300">
+                                        <a wire:click.prevent='addToCart({{ $koleksi->id }})' href="#" class="text-gray-600 flex items-center space-x-2 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 font-medium text-sm">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-4 h-4 bi bi-cart3 " viewBox="0 0 16 16">
                                                 <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .49.598l-1 5a.5.5 0 0 1-.465.401l-9.397.472L4.415 11H13a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM3.102 4l.84 4.479 9.144-.459L13.89 4H3.102zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"></path>
                                             </svg><span wire:loading.remove wire:target='addToCart({{ $koleksi->id }})'>Tambah ke keranjang</span>
@@ -85,12 +107,12 @@
                         </div>
                         @endforeach
 
-                        <!-- pagination start -->
-                        <div class="flex justify-end mt-6">
-                            {{ $data_koleksi->links() }}
-                        </div>
-                        <!-- pagination end -->
                     </div>
+                    <!-- pagination start -->
+                    <div class="flex justify-end mt-6">
+                        {{ $data_koleksi->links() }}
+                    </div>
+                    <!-- pagination end -->
                 </div>
             </div>
     </section>

@@ -71,7 +71,8 @@ class MasterDataDummySeeder extends Seeder
                     'Batuan Metamorf' => [
                         ['nama' => 'Marmer', 'kode' => 'BMM'],
                         ['nama' => 'Gneis', 'kode' => 'BMG'],
-                    ]
+                    ],
+                    'Batuan Lain (Tanpa Sub Jenis)' => []
                 ],
             ],
             'Fosil' => [

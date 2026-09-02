@@ -40,7 +40,7 @@ class CheckPasswordExpiration
 
         $user = auth()->user();
 
-        // Skip internal users (SSO/CAS) unless force_password_change is enabled
+        // Skip internal users (login via SSO I AM ESDM) unless force_password_change is enabled
         if ($user->isInternal() && !$user->force_password_change) {
             return $next($request);
         }

@@ -1,848 +1,419 @@
 <?php
-// filepath: d:\laragon\www\kageo\app\Http\Controllers\Auth\SSOController.php
 
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\LogUser;
+use App\Models\User;
+use App\Services\Keycloak\KeycloakOidcClient;
+use App\Services\Keycloak\OidcRedirectRequired;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
-use App\Models\User;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Session;
+use Throwable;
 
+/**
+ * SSO I AM ESDM (Keycloak / OpenID Connect).
+ *
+ * Alur (lihat "Panduan Integrasi I AM ESDM" dari Tim IAM):
+ *   1. GET  /login/sso              -> redirect ke authorization endpoint
+ *   2. GET  /auth/callback          -> tukar code jadi token, login lokal
+ *   3. POST /logout/sso             -> front-channel logout (sesi browser ini)
+ *   4. POST /auth/backchannel-logout-> webhook dari Keycloak (sesi browser lain)
+ *
+ * Pemetaan sesi: klaim `sid` dari ID Token disimpan di cache sebagai
+ * "keycloak_session_sid_{sid}" => session id Laravel. Itulah yang dipakai
+ * back-channel logout untuk membunuh HANYA sesi browser yang bersangkutan.
+ */
 class SSOController extends Controller
 {
     /**
-     * ✅ SSO Login - Single Route (tanpa /callback)
-     * Route: GET /login/sso
-     * 
-     * Flow:
-     * 1. No ticket → Redirect ke CAS
-     * 2. Ada ticket → Validate & Login
+     * Langkah 1 — arahkan user ke halaman login I AM ESDM.
      */
     public function login(Request $request)
     {
+        if (Auth::check()) {
+            return redirect()->to(url(config('keycloak.redirect_after_login', '/admin')));
+        }
+
+        if (! KeycloakOidcClient::isConfigured()) {
+            Log::warning('SSO Keycloak belum dikonfigurasi (KEYCLOAK_ISSUER/CLIENT_ID/CLIENT_SECRET kosong).');
+
+            return redirect()->route('login')
+                ->with('error', 'Login SSO belum tersedia. Silakan gunakan email dan password.');
+        }
+
         try {
-            // ✅ Check if ticket exists (callback dari CAS)
-            $ticket = $request->input('ticket');
+            KeycloakOidcClient::make()->authenticate();
+        } catch (OidcRedirectRequired $redirect) {
+            Log::info('SSO: mengarahkan ke authorization endpoint Keycloak', [
+                'redirect_uri' => KeycloakOidcClient::redirectUri(),
+            ]);
 
-            if ($ticket) {
-                Log::info('CAS Callback - Ticket Received', [
-                    'ticket' => $ticket,
-                    'full_url' => $request->fullUrl()
-                ]);
+            return redirect()->away($redirect->url);
+        } catch (Throwable $e) {
+            Log::error('SSO: gagal menginisiasi login', ['error' => $e->getMessage()]);
 
-                // ✅ Handle callback: Validate ticket & login
-                return $this->handleCallback($ticket);
-            }
+            return redirect()->route('login')
+                ->with('error', 'Tidak dapat menghubungi server SSO ESDM. Silakan coba lagi.');
+        }
 
-            // ✅ No ticket = Initial request
-            // Redirect ke CAS Login
-            Log::info('Initiating SSO Login - Redirecting to CAS');
+        // authenticate() hanya bisa sampai sini kalau tidak melakukan redirect.
+        return redirect()->route('login')->with('error', 'Gagal memulai proses login SSO.');
+    }
 
-            return $this->redirectToCASLogin();
-        } catch (\Exception $e) {
-            Log::error('SSO Login Error', [
+    /**
+     * Langkah 2 — callback dari Keycloak: tukar authorization code jadi token,
+     * lalu buat sesi lokal.
+     */
+    public function callback(Request $request)
+    {
+        if ($request->filled('error')) {
+            Log::warning('SSO: Keycloak mengembalikan error', [
+                'error' => $request->input('error'),
+                'description' => $request->input('error_description'),
+            ]);
+
+            return redirect()->route('login')
+                ->with('error', 'Login SSO dibatalkan atau ditolak oleh server ESDM.');
+        }
+
+        $oidc = KeycloakOidcClient::make();
+
+        try {
+            $oidc->authenticate();
+        } catch (OidcRedirectRequired) {
+            // Tidak ada `code` di request — kembalikan ke titik awal, jangan
+            // ikut redirect di sini supaya tidak terjadi loop diam-diam.
+            return redirect()->route('login.sso');
+        } catch (Throwable $e) {
+            Log::error('SSO: autentikasi gagal', [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'last_response' => $oidc->lastResponseSummary(),
             ]);
 
-            return redirect('/login')
-                ->with('error', 'Terjadi kesalahan saat login SSO: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * ✅ Redirect ke CAS Login Page
-     */
-    protected function redirectToCASLogin()
-    {
-        $casHostname = config('cas.cas_hostname');
-        $casPort = config('cas.cas_port', 443);
-        $casUri = config('cas.cas_uri', '/cas');
-
-        // ✅ Service URL = route login.sso (absolut, single-prefix, ikut skema+host request).
-        // JANGAN pakai secure_url(route(...,false)): route(...,false) sudah menghasilkan
-        // "/kageo/login/sso" (prefix dari forceRootUrl), lalu secure_url menambah root
-        // "/kageo" LAGI -> dobel "/kageo/kageo/login/sso" + dipaksa https.
-        $serviceUrl = route('login.sso');
-
-        // Build CAS Login URL (service TIDAK di-encode, sesuai permintaan).
-        $casLoginUrl = sprintf(
-            'https://%s:%d%s/login?service=%s',
-            $casHostname,
-            $casPort,
-            $casUri,
-            $serviceUrl
-        );
-
-        Log::info('CAS Login URL', [
-            'service_url' => $serviceUrl,
-            'cas_login_url' => $casLoginUrl
-        ]);
-
-        return redirect($casLoginUrl);
-    }
-
-    /**
-     * ✅ Handle CAS Callback dengan Ticket
-     */
-    protected function handleCallback($ticket)
-    {
-        // ✅ Validate Ticket dengan CAS Server
-        $validationResult = $this->validateTicket($ticket);
-
-        if (!$validationResult['valid']) {
-            Log::error('Ticket Validation Failed', [
-                'ticket' => $ticket,
-                'error' => $validationResult['error'] ?? 'Unknown error'
-            ]);
-
-            return redirect('/login')
-                ->with('error', 'Validasi ticket SSO gagal. Silakan coba lagi.');
+            return redirect()->route('login')->with('error', 'Gagal autentikasi SSO.');
         }
 
-        Log::info('Ticket Valid', [
-            'ticket' => $ticket,
-            'nip' => $validationResult['nip'] ?? null,
-            'email' => $validationResult['email'] ?? null
+        try {
+            $userInfo = $oidc->requestUserInfo();
+            $idTokenPayload = $oidc->getIdTokenPayload();
+        } catch (Throwable $e) {
+            Log::error('SSO: gagal mengambil profil pengguna', [
+                'error' => $e->getMessage(),
+                'last_response' => $oidc->lastResponseSummary(),
+            ]);
+
+            return redirect()->route('login')->with('error', 'Gagal mengambil data pengguna dari SSO.');
+        }
+
+        $profile = $this->normalizeProfile($userInfo, $idTokenPayload);
+        $keycloakSid = $idTokenPayload->sid ?? null;
+
+        Log::info('SSO: token valid', [
+            'sub' => $profile['keycloak_id'],
+            'username' => $profile['username'],
+            'nip' => $profile['nip'],
+            'sid' => $keycloakSid,
         ]);
 
-        // ✅ Check User in Database
-        $user = $this->findUserInDatabase($validationResult);
+        $user = $this->findUser($profile);
 
-        if (!$user) {
-            Log::warning('User Not Found in Database', [
-                'nip' => $validationResult['nip'] ?? null,
-                'email' => $validationResult['email'] ?? null
+        if (! $user) {
+            Log::warning('SSO: akun belum terdaftar di KaGeo', [
+                'sub' => $profile['keycloak_id'],
+                'nip' => $profile['nip'],
+                'email' => $profile['email'],
             ]);
 
-            // Save pending user info
-            session([
-                'pending_sso_user' => [
-                    'nip' => $validationResult['nip'] ?? null,
-                    'email' => $validationResult['email'] ?? null,
-                    'nama' => $validationResult['nama'] ?? null,
-                    'timestamp' => now()->toDateTimeString()
-                ]
-            ]);
+            session(['pending_sso_user' => $profile + ['timestamp' => now()->toDateTimeString()]]);
 
-            return redirect('/login')
+            return redirect()->route('login')
                 ->with('warning', 'Akun Anda belum terdaftar di sistem. Silakan hubungi Administrator.');
         }
 
-        // ✅ Login User
-        Auth::login($user);
+        $this->syncUser($user, $profile);
 
-        // Tandai sesi ini sebagai hasil login SSO. Dipakai FilamentSSOLogout untuk
-        // memutuskan apakah logout perlu diarahkan ke CAS Single Logout. Login via
-        // username/password TIDAK men-set flag ini, sehingga logout-nya normal
-        // (tidak dilempar ke SSO) — walau user bertipe 'internal'.
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        // Penanda: sesi ini lahir dari SSO, jadi logout-nya harus lewat
+        // Keycloak. Login email/password TIDAK men-set flag ini.
         session(['login_via_sso' => true]);
 
-        $user->update(['last_login_at' => now()]);
+        $this->rememberSession($keycloakSid, $oidc);
 
-        // Update role jika belum ada
-        $this->updateUserRole($user->id);
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        $this->ensureRole($user);
+        $this->addLog('sso_login', 'Login via SSO I AM ESDM');
 
-        // Add log
-        $this->addLog('sso_login', 'Login via SSO ESDM');
-
-        Log::info('SSO Login Success', [
+        Log::info('SSO: login berhasil', [
             'user_id' => $user->id,
             'nip' => $user->nip,
-            'name' => $user->name
+            'sid' => $keycloakSid,
+            'session_id' => session()->getId(),
         ]);
 
-        // ✅ Redirect to /admin
-        return redirect('/admin')
-            ->with('success', 'Login berhasil via SSO ESDM');
+        return redirect()->to(url(config('keycloak.redirect_after_login', '/admin')))
+            ->with('success', 'Login berhasil via SSO I AM ESDM');
     }
 
     /**
-     * ✅ Validate Ticket dengan CAS Server - UPDATED dengan Ticket Invalidation
+     * Langkah 3 — front-channel logout: hancurkan sesi lokal browser ini,
+     * lalu minta Keycloak menutup global session-nya.
      */
-    protected function validateTicket($ticket)
+    public function logout(Request $request)
     {
-        try {
-            // ✅ Check if ticket was already used
-            $cacheKey = 'cas_ticket_' . $ticket;
+        $user = Auth::user();
+        $viaSso = (bool) $request->session()->get('login_via_sso');
+        $isAdminOrSimilar = $user && ! $user->hasAnyRole(['Pengunjung', 'Peminjam']);
 
-            if (Cache::has($cacheKey)) {
-                Log::warning('Ticket Already Used', ['ticket' => $ticket]);
-                return [
-                    'valid' => false,
-                    'error' => 'Ticket sudah digunakan. Silakan login ulang.'
-                ];
+        if ($user) {
+            $this->addLog('logout', "User {$user->name} logout (type: {$user->type})");
+        }
+
+        $logoutUrl = self::terminateSession($request, $viaSso, $isAdminOrSimilar);
+
+        return redirect()->away($logoutUrl);
+    }
+
+    /**
+     * Langkah 4 — webhook back-channel logout dari Keycloak (server-to-server,
+     * tanpa cookie & tanpa token CSRF).
+     */
+    public function backchannelLogout(Request $request): JsonResponse
+    {
+        Log::info('=== BACK-CHANNEL LOGOUT DITRIGGER ===');
+
+        if (! $request->filled('logout_token')) {
+            return response()->json(['error' => 'Token missing'], 400);
+        }
+
+        try {
+            $oidc = KeycloakOidcClient::make();
+
+            if (! $oidc->verifyLogoutToken()) {
+                Log::warning('BACK-CHANNEL: verifikasi logout token gagal.');
+
+                return response()->json(['error' => 'Invalid logout token'], 400);
             }
 
-            // Mark ticket as used (TTL 60 seconds)
-            Cache::put($cacheKey, true, 60);
+            $keycloakSid = $oidc->getSidFromBackChannel();
 
-            $casHostname = config('cas.cas_hostname');
-            $casPort = config('cas.cas_port', 443);
-            $casUri = config('cas.cas_uri', '/cas');
-            $casVersion = config('cas.cas_version', '3.0');
+            if ($keycloakSid) {
+                self::destroyMappedSession($keycloakSid);
+            }
 
-            // ✅ Service URL untuk validasi (HARUS identik dengan yang dikirim saat login).
-            $serviceUrl = route('login.sso');
+            return response()->json(['status' => 'success'], 200);
+        } catch (Throwable $e) {
+            Log::error('BACK-CHANNEL: error verifikasi token', ['error' => $e->getMessage()]);
 
-            // Pilih validation endpoint berdasarkan CAS version
-            $validationEndpoint = match ($casVersion) {
-                '3.0' => '/p3/serviceValidate',
-                '2.0' => '/serviceValidate',
-                default => '/validate'
-            };
+            return response()->json(['error' => 'Unauthorized token verification'], 400);
+        }
+    }
 
-            $validationUrl = sprintf(
-                'https://%s:%d%s%s',
-                $casHostname,
-                $casPort,
-                $casUri,
-                $validationEndpoint
+    /**
+     * Hancurkan sesi lokal + petakannya, lalu kembalikan URL tujuan redirect.
+     *
+     * Dipakai bersama oleh controller ini, FilamentSSOLogout, dan Navbar
+     * supaya perilaku logout konsisten di semua titik keluar aplikasi.
+     */
+    public static function terminateSession(Request $request, bool $viaSso, bool $isAdminOrSimilar): string
+    {
+        $keycloakSid = $request->session()->get('keycloak_session_sid');
+        $idToken = $request->session()->get('keycloak_id_token');
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($keycloakSid) {
+            Cache::forget(config('keycloak.session_map_prefix').$keycloakSid);
+        }
+
+        if ($viaSso && KeycloakOidcClient::isConfigured()) {
+            $url = KeycloakOidcClient::make()->endSessionUrl($idToken);
+
+            Log::info('SSO: front-channel logout ke Keycloak', ['sid' => $keycloakSid]);
+
+            return $url;
+        }
+
+        return $isAdminOrSimilar
+            ? route('filament.admin.auth.login')
+            : route('login');
+    }
+
+    /**
+     * Bunuh sesi Laravel yang terpetakan ke sebuah SID Keycloak.
+     */
+    public static function destroyMappedSession(string $keycloakSid): void
+    {
+        $cacheKey = config('keycloak.session_map_prefix').$keycloakSid;
+        $localSessionId = Cache::get($cacheKey);
+
+        if (! $localSessionId) {
+            Log::info("BACK-CHANNEL: sesi lokal untuk SID {$keycloakSid} tidak ditemukan.");
+
+            return;
+        }
+
+        Session::getHandler()->destroy($localSessionId);
+        Cache::forget($cacheKey);
+
+        Log::info("SUKSES BACK-CHANNEL: Sesi lokal {$localSessionId} (SID: {$keycloakSid}) dihancurkan.");
+    }
+
+    /**
+     * Simpan pemetaan SID -> session id Laravel + refresh token untuk
+     * dipakai CheckKeycloakSession dan back-channel logout.
+     */
+    protected function rememberSession(?string $keycloakSid, KeycloakOidcClient $oidc): void
+    {
+        if ($keycloakSid) {
+            Cache::put(
+                config('keycloak.session_map_prefix').$keycloakSid,
+                session()->getId(),
+                now()->addMinutes((int) config('session.lifetime'))
             );
 
-            Log::info('Validating Ticket', [
-                'validation_url' => $validationUrl,
-                'service_url' => $serviceUrl,
-                'ticket' => $ticket
+            session(['keycloak_session_sid' => $keycloakSid]);
+        }
+
+        if ($idToken = $oidc->getIdToken()) {
+            // Dipakai sebagai id_token_hint saat front-channel logout.
+            session(['keycloak_id_token' => $idToken]);
+        }
+
+        if ($refreshToken = $oidc->getRefreshToken()) {
+            session([
+                'keycloak_refresh_token' => $refreshToken,
+                'last_session_check' => now()->timestamp,
             ]);
-
-            // ✅ Call CAS validation endpoint
-            $httpOptions = config('app.env') === 'production'
-                ? [] // Enable SSL verification in production
-                : ['verify' => false]; // Only disable in development
-
-            $response = Http::withOptions($httpOptions)
-                ->timeout(10)
-                ->get($validationUrl, [
-                    'service' => $serviceUrl,
-                    'ticket' => $ticket,
-                ]);
-
-            if (!$response->successful()) {
-                // ✅ Clear ticket from cache jika validation gagal
-                Cache::forget($cacheKey);
-
-                return [
-                    'valid' => false,
-                    'error' => 'HTTP error: ' . $response->status()
-                ];
-            }
-
-            $xmlResponse = $response->body();
-            Log::info('CAS Validation Response', ['xml' => $xmlResponse]);
-
-            // ✅ Parse XML response
-            $result = $this->parseValidationResponse($xmlResponse);
-
-            // ✅ Jika validation gagal, clear ticket cache
-            if (!$result['valid']) {
-                Cache::forget($cacheKey);
-            }
-
-            return $result;
-        } catch (\Exception $e) {
-            Log::error('Ticket Validation Error', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-
-            // ✅ Clear ticket cache on error
-            if (isset($cacheKey)) {
-                Cache::forget($cacheKey);
-            }
-
-            return [
-                'valid' => false,
-                'error' => $e->getMessage()
-            ];
         }
     }
 
     /**
-     * ✅ Parse CAS Validation XML Response - FIXED VERSION
+     * Ratakan klaim OIDC + atribut kustom ESDM jadi array datar.
      */
-    protected function parseValidationResponse($xmlResponse)
+    protected function normalizeProfile(object $userInfo, object $idTokenPayload): array
     {
-        try {
-            libxml_use_internal_errors(true);
-            $xml = simplexml_load_string($xmlResponse);
+        $claim = static fn (string $key) => $userInfo->{$key} ?? $idTokenPayload->{$key} ?? null;
 
-            if ($xml === false) {
-                $errors = libxml_get_errors();
-                libxml_clear_errors();
-                return [
-                    'valid' => false,
-                    'error' => 'Invalid XML: ' . json_encode($errors)
-                ];
-            }
+        $username = $claim('preferred_username');
+        $email = $claim('email') ?: (filter_var($username, FILTER_VALIDATE_EMAIL) ? $username : null);
 
-            // ✅ LOG: Raw XML untuk debugging
-            Log::info('Raw XML Response', ['xml' => $xmlResponse]);
-
-            // Get all namespaces
-            $namespaces = $xml->getNamespaces(true);
-            Log::info('XML Namespaces', ['namespaces' => $namespaces]);
-
-            $casNamespace = $namespaces['cas'] ?? null;
-
-            if (!$casNamespace) {
-                Log::warning('CAS namespace not found, trying fallback');
-                return $this->parseValidationResponseFallback($xmlResponse);
-            }
-
-            $xml->registerXPathNamespace('cas', $casNamespace);
-
-            // ✅ Check for authentication success
-            $authSuccess = $xml->xpath('//cas:authenticationSuccess');
-
-            if (!empty($authSuccess)) {
-                // Extract user (cas:user)
-                $userNode = $xml->xpath('//cas:user');
-                $user = (string) ($userNode[0] ?? '');
-
-                Log::info('CAS User Found', ['user' => $user]);
-
-                // ✅ PERBAIKAN: Parse attributes dengan 3 metode berbeda
-                $attributes = [];
-
-                // Method 1: XPath ke cas:attributes lalu loop children dengan namespace
-                $attributesNodes = $xml->xpath('//cas:attributes');
-
-                if (!empty($attributesNodes)) {
-                    $attributesNode = $attributesNodes[0];
-
-                    // Loop children dalam CAS namespace
-                    foreach ($attributesNode->children($casNamespace) as $attr) {
-                        $attrName = $attr->getName();
-                        $attrValue = (string) $attr;
-                        $attributes[$attrName] = $attrValue;
-
-                        Log::info('Attribute Found (Method 1)', [
-                            'name' => $attrName,
-                            'value' => $attrValue
-                        ]);
-                    }
-                }
-
-                // Method 2: Jika Method 1 gagal, parse langsung dari authenticationSuccess
-                if (empty($attributes)) {
-                    Log::warning('Method 1 failed, trying Method 2');
-
-                    // Loop semua children dari authenticationSuccess
-                    foreach ($authSuccess[0]->children($casNamespace) as $child) {
-                        $childName = $child->getName();
-
-                        // Skip 'user' node
-                        if ($childName === 'user') {
-                            continue;
-                        }
-
-                        // Jika ini node 'attributes'
-                        if ($childName === 'attributes') {
-                            // Loop children dari attributes node
-                            foreach ($child->children($casNamespace) as $attr) {
-                                $attrName = $attr->getName();
-                                $attrValue = (string) $attr;
-                                $attributes[$attrName] = $attrValue;
-
-                                Log::info('Attribute Found (Method 2)', [
-                                    'name' => $attrName,
-                                    'value' => $attrValue
-                                ]);
-                            }
-                        }
-                    }
-                }
-
-                // Method 3: Fallback tanpa namespace (paling agresif)
-                if (empty($attributes)) {
-                    Log::warning('Method 2 failed, trying Method 3 (no namespace)');
-
-                    // Parse semua node yang ada di dalam attributes tanpa peduli namespace
-                    $allAttributes = $xml->xpath('//*[local-name()="attributes"]/*');
-
-                    if ($allAttributes) {
-                        foreach ($allAttributes as $attr) {
-                            $attrName = $attr->getName();
-                            $attrValue = (string) $attr;
-                            $attributes[$attrName] = $attrValue;
-
-                            Log::info('Attribute Found (Method 3)', [
-                                'name' => $attrName,
-                                'value' => $attrValue
-                            ]);
-                        }
-                    }
-                }
-
-                Log::info('Final Parsed Attributes', ['attributes' => $attributes]);
-
-                // ✅ Extract data dengan prioritas yang benar
-                $nip = $this->extractNIP($attributes, $user);
-                $email = $this->extractEmail($attributes);
-                $nama = $this->extractNama($attributes);
-
-                Log::info('Extracted User Data', [
-                    'nip' => $nip,
-                    'email' => $email,
-                    'nama' => $nama,
-                    'user' => $user
-                ]);
-
-                return [
-                    'valid' => true,
-                    'nip' => $nip,
-                    'email' => $email,
-                    'nama' => $nama,
-                    'user' => $user,
-                    'attributes' => $attributes
-                ];
-            }
-
-            // ❌ Check for authentication failure
-            $authFailure = $xml->xpath('//cas:authenticationFailure');
-            if (!empty($authFailure)) {
-                $failureCode = (string) ($authFailure[0]['code'] ?? 'UNKNOWN');
-                $failureMessage = (string) $authFailure[0];
-
-                Log::error('Ticket Invalid', [
-                    'code' => $failureCode,
-                    'message' => $failureMessage
-                ]);
-
-                return [
-                    'valid' => false,
-                    'error' => "CAS Auth Failed: [{$failureCode}] {$failureMessage}"
-                ];
-            }
-
-            return [
-                'valid' => false,
-                'error' => 'Unknown CAS response'
-            ];
-        } catch (\Exception $e) {
-            Log::error('XML Parsing Error', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            return [
-                'valid' => false,
-                'error' => 'XML parsing failed: ' . $e->getMessage()
-            ];
-        }
+        return [
+            'keycloak_id' => $claim('sub'),
+            'username' => $username,
+            'email' => $email,
+            'name' => $claim('nama_full') ?: $claim('name') ?: $username,
+            'nip' => $this->normalizeNip($claim('nip')),
+            'nik' => $claim('nik'),
+            'jabatan' => $claim('jabatan'),
+            'golongan' => $claim('golongan'),
+            'es_1' => $claim('es_1'),
+            'es_2' => $claim('es_2'),
+            'org_id' => $claim('org_id'),
+            'kode_org' => $claim('kode_org'),
+        ];
     }
 
     /**
-     * ✅ Fallback parsing tanpa namespace
+     * NIP di kolom users dibatasi 18 karakter dan selalu numerik.
      */
-    protected function parseValidationResponseFallback($xmlResponse)
+    protected function normalizeNip($nip): ?string
     {
-        try {
-            Log::info('Using Fallback XML Parsing');
+        $nip = preg_replace('/\D/', '', (string) $nip);
 
-            $xml = simplexml_load_string($xmlResponse);
-
-            // Parse tanpa namespace menggunakan local-name()
-            $authSuccess = $xml->xpath('//*[local-name()="authenticationSuccess"]');
-
-            if (!empty($authSuccess)) {
-                // Extract user
-                $userNodes = $xml->xpath('//*[local-name()="user"]');
-                $user = (string) ($userNodes[0] ?? '');
-
-                Log::info('User found (fallback)', ['user' => $user]);
-
-                // Extract semua attributes
-                $attributes = [];
-                $attributeNodes = $xml->xpath('//*[local-name()="attributes"]/*');
-
-                if ($attributeNodes) {
-                    foreach ($attributeNodes as $node) {
-                        $nodeName = $node->getName();
-                        $nodeValue = trim((string) $node);
-
-                        $attributes[$nodeName] = $nodeValue;
-
-                        Log::info('Attribute found (fallback)', [
-                            'name' => $nodeName,
-                            'value' => $nodeValue
-                        ]);
-                    }
-                }
-
-                $nip = $this->extractNIP($attributes, $user);
-                $email = $this->extractEmail($attributes);
-                $nama = $this->extractNama($attributes);
-
-                return [
-                    'valid' => true,
-                    'nip' => $nip,
-                    'email' => $email,
-                    'nama' => $nama,
-                    'user' => $user,
-                    'attributes' => $attributes
-                ];
-            }
-
-            return [
-                'valid' => false,
-                'error' => 'Authentication failed (fallback)'
-            ];
-        } catch (\Exception $e) {
-            Log::error('Fallback parsing failed', ['error' => $e->getMessage()]);
-            return [
-                'valid' => false,
-                'error' => 'Fallback parsing failed: ' . $e->getMessage()
-            ];
-        }
+        return $nip !== '' ? substr($nip, 0, 18) : null;
     }
 
     /**
-     * ✅ Extract NIP - UPDATED berdasarkan XML response Anda
+     * Cari user yang SUDAH terdaftar. Auto-create sengaja tidak dilakukan:
+     * hak akses KaGeo diberikan manual oleh Administrator.
      */
-    protected function extractNIP($attributes, $user = null)
+    protected function findUser(array $profile): ?User
     {
-        // Berdasarkan XML log Anda, NIP ada di field 'sn'
-        // <cas:sn>199312202019022004</cas:sn>
-
-        // Priority 1: sn (paling umum untuk NIP di ESDM CAS)
-        if (!empty($attributes['sn']) && is_numeric($attributes['sn'])) {
-            Log::info('NIP found in sn', ['nip' => $attributes['sn']]);
-            return $attributes['sn'];
-        }
-
-        // Priority 2: description (format: "NIP - Unit")
-        if (!empty($attributes['description'])) {
-            // Format: "199312202019022004 - Pusdatin"
-            $parts = explode(' ', trim($attributes['description']));
-            if (!empty($parts[0]) && is_numeric($parts[0]) && strlen($parts[0]) >= 18) {
-                Log::info('NIP found in description', ['nip' => $parts[0]]);
-                return $parts[0];
-            }
-        }
-
-        // Priority 3: employeeNumber
-        if (!empty($attributes['employeeNumber']) && is_numeric($attributes['employeeNumber'])) {
-            return $attributes['employeeNumber'];
-        }
-
-        // Priority 4: nip
-        if (!empty($attributes['nip']) && is_numeric($attributes['nip'])) {
-            return $attributes['nip'];
-        }
-
-        // Priority 5: uid (if numeric)
-        if (!empty($attributes['uid']) && is_numeric($attributes['uid'])) {
-            return $attributes['uid'];
-        }
-
-        // Priority 6: cas:user (if numeric and looks like NIP - 18 digits)
-        if ($user && is_numeric($user) && strlen($user) >= 18) {
-            Log::info('NIP found in cas:user', ['nip' => $user]);
+        if ($profile['keycloak_id'] && $user = User::where('keycloak_id', $profile['keycloak_id'])->first()) {
             return $user;
         }
 
-        // Priority 7: Extract from mail if format NIP@domain
-        if (!empty($attributes['mail'])) {
-            $emailParts = explode('@', $attributes['mail']);
-            if (is_numeric($emailParts[0]) && strlen($emailParts[0]) >= 18) {
-                Log::info('NIP extracted from mail', ['nip' => $emailParts[0]]);
-                return $emailParts[0];
-            }
+        if ($profile['nip'] && $user = User::where('nip', $profile['nip'])->first()) {
+            return $user;
         }
 
-        Log::warning('NIP not found in any field', [
-            'attributes' => $attributes,
-            'user' => $user
-        ]);
+        foreach (array_filter([$profile['email'], $profile['username']]) as $email) {
+            $user = User::where('email', $email)->where('type', 'internal')->first();
+
+            if ($user) {
+                return $user;
+            }
+        }
 
         return null;
     }
 
     /**
-     * ✅ Extract Email - UPDATED
+     * Selaraskan data user lokal dengan klaim terbaru dari IAM.
      */
-    protected function extractEmail($attributes)
+    protected function syncUser(User $user, array $profile): void
     {
-        // Priority order berdasarkan XML Anda
-        return $attributes['mail']
-            ?? $attributes['zimbraMailDeliveryAddress']
-            ?? $attributes['email']
-            ?? $attributes['emailAddress']
-            ?? null;
-    }
+        $updates = [];
 
-    /**
-     * ✅ Extract Nama - UPDATED
-     */
-    protected function extractNama($attributes)
-    {
-        // Priority: displayName > cn > name > givenName
-        return $attributes['displayName']
-            ?? $attributes['cn']
-            ?? $attributes['name']
-            ?? $attributes['givenName']
-            ?? null;
-    }
-
-    /**
-     * ✅ Find User in Database (NO AUTO-CREATE)
-     */
-    protected function findUserInDatabase($validationResult)
-    {
-        $nip = $validationResult['nip'] ?? null;
-        $email = $validationResult['email'] ?? null;
-
-        if (!$nip) {
-            Log::error('NIP not found in validation result', [
-                'validation_result' => $validationResult
-            ]);
-            return null;
+        if ($profile['keycloak_id'] && $user->keycloak_id !== $profile['keycloak_id']) {
+            $updates['keycloak_id'] = $profile['keycloak_id'];
         }
 
-        // ✅ Cari user berdasarkan NIP
-        $user = User::where('nip', $nip)->first();
-
-        // ✅ Fallback: Cari berdasarkan email jika NIP tidak ketemu
-        if (!$user && $email) {
-            $user = User::where('email', $email)
-                ->where('type', 'internal')
-                ->first();
-
-            if ($user) {
-                Log::info('User found by email, updating NIP', [
-                    'user_id' => $user->id,
-                    'old_nip' => $user->nip,
-                    'new_nip' => $nip
-                ]);
-
-                // Update NIP jika belum ada atau berbeda
-                if (empty($user->nip) || $user->nip !== $nip) {
-                    $user->update(['nip' => $nip]);
-                }
-            }
+        if ($profile['nip'] && empty($user->nip)) {
+            $updates['nip'] = $profile['nip'];
         }
 
-        if ($user) {
-            Log::info('User Found in Database', [
-                'user_id' => $user->id,
-                'nip' => $nip,
-                'name' => $user->name
-            ]);
-        } else {
-            Log::warning('User Not Found - Auto-create DISABLED', [
-                'nip' => $nip,
-                'email' => $email,
-                'nama' => $validationResult['nama'] ?? null
-            ]);
+        if ($user->type !== 'internal') {
+            $updates['type'] = 'internal';
         }
 
-        return $user;
+        if ($updates) {
+            $user->forceFill($updates)->saveQuietly();
+        }
     }
 
-    /**
-     * ✅ Update user role if not assigned
-     */
-    protected function updateUserRole($userId)
+    protected function ensureRole(User $user): void
     {
         try {
-            $user = User::find($userId);
-
-            if ($user && method_exists($user, 'roles')) {
-                if ($user->roles->isEmpty()) {
-                    $user->assignRole('user');
-                    Log::info('User Role Assigned', ['user_id' => $userId]);
-                }
+            if ($user->roles()->exists()) {
+                return;
             }
-        } catch (\Exception $e) {
-            Log::error('Update Role Error', ['error' => $e->getMessage()]);
+
+            $user->assignRole('user');
+            Log::info('SSO: role default diberikan', ['user_id' => $user->id]);
+        } catch (Throwable $e) {
+            Log::error('SSO: gagal memberi role default', ['error' => $e->getMessage()]);
         }
     }
 
-    /**
-     * ✅ Add user activity log
-     */
-    protected function addLog($action, $description = '')
+    protected function addLog(string $action, string $description = ''): void
     {
         try {
-            if (class_exists(\App\Models\LogUser::class)) {
-                \App\Models\LogUser::create([
-                    'user_id' => auth()->id(),
-                    'type' => 'auth',
-                    'action' => $action,
-                    'description' => $description,
-                    'ip_address' => request()->ip(),
-                    'user_agent' => request()->userAgent(),
-                ]);
-            } else {
-                Log::info('User Activity', [
-                    'user_id' => auth()->id(),
-                    'action' => $action,
-                    'description' => $description
-                ]);
+            if (! class_exists(LogUser::class)) {
+                Log::info('User Activity', ['user_id' => auth()->id(), 'action' => $action, 'description' => $description]);
+
+                return;
             }
-        } catch (\Exception $e) {
-            Log::error('Add Log Error', ['error' => $e->getMessage()]);
-        }
-    }
 
-    /**
-     * ✅ SSO Logout - Conditional berdasarkan User Type
-     * 
-     * User Internal → Single Logout dari CAS (ngembangin/auth.esdm.go.id)
-     * User Eksternal → Regular Logout → Redirect ke /login
-     */
-    public function logout()
-    {
-        try {
-            // Get user sebelum logout
-            $user = Auth::user();
-            $userType = $user ? $user->type : null;
-            $userName = $user ? $user->name : 'Unknown';
-            $userId = $user ? $user->id : null;
-            $isAdminOrSimilar = $user && !$user->hasAnyRole(['Pengunjung', 'Peminjam']);
-
-            Log::info('Logout Initiated', [
-                'user_id' => $userId,
-                'user_name' => $userName,
-                'user_type' => $userType
+            LogUser::create([
+                'user_id' => auth()->id(),
+                'type' => 'auth',
+                'action' => $action,
+                'description' => $description,
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
             ]);
-
-            // Add log sebelum logout
-            $this->addLog('logout', "User {$userName} logged out (type: {$userType})");
-
-            // Logout user dari aplikasi
-            Auth::logout();
-            session()->invalidate();
-            session()->regenerateToken();
-            session()->forget(['cas_user', 'cas_attributes', 'pending_sso_user']);
-
-            // ✅ Clear cache ticket jika ada
-            $this->clearCASTicketCache();
-
-            // ✅ Conditional Redirect berdasarkan user type
-            if ($userType === 'internal') {
-                return $this->logoutInternalUser($isAdminOrSimilar);
-            } else {
-                return $this->logoutExternalUser($isAdminOrSimilar);
-            }
-        } catch (\Exception $e) {
-            Log::error('Logout Error', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-
-            // Fallback ke login page KaGeo
-            return redirect('/login')->with('error', 'Gagal logout');
-        }
-    }
-
-    /**
-     * ✅ Logout Internal User (Pegawai ESDM via SSO)
-     * 
-     * Flow (Development - ngembangin.esdm.go.id):
-     * 1. Session KaGeo sudah dihapus
-     * 2. Redirect ke: https://ngembangin.esdm.go.id:443/cas/logout
-     * 3. CAS Server hapus session SSO & tiket
-     * 4. CAS Redirect ke: https://ngembangin.esdm.go.id:443/cas/login?service=...
-     * 
-     * Flow (Production - auth.esdm.go.id):
-     * 1. Session KaGeo sudah dihapus
-     * 2. Redirect ke: https://auth.esdm.go.id:443/cas/logout
-     * 3. CAS Server hapus session SSO & tiket
-     * 4. CAS Redirect ke: https://auth.esdm.go.id:443/cas/login?service=...
-     */
-    protected function logoutInternalUser($isAdminOrSimilar = false)
-    {
-        // Skip CAS redirect on local development
-        if (config('app.env') === 'local') {
-            Log::info('Local environment detected, skipping CAS logout redirect.');
-            if ($isAdminOrSimilar) {
-                return redirect()->route('filament.admin.auth.login')->with('status', 'Anda telah berhasil logout');
-            }
-            return redirect('/login')->with('status', 'Anda telah berhasil logout');
-        }
-
-        // ✅ CAS Server SAMA dengan environment
-        $casHostname = config('cas.cas_hostname'); // ngembangin.esdm.go.id (dev) / auth.esdm.go.id (prod)
-        $casPort = config('cas.cas_port', 443);
-        $casUri = config('cas.cas_uri', '/cas');
-
-        // ✅ Service URL untuk redirect setelah logout
-        // Akan redirect ke CAS Login dengan parameter service
-        $serviceUrl = $isAdminOrSimilar
-            ? route('filament.admin.auth.login')
-            : route('login.sso');
-
-        // ✅ Build CAS Logout URL (service single-prefix, TIDAK di-encode).
-        $casLogoutUrl = sprintf(
-            'https://%s:%d%s/logout?service=%s',
-            $casHostname,
-            $casPort,
-            $casUri,
-            $serviceUrl
-        );
-
-        Log::info('Internal User Logout - Single Logout from CAS', [
-            'environment' => config('app.env'),
-            'cas_server' => "{$casHostname}:{$casPort}",
-            'cas_logout_url' => $casLogoutUrl,
-            'service_url' => $serviceUrl,
-            'flow' => [
-                '1. KaGeo logout (session cleared)',
-                "2. Redirect to CAS logout: {$casHostname}/cas/logout",
-                '3. CAS server clears SSO session & ticket',
-                "4. CAS redirects to: {$casHostname}/cas/login?service=..."
-            ]
-        ]);
-
-        return redirect($casLogoutUrl);
-    }
-
-    /**
-     * ✅ Logout External User
-     * 
-     * Flow:
-     * 1. Session KaGeo sudah dihapus
-     * 2. Redirect ke KaGeo Login page
-     */
-    protected function logoutExternalUser($isAdminOrSimilar = false)
-    {
-        $loginUrl = $isAdminOrSimilar 
-            ? route('filament.admin.auth.login') 
-            : config('cas.app_login_url', url('/login'));
-
-        Log::info('External User Logout - Redirect to KaGeo Login', [
-            'redirect_url' => $loginUrl
-        ]);
-
-        return redirect($loginUrl)->with('status', 'Anda telah berhasil logout');
-    }
-
-    /**
-     * ✅ Clear CAS Ticket Cache
-     */
-    protected function clearCASTicketCache()
-    {
-        try {
-            // Clear semua cache yang berhubungan dengan CAS ticket
-            $cacheKeys = [
-                'cas_ticket_*',
-                'sipeg_user_menu_*'
-            ];
-
-            foreach ($cacheKeys as $pattern) {
-                Cache::flush(); // Simple flush, atau gunakan pattern matching jika tersedia
-            }
-
-            Log::info('CAS Ticket Cache Cleared');
-        } catch (\Exception $e) {
-            Log::error('Error clearing CAS ticket cache', [
-                'error' => $e->getMessage()
-            ]);
+        } catch (Throwable $e) {
+            Log::error('SSO: gagal menulis log aktivitas', ['error' => $e->getMessage()]);
         }
     }
 }

@@ -211,7 +211,7 @@ class RoleResource extends Resource implements HasShieldPermissions
                 $sectionLabel = strval(
                     static::shield()->hasLocalizedPermissionLabels()
                     ? FilamentShield::getLocalizedResourceLabel($entity['fqcn'])
-                    : $entity['model']
+                    : $entity['fqcn']::getPluralModelLabel()
                 );
 
                 return Forms\Components\Section::make($sectionLabel)
@@ -289,7 +289,7 @@ class RoleResource extends Resource implements HasShieldPermissions
                     : $widget['permission'];
 
                 if (blank($label)) {
-                    $label = str($widget['class'])->afterLast('\\')->headline()->toString();
+                    $label = str(class_basename($widget['class']))->headline()->toString();
                 }
 
                 return [

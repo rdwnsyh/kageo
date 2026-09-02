@@ -56,14 +56,22 @@ class InboundResource extends Resource
                                 ->required()
                                 ->columnSpanFull(),
                             Forms\Components\FileUpload::make('surat')
-                                ->acceptedFileTypes(['application/pdf'])
+                                ->acceptedFileTypes(['application/pdf', '.pdf'])
+                                ->rules(['required', 'file', 'mimes:pdf'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
                                 ->previewable(true)
                                 ->openable()
                                 ->downloadable()
                                 ->directory('surat')
                                 ->disk('public')
                                 ->columnSpanFull()
-                                ->required(),
+                                ->required()
+                                ->maxSize(2048)
+                                ->helperText('Format: PDF. Maksimal: 2MB.'),
                             Forms\Components\Select::make('asal_koleksi')
                                 ->options([
                                     'pembelian' => InboundAsalKoleksiEnum::pembelian->value,
@@ -155,7 +163,13 @@ class InboundResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
-                    ->numeric()
+                    ->searchable(query: fn (\Illuminate\Database\Eloquent\Builder $query, string $search) => 
+                        $query->whereHas('user', fn ($q) => 
+                            $q->where('name', 'like', "%{$search}%")
+                              ->orWhere('nip', 'like', "%{$search}%")
+                              ->orWhere('email', 'like', "%{$search}%")
+                        )
+                    )
                     ->sortable(),
                 Tables\Columns\TextColumn::make('number')
                     ->searchable(),
@@ -206,6 +220,11 @@ class InboundResource extends Resource
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['number', 'user.name'];
     }
 
     public static function getRelations(): array

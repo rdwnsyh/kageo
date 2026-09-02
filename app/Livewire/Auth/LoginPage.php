@@ -28,13 +28,30 @@ class LoginPage extends Component
     {
         $this->validate();
 
+        $throttleKey = \Illuminate\Support\Str::transliterate(
+            \Illuminate\Support\Str::lower($this->email) . '|' . request()->ip()
+        );
+
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+            $this->addError('email', "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.");
+            return;
+        }
+
         if (Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
+            \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
             session()->regenerate();
 
-            // Login via password: JANGAN tandai sebagai sesi SSO. Hapus flag kalau
-            // sempat tertinggal dari sesi SSO sebelumnya di browser yang sama, supaya
-            // logout nanti tidak salah dialihkan ke CAS Single Logout.
-            session()->forget('login_via_sso');
+            // Login via password: JANGAN tandai sebagai sesi SSO. Bersihkan sisa
+            // state SSO kalau browser ini sebelumnya dipakai login lewat Keycloak,
+            // supaya logout nanti tidak salah dialihkan ke end-session endpoint.
+            session()->forget([
+                'login_via_sso',
+                'keycloak_session_sid',
+                'keycloak_id_token',
+                'keycloak_refresh_token',
+                'last_session_check',
+            ]);
             $user = Auth::user();
             $permissionCount = $user->getPermissionCount();
 
@@ -55,6 +72,7 @@ class LoginPage extends Component
             return redirect()->to(url('/admin'));
         }
 
+        \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
         $this->addError('email', 'Invalid email or password.');
     }
 

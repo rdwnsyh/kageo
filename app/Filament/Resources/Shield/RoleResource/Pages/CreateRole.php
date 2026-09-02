@@ -12,6 +12,11 @@ class CreateRole extends CreateRecord
 {
     protected static string $resource = RoleResource::class;
 
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
+
     public Collection $permissions;
 
     protected function mutateFormDataBeforeCreate(array $data): array
@@ -39,5 +44,17 @@ class CreateRole extends CreateRecord
         });
 
         $this->record->syncPermissions($permissionModels);
+
+        activity()
+            ->performedOn($this->record)
+            ->causedBy(auth()->user())
+            ->event('created')
+            ->withProperties([
+                'attributes' => [
+                    'name' => $this->record->name,
+                    'permissions' => $this->permissions->values()->toArray(),
+                ],
+            ])
+            ->log('created');
     }
 }

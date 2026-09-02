@@ -1,7 +1,9 @@
 <?php
+
 namespace App\Filament\Pages\Auth;
+
+use App\Services\Keycloak\KeycloakOidcClient;
 use Filament\Pages\Auth\Login as BaseLogin;
-use Illuminate\Support\Facades\Log;
 
 class Login extends BaseLogin
 {
@@ -9,14 +11,30 @@ class Login extends BaseLogin
     {
         if (filament()->auth()->check()) {
             $this->redirect(filament()->getUrl());
+
             return;
         }
 
-        if (app()->environment('local')) {
-            return;
-        }
+        // Selalu tampilkan form login admin.
+        // Tombol "Login via SSO" tersedia di view bila Keycloak sudah dikonfigurasi.
+        // Tidak ada auto-redirect ke SSO agar user tidak terjebak login loop
+        // setelah logout, dan agar /admin tetap bisa diakses langsung.
+        parent::mount();
+    }
 
-        Log::info('Redirecting to SSO Login from Filament');
-        $this->redirect(route('login.sso'));
+    /**
+     * Apakah tombol SSO perlu ditampilkan di view.
+     */
+    public function hasSsoLogin(): bool
+    {
+        return KeycloakOidcClient::isConfigured();
+    }
+
+    /**
+     * URL login SSO (dipakai oleh blade view).
+     */
+    public function ssoLoginUrl(): string
+    {
+        return route('login.sso');
     }
 }

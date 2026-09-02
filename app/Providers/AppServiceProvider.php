@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\LoginResponse;
+use App\Http\Responses\LogoutResponse;
+use Filament\Http\Responses\Auth\Contracts\LoginResponse as LoginResponseContract;
+use Filament\Http\Responses\Auth\Contracts\LogoutResponse as LogoutResponseContract;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Route;
@@ -11,11 +15,27 @@ use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Activitylog\Models\Activity;
 use App\Policies\ActivityPolicy;
-use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Role as SpatieRole;
+use App\Models\Role;
 use App\Policies\RolePolicy;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind custom Filament auth responses ke service container.
+     *
+     * LoginResponse: fix redirect setelah form login di subpath deployment.
+     * ForceBasePath me-strip APP_BASE_PATH dari REQUEST_URI sehingga
+     * $request->url() (dan url.intended yang disimpan Filament) tidak memuat
+     * subpath. filament()->getUrl() menggunakan URL::forceRootUrl yang sudah
+     * di-set ForceBasePath, sehingga selalu menghasilkan URL yang benar.
+     */
+    public function register(): void
+    {
+        $this->app->bind(LoginResponseContract::class, LoginResponse::class);
+        $this->app->bind(LogoutResponseContract::class, LogoutResponse::class);
+    }
+
     /**
      * Bootstrap any application services.
      */
@@ -41,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Activity::class, ActivityPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(SpatieRole::class, RolePolicy::class);
 
         Activity::creating(function (Activity $activity) {
             $properties = $activity->properties ? collect($activity->properties) : collect();
