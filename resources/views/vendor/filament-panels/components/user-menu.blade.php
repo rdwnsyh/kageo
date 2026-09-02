@@ -19,9 +19,6 @@
             $jabatan = $sipegData['jabatan'];
         }
     }
-    if (empty($jabatan)) {
-        $jabatan = $role;
-    }
 @endphp
 
 {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::USER_MENU_BEFORE) }}
