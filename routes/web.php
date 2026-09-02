@@ -35,6 +35,42 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', LoginPage::class)->name('login');
 });
 
+// Email Verification Routes
+Route::get('/email/verify', function () {
+    return redirect()->route('login')->with('info', 'Silakan periksa email Anda untuk tautan verifikasi.');
+})->name('verification.notice');
+
+Route::get('/email/verify/{id}/{hash}', function (\Illuminate\Http\Request $request, $id, $hash) {
+    if (! $request->hasValidSignature()) {
+        abort(403, 'Tautan verifikasi email tidak valid atau sudah kedaluwarsa.');
+    }
+
+    $user = \App\Models\User::findOrFail($id);
+
+    if (! hash_equals((string) $hash, sha1($user->getEmailForVerification()))) {
+        abort(403, 'Tautan verifikasi email tidak cocok.');
+    }
+
+    if (! $user->hasVerifiedEmail()) {
+        $user->markEmailAsVerified();
+        event(new \Illuminate\Auth\Events\Verified($user));
+    }
+
+    session()->flash('success', 'Email Anda berhasil diverifikasi! Silakan login.');
+
+    return redirect()->route('login');
+})->name('verification.verify');
+
+Route::post('/email/verification-notification', function (\Illuminate\Http\Request $request) {
+    $user = $request->user();
+    if ($user && ! $user->hasVerifiedEmail()) {
+        $user->sendEmailVerificationNotification();
+        return back()->with('success', 'Tautan verifikasi baru telah dikirim ke email Anda.');
+    }
+    return back();
+})->middleware(['auth', 'throttle:6,1'])->name('verification.send');
+
+
 // SSO Routes — I AM ESDM (Keycloak / OIDC).
 // Webhook back-channel logout WAJIB di luar middleware auth/guest: dipanggil
 // server-to-server oleh Keycloak, tanpa cookie dan tanpa token CSRF.

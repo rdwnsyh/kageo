@@ -26,8 +26,8 @@ class FrontendAccessControl
             return $next($request);
         }
 
-        // Bypass auth-related routes to prevent redirect loops when changing password/logging out
-        if ($request->is('login*') || $request->is('register*') || $request->is('forgot*') || $request->is('reset*') || $request->is('logout*') || $request->is('password/*')) {
+        // Bypass auth-related routes to prevent redirect loops when changing password/logging out/verifying email
+        if ($request->is('login*') || $request->is('register*') || $request->is('forgot*') || $request->is('reset*') || $request->is('logout*') || $request->is('password/*') || $request->is('email*')) {
             return $next($request);
         }
 
