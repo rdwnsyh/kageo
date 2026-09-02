@@ -344,7 +344,7 @@ class DataKoleksiResource extends Resource
                 }),
             Forms\Components\Select::make('propinsi')
                 ->label('Provinsi')
-                ->options(function (Get $get) {
+                ->options(function (Get $get, $state) {
                     if ($get('ditemukan') !== 'Dalam Negeri') {
                         return [];
                     }
@@ -368,12 +368,18 @@ class DataKoleksiResource extends Resource
                     $wilayahService = app(WilayahApiService::class);
                     $allProvinsi = $wilayahService->getProvinsi();
 
-                    return collect($allProvinsi)
+                    $options = collect($allProvinsi)
                         ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
                             return in_array($kode, $provinsiPrefixes);
                         })
                         ->mapWithKeys(fn ($name) => [$name => $name])
                         ->toArray();
+
+                    if ($state && ! isset($options[$state])) {
+                        $options[$state] = $state;
+                    }
+
+                    return $options;
                 })
                 ->searchable()
                 ->live()
@@ -393,7 +399,7 @@ class DataKoleksiResource extends Resource
                 }),
             Forms\Components\Select::make('kota')
                 ->label('Kota/Kabupaten')
-                ->options(function (Get $get) {
+                ->options(function (Get $get, $state) {
                     if ($get('ditemukan') !== 'Dalam Negeri') {
                         return [];
                     }
@@ -412,9 +418,15 @@ class DataKoleksiResource extends Resource
 
                     $cities = $wilayahService->getKotaByProvinsi($provinsiId);
 
-                    return collect($cities)
+                    $options = collect($cities)
                         ->mapWithKeys(fn ($name) => [$name => $name])
                         ->toArray();
+
+                    if ($state && ! isset($options[$state])) {
+                        $options[$state] = $state;
+                    }
+
+                    return $options;
                 })
                 ->searchable()
                 ->live()
