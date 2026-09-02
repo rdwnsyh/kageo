@@ -9,7 +9,7 @@
         'subheading' => null,
     ])
 
-    <div class="fi-simple-layout flex min-h-screen flex-col items-center">
+    <div class="fi-simple-layout flex min-h-screen flex-col items-center" style="background-color: #f8fafc; min-height: 100vh;">
         @if (($hasTopbar ?? true) && filament()->auth()->check())
             <div
                 class="absolute end-0 top-0 flex h-16 items-center gap-x-4 pe-4 md:pe-6 lg:pe-8"
@@ -23,9 +23,11 @@
         @endif
 
         <div
-            class="fi-simple-main-ctn flex w-full flex-grow items-center justify-center"
+            class="fi-simple-main-ctn flex w-full flex-grow items-center justify-center p-4 sm:p-6"
+            style="display: flex; width: 100%; flex-grow: 1; align-items: center; justify-content: center; padding: 1.5rem;"
         >
             <main
+                style="background-color: #ffffff; border-radius: 1rem; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01); border: 1px solid #e2e8f0; width: 100%; max-width: 32rem; padding: 2.5rem 2rem; margin: 2rem auto;"
                 @class([
                     'fi-simple-main my-16 w-full bg-white px-6 py-12 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 sm:rounded-xl sm:px-12',
                     match ($maxWidth ?? null) {
