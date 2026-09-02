@@ -28,7 +28,7 @@ class ForceBasePath
     /** Properti internal Symfony Request yang di-cache dan perlu dihitung ulang. */
     private const CACHED_PROPS = ['requestUri', 'baseUrl', 'basePath', 'pathInfo'];
 
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next): mixed
     {
         $basePath = (string) config('app.base_path', '');
 

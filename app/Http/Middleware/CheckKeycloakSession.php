@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CheckKeycloakSession
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next): mixed
     {
         if (! Auth::check() || ! $request->session()->has('keycloak_refresh_token')) {
             return $next($request);
