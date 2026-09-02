@@ -13,9 +13,14 @@
 
     $role = \App\Providers\Filament\AdminPanelProvider::getUserRole($user);
     $jabatan = '';
-    if ($user && $user->type === 'internal' && $user->nip) {
+    if ($user && $user->nip) {
         $sipegData = \App\Providers\Filament\AdminPanelProvider::getSipegData($user->nip);
-        $jabatan = $sipegData['jabatan'] ?? '';
+        if (!empty($sipegData['jabatan']) && $sipegData['jabatan'] !== '-') {
+            $jabatan = $sipegData['jabatan'];
+        }
+    }
+    if (empty($jabatan)) {
+        $jabatan = $role;
     }
 @endphp
 
