@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Wilayah;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
@@ -15,9 +16,10 @@ class WilayahApiService
 
   public function __construct()
   {
-    $this->baseUrl = 'https://apicdev.esdm.go.id/development/dev-sandbox';
-    $this->clientId = '748b5d0a12f15ecefa7bcfdeb0dff549';
-    $this->clientSecret = 'afea0e5bc08952be1043405b884c6bbd';
+    $this->baseUrl = config('services.wilayah.url', 'https://apicdev.esdm.go.id/development/dev-sandbox');
+    $this->clientId = config('services.wilayah.client_id', '748b5d0a12f15ecefa7bcfdeb0dff549');
+    $this->clientSecret = config('services.wilayah.client_secret', 'afea0e5bc08952be1043405b884c6bbd');
+    $this->verifySSL = config('services.wilayah.verify_ssl', false);
   }
 
   /**
@@ -39,7 +41,7 @@ class WilayahApiService
           'client-secret' => $this->clientSecret,
         ])
           ->withOptions(['verify' => $this->verifySSL])
-          ->timeout(5)
+          ->timeout(4)
           ->get($this->baseUrl . $endpoint, $params);
 
         if ($response->successful()) {
@@ -71,7 +73,7 @@ class WilayahApiService
 
       $retries++;
       if ($retries < $maxRetries) {
-        usleep(500000); // Wait 500ms before retry
+        usleep(300000); // Wait 300ms before retry
       }
     }
 
@@ -80,7 +82,7 @@ class WilayahApiService
 
   /**
    * Get all provinces
-   * Caches for 30 days
+   * Caches for 30 days if from API, or falls back to Database
    * 
    * @return array Associative array [kode => nama]
    */
@@ -89,7 +91,7 @@ class WilayahApiService
     $cacheKey = 'wilayah_provinsi';
     $cached = Cache::get($cacheKey);
 
-    if (is_array($cached)) {
+    if (is_array($cached) && !empty($cached)) {
       return $cached;
     }
 
@@ -98,7 +100,7 @@ class WilayahApiService
 
       $allProvinces = [];
       $page = 1;
-      $maxPage = 10; // API has 38 provinces, should fit in ~4 pages
+      $maxPage = 10;
 
       do {
         $data = $this->makeRequest('/data-wilayah/provinsi', ['page' => $page]);
@@ -116,7 +118,6 @@ class WilayahApiService
           }
         }
 
-        // Check pagination
         $hasMore = isset($data['meta']['current_page'])
           && isset($data['meta']['last_page'])
           && $data['meta']['current_page'] < $data['meta']['last_page'];
@@ -130,28 +131,38 @@ class WilayahApiService
 
       if (!empty($allProvinces)) {
         Cache::put($cacheKey, $allProvinces, now()->addDays(30));
-      } else {
-        Cache::put($cacheKey, [], now()->addMinutes(10));
+        Log::info('Provinces fetched from API', ['count' => count($allProvinces)]);
+        return $allProvinces;
+      }
+    } catch (\Exception $e) {
+      Log::error('Error fetching provinsi from API', ['error' => $e->getMessage()]);
+    }
 
-        if (class_exists(\Filament\Notifications\Notification::class)) {
-          try {
-            \Filament\Notifications\Notification::make()
-              ->title('Koneksi API Wilayah Gagal')
-              ->body('Gagal mengambil data provinsi dari server ESDM.')
-              ->warning()
-              ->send();
-          } catch (\Exception $e) {
-            // Ignore
-          }
-        }
+    // Fallback to Database
+    Log::warning('Wilayah API failed or returned empty for provinsi. Falling back to database.');
+    return $this->getProvinsiFromDb($cacheKey);
+  }
+
+  /**
+   * Fallback method to get provinces from Database
+   */
+  protected function getProvinsiFromDb(string $cacheKey): array
+  {
+    try {
+      $provinces = Wilayah::provinsi()
+        ->orderBy('nama')
+        ->pluck('nama', 'kode')
+        ->map(fn ($nama) => strtoupper($nama))
+        ->toArray();
+
+      if (!empty($provinces)) {
+        Cache::put($cacheKey, $provinces, now()->addHours(24));
+        Log::info('Provinces loaded from DB fallback', ['count' => count($provinces)]);
       }
 
-      Log::info('Provinces fetched', ['count' => count($allProvinces)]);
-      return $allProvinces;
+      return $provinces;
     } catch (\Exception $e) {
-      Log::error('Error fetching provinsi', [
-        'error' => $e->getMessage()
-      ]);
+      Log::error('Error fetching provinsi from DB fallback', ['error' => $e->getMessage()]);
       return [];
     }
   }
@@ -172,74 +183,56 @@ class WilayahApiService
     $cacheKey = "wilayah_kota_{$provinsiId}";
     $cached = Cache::get($cacheKey);
 
-    if (is_array($cached)) {
+    if (is_array($cached) && !empty($cached)) {
       return $cached;
     }
 
     try {
-      Log::info('Fetching cities for province', ['provinsi_id' => $provinsiId]);
+      Log::info('Fetching cities for province from API', ['provinsi_id' => $provinsiId]);
 
       $cities = [];
       $page = 1;
-      $maxPage = 100; // Safety limit
-      $noMatchPages = 0; // Track pages with no matches
-      $consecutiveErrors = 0; // Track consecutive errors
-      $maxConsecutiveErrors = 5; // Allow 5 consecutive errors before giving up
+      $maxPage = 100;
+      $noMatchPages = 0;
+      $consecutiveErrors = 0;
+      $maxConsecutiveErrors = 3;
 
       do {
         $data = $this->makeRequest('/data-wilayah/kab-kota', ['page' => $page], 2);
 
-        // If request failed after all retries
         if (!$data || !isset($data['data'])) {
           $consecutiveErrors++;
 
-          Log::warning('Failed to fetch kota page', [
-            'provinsi_id' => $provinsiId,
-            'page' => $page,
-            'consecutive_errors' => $consecutiveErrors
-          ]);
-
-          // If too many consecutive errors, stop
           if ($consecutiveErrors >= $maxConsecutiveErrors) {
-            Log::warning('Too many consecutive errors, stopping kota fetch', [
-              'provinsi_id' => $provinsiId,
-              'collected' => count($cities)
-            ]);
             break;
           }
 
-          // Skip this page and try next one
           $page++;
           continue;
         }
 
-        // Reset error counter on success
         $consecutiveErrors = 0;
-
         $foundInPage = 0;
+
         foreach ($data['data'] as $item) {
           $kode = $item['kode'] ?? '';
           $nama = $item['nama'] ?? '';
 
-          // Filter by province prefix (e.g., "32.01" starts with "32")
           if ($kode && str_starts_with($kode, $provinsiId . '.')) {
             $cities[$kode] = strtoupper($nama);
             $foundInPage++;
           }
         }
 
-        // If no matches found in this page
         if ($foundInPage === 0) {
           $noMatchPages++;
-          // If we already have data and found no matches in 5 consecutive pages, stop
           if (count($cities) > 0 && $noMatchPages >= 5) {
             break;
           }
         } else {
-          $noMatchPages = 0; // Reset counter
+          $noMatchPages = 0;
         }
 
-        // Check pagination
         $hasMore = isset($data['meta']['current_page'])
           && isset($data['meta']['last_page'])
           && $data['meta']['current_page'] < $data['meta']['last_page'];
@@ -249,45 +242,53 @@ class WilayahApiService
         }
 
         $page++;
-        usleep(200000); // Add 200ms delay between requests to avoid overwhelming API
+        usleep(150000);
       } while (true);
 
       if (!empty($cities)) {
         Cache::put($cacheKey, $cities, now()->addDays(30));
-      } else {
-        Cache::put($cacheKey, [], now()->addMinutes(10));
-
-        if (class_exists(\Filament\Notifications\Notification::class)) {
-          try {
-            \Filament\Notifications\Notification::make()
-              ->title('Koneksi API Wilayah Gagal')
-              ->body('Gagal mengambil data kota/kabupaten dari server ESDM.')
-              ->warning()
-              ->send();
-          } catch (\Exception $e) {
-            // Ignore
-          }
-        }
+        Log::info('Cities fetched from API', ['provinsi_id' => $provinsiId, 'count' => count($cities)]);
+        return $cities;
       }
-
-      Log::info('Cities fetched for province', [
-        'provinsi_id' => $provinsiId,
-        'count' => count($cities)
-      ]);
-
-      return $cities;
     } catch (\Exception $e) {
-      Log::error('Error fetching kota', [
+      Log::error('Error fetching kota from API', [
         'provinsi_id' => $provinsiId,
         'error' => $e->getMessage()
       ]);
+    }
+
+    // Fallback to Database
+    Log::warning('Wilayah API failed or returned empty for kota. Falling back to database.', ['provinsi_id' => $provinsiId]);
+    return $this->getKotaFromDb($provinsiId, $cacheKey);
+  }
+
+  /**
+   * Fallback method to get cities from Database
+   */
+  protected function getKotaFromDb($provinsiId, string $cacheKey): array
+  {
+    try {
+      $cities = Wilayah::kota()
+        ->byParent((string) $provinsiId)
+        ->orderBy('nama')
+        ->pluck('nama', 'kode')
+        ->map(fn ($nama) => strtoupper($nama))
+        ->toArray();
+
+      if (!empty($cities)) {
+        Cache::put($cacheKey, $cities, now()->addHours(24));
+        Log::info('Cities loaded from DB fallback', ['provinsi_id' => $provinsiId, 'count' => count($cities)]);
+      }
+
+      return $cities;
+    } catch (\Exception $e) {
+      Log::error('Error fetching kota from DB fallback', ['provinsi_id' => $provinsiId, 'error' => $e->getMessage()]);
       return [];
     }
   }
 
   /**
    * Get districts by city ID
-   * Filters districts that start with city code
    * 
    * @param string|int $kotaId City code (e.g., "32.01")
    * @return array Associative array [kode => nama]
@@ -301,37 +302,27 @@ class WilayahApiService
     $cacheKey = "wilayah_kec_{$kotaId}";
     $cached = Cache::get($cacheKey);
 
-    if (is_array($cached) && count($cached) > 0) {
+    if (is_array($cached) && !empty($cached)) {
       return $cached;
     }
 
     try {
-      Log::info('Fetching districts for city', ['kota_id' => $kotaId]);
+      Log::info('Fetching districts for city from API', ['kota_id' => $kotaId]);
 
       $districts = [];
       $page = 1;
-      $maxPage = 150; // Safety limit
+      $maxPage = 150;
       $noMatchPages = 0;
       $consecutiveErrors = 0;
-      $maxConsecutiveErrors = 5;
+      $maxConsecutiveErrors = 3;
 
       do {
-        $data = $this->makeRequest('/data-wilayah/kecamatan', ['page' => $page], 5);
+        $data = $this->makeRequest('/data-wilayah/kecamatan', ['page' => $page], 2);
 
         if (!$data || !isset($data['data'])) {
           $consecutiveErrors++;
 
-          Log::warning('Failed to fetch kecamatan page', [
-            'kota_id' => $kotaId,
-            'page' => $page,
-            'consecutive_errors' => $consecutiveErrors
-          ]);
-
           if ($consecutiveErrors >= $maxConsecutiveErrors) {
-            Log::warning('Too many consecutive errors, stopping kecamatan fetch', [
-              'kota_id' => $kotaId,
-              'collected' => count($districts)
-            ]);
             break;
           }
 
@@ -340,13 +331,12 @@ class WilayahApiService
         }
 
         $consecutiveErrors = 0;
-
         $foundInPage = 0;
+
         foreach ($data['data'] as $item) {
           $kode = $item['kode'] ?? '';
           $nama = $item['nama'] ?? '';
 
-          // Filter by city prefix (e.g., "32.01.01" starts with "32.01")
           if ($kode && str_starts_with($kode, $kotaId . '.')) {
             $districts[$kode] = strtoupper($nama);
             $foundInPage++;
@@ -371,31 +361,51 @@ class WilayahApiService
         }
 
         $page++;
-        usleep(200000);
+        usleep(150000);
       } while (true);
 
       if (!empty($districts)) {
         Cache::put($cacheKey, $districts, now()->addDays(30));
+        return $districts;
       }
-
-      Log::info('Districts fetched for city', [
-        'kota_id' => $kotaId,
-        'count' => count($districts)
-      ]);
-
-      return $districts;
     } catch (\Exception $e) {
-      Log::error('Error fetching kecamatan', [
+      Log::error('Error fetching kecamatan from API', [
         'kota_id' => $kotaId,
         'error' => $e->getMessage()
       ]);
+    }
+
+    // Fallback to Database
+    Log::warning('Wilayah API failed or returned empty for kecamatan. Falling back to database.', ['kota_id' => $kotaId]);
+    return $this->getKecamatanFromDb($kotaId, $cacheKey);
+  }
+
+  /**
+   * Fallback method to get districts from Database
+   */
+  protected function getKecamatanFromDb($kotaId, string $cacheKey): array
+  {
+    try {
+      $districts = Wilayah::kecamatan()
+        ->byParent((string) $kotaId)
+        ->orderBy('nama')
+        ->pluck('nama', 'kode')
+        ->map(fn ($nama) => strtoupper($nama))
+        ->toArray();
+
+      if (!empty($districts)) {
+        Cache::put($cacheKey, $districts, now()->addHours(24));
+      }
+
+      return $districts;
+    } catch (\Exception $e) {
+      Log::error('Error fetching kecamatan from DB fallback', ['kota_id' => $kotaId, 'error' => $e->getMessage()]);
       return [];
     }
   }
 
   /**
    * Get villages by district ID
-   * Filters villages that start with district code
    * 
    * @param string|int $kecamatanId District code (e.g., "32.01.01")
    * @return array Associative array [kode => nama]
@@ -409,37 +419,27 @@ class WilayahApiService
     $cacheKey = "wilayah_desa_{$kecamatanId}";
     $cached = Cache::get($cacheKey);
 
-    if (is_array($cached) && count($cached) > 0) {
+    if (is_array($cached) && !empty($cached)) {
       return $cached;
     }
 
     try {
-      Log::info('Fetching villages for district', ['kecamatan_id' => $kecamatanId]);
+      Log::info('Fetching villages for district from API', ['kecamatan_id' => $kecamatanId]);
 
       $villages = [];
       $page = 1;
-      $maxPage = 200; // Safety limit
+      $maxPage = 200;
       $noMatchPages = 0;
       $consecutiveErrors = 0;
-      $maxConsecutiveErrors = 5;
+      $maxConsecutiveErrors = 3;
 
       do {
-        $data = $this->makeRequest('/data-wilayah/kelurahan', ['page' => $page], 5);
+        $data = $this->makeRequest('/data-wilayah/kelurahan', ['page' => $page], 2);
 
         if (!$data || !isset($data['data'])) {
           $consecutiveErrors++;
 
-          Log::warning('Failed to fetch desa page', [
-            'kecamatan_id' => $kecamatanId,
-            'page' => $page,
-            'consecutive_errors' => $consecutiveErrors
-          ]);
-
           if ($consecutiveErrors >= $maxConsecutiveErrors) {
-            Log::warning('Too many consecutive errors, stopping desa fetch', [
-              'kecamatan_id' => $kecamatanId,
-              'collected' => count($villages)
-            ]);
             break;
           }
 
@@ -448,13 +448,12 @@ class WilayahApiService
         }
 
         $consecutiveErrors = 0;
-
         $foundInPage = 0;
+
         foreach ($data['data'] as $item) {
           $kode = $item['kode'] ?? '';
           $nama = $item['nama'] ?? '';
 
-          // Filter by district prefix (e.g., "32.01.01.2001" starts with "32.01.01")
           if ($kode && str_starts_with($kode, $kecamatanId . '.')) {
             $villages[$kode] = strtoupper($nama);
             $foundInPage++;
@@ -479,24 +478,45 @@ class WilayahApiService
         }
 
         $page++;
-        usleep(200000);
+        usleep(150000);
       } while (true);
 
       if (!empty($villages)) {
         Cache::put($cacheKey, $villages, now()->addDays(30));
+        return $villages;
       }
-
-      Log::info('Villages fetched for district', [
-        'kecamatan_id' => $kecamatanId,
-        'count' => count($villages)
-      ]);
-
-      return $villages;
     } catch (\Exception $e) {
-      Log::error('Error fetching desa', [
+      Log::error('Error fetching desa from API', [
         'kecamatan_id' => $kecamatanId,
         'error' => $e->getMessage()
       ]);
+    }
+
+    // Fallback to Database
+    Log::warning('Wilayah API failed or returned empty for desa. Falling back to database.', ['kecamatan_id' => $kecamatanId]);
+    return $this->getDesaFromDb($kecamatanId, $cacheKey);
+  }
+
+  /**
+   * Fallback method to get villages from Database
+   */
+  protected function getDesaFromDb($kecamatanId, string $cacheKey): array
+  {
+    try {
+      $villages = Wilayah::desa()
+        ->byParent((string) $kecamatanId)
+        ->orderBy('nama')
+        ->pluck('nama', 'kode')
+        ->map(fn ($nama) => strtoupper($nama))
+        ->toArray();
+
+      if (!empty($villages)) {
+        Cache::put($cacheKey, $villages, now()->addHours(24));
+      }
+
+      return $villages;
+    } catch (\Exception $e) {
+      Log::error('Error fetching desa from DB fallback', ['kecamatan_id' => $kecamatanId, 'error' => $e->getMessage()]);
       return [];
     }
   }
@@ -507,8 +527,6 @@ class WilayahApiService
   public function clearCache(): void
   {
     Cache::forget('wilayah_provinsi');
-
-    // Clear all city, district, village cache with pattern
     Cache::flush();
 
     Log::info('Wilayah cache cleared');
