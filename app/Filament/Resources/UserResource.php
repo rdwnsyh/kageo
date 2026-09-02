@@ -417,7 +417,7 @@ class UserResource extends Resource
                     ->columns(2)
                     ->visible(fn(Get $get) => filled($get('type'))),
 
-                // ✅ STEP 5: Scope Koleksi (hanya untuk Kurator & Verifikator)
+                // ✅ STEP 5: Scope Koleksi (untuk Data Entry, Kurator & Verifikator)
                 Forms\Components\Section::make('Scope Koleksi')
                     ->description('Tentukan kelompok dan/atau jenis koleksi yang bisa diakses oleh user ini.')
                     ->schema([
@@ -470,12 +470,22 @@ class UserResource extends Resource
                             ->helperText('Minimal satu baris. Setiap baris harus isi Kelompok dan/atau Jenis Koleksi.')
                             ->columnSpanFull(),
                     ])
-                    ->visible(fn (Get $get) =>
-                        !empty(array_intersect(
-                            array_values((array) $get('roles')),
-                            array_keys(\Spatie\Permission\Models\Role::whereIn('name', ['Kurator', 'Verifikator'])->pluck('name', 'id')->toArray())
-                        ))
-                    )
+                    ->visible(function (Get $get) {
+                        $selectedRoles = (array) $get('roles');
+                        if (empty($selectedRoles)) {
+                            return false;
+                        }
+
+                        $scopedRoleNames = ['Data Entry', 'Petugas Data Entry', 'Kurator', 'Verifikator'];
+                        $scopedRoles = \Spatie\Permission\Models\Role::whereIn('name', $scopedRoleNames)->get();
+                        $scopedIds = $scopedRoles->pluck('id')->map(fn ($id) => (string) $id)->toArray();
+                        $scopedNames = $scopedRoles->pluck('name')->toArray();
+
+                        $selectedStrings = array_map('strval', array_values($selectedRoles));
+
+                        return !empty(array_intersect($selectedStrings, $scopedIds))
+                            || !empty(array_intersect($selectedStrings, $scopedNames));
+                    })
                     ->columnSpanFull(),
 
                 // ✅ Info Banner

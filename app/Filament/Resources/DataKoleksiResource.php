@@ -174,7 +174,30 @@ class DataKoleksiResource extends Resource
                 ->label('Kelompok Koleksi')
                 ->required()
                 ->preload()
-                ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
+                ->options(function () {
+                    $user = auth()->user();
+                    $query = KelompokKoleksi::query();
+
+                    if ($user && $user->collectionScopes()->exists()) {
+                        $scopes = $user->collectionScopes;
+                        $allowedKelompokIds = collect();
+
+                        foreach ($scopes as $scope) {
+                            if ($scope->kelompok_koleksi_id) {
+                                $allowedKelompokIds->push($scope->kelompok_koleksi_id);
+                            } elseif ($scope->jenis_koleksi_id) {
+                                $jenis = JenisKoleksi::find($scope->jenis_koleksi_id);
+                                if ($jenis?->kelompok_koleksi_id) {
+                                    $allowedKelompokIds->push($jenis->kelompok_koleksi_id);
+                                }
+                            }
+                        }
+
+                        $query->whereIn('id', $allowedKelompokIds->filter()->unique());
+                    }
+
+                    return $query->pluck('name', 'id');
+                })
                 ->live()
                 ->afterStateUpdated(function ($state, Set $set) {
                     $koleksi = KelompokKoleksi::find($state);
@@ -198,9 +221,36 @@ class DataKoleksiResource extends Resource
                 ->helperText('Nomor Urut Pendaftaran BMN (Hanya angka).'),
             Forms\Components\Select::make('jenis_koleksi_id')
                 ->label('Jenis Koleksi')
-                ->options(fn (Get $get): Collection => JenisKoleksi::query()
-                    ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
-                    ->pluck('nama_jenis_koleksi', 'id'))
+                ->options(function (Get $get): Collection {
+                    $kelompokId = $get('kelompok_koleksi_id');
+                    if (!$kelompokId) {
+                        return collect();
+                    }
+
+                    $user = auth()->user();
+                    $query = JenisKoleksi::query()->where('kelompok_koleksi_id', $kelompokId);
+
+                    if ($user && $user->collectionScopes()->exists()) {
+                        $scopes = $user->collectionScopes;
+
+                        $matchingScopes = $scopes->filter(function ($scope) use ($kelompokId) {
+                            return $scope->kelompok_koleksi_id == $kelompokId || blank($scope->kelompok_koleksi_id);
+                        });
+
+                        if ($matchingScopes->isNotEmpty()) {
+                            $allowsAllInKelompok = $matchingScopes->contains(fn ($s) => blank($s->jenis_koleksi_id));
+
+                            if (!$allowsAllInKelompok) {
+                                $allowedJenisIds = $matchingScopes->pluck('jenis_koleksi_id')->filter()->unique();
+                                $query->whereIn('id', $allowedJenisIds);
+                            }
+                        } else {
+                            return collect();
+                        }
+                    }
+
+                    return $query->pluck('nama_jenis_koleksi', 'id');
+                })
                 ->preload()
                 ->live()
                 ->afterStateUpdated(function (Set $set) {
@@ -1049,13 +1099,21 @@ class DataKoleksiResource extends Resource
                         $user = auth()->user();
                         $query = \App\Models\KelompokKoleksi::query();
 
-                        if ($user && ($user->isKurator() || $user->isVerifikator())) {
+                        if ($user && $user->collectionScopes()->exists()) {
                             $scopes = $user->collectionScopes;
                             if ($scopes->isNotEmpty()) {
-                                $kelompokIds = $scopes->pluck('kelompok_koleksi_id')->filter()->unique();
-                                if ($kelompokIds->isNotEmpty()) {
-                                    $query->whereIn('id', $kelompokIds);
+                                $allowedKelompokIds = collect();
+                                foreach ($scopes as $scope) {
+                                    if ($scope->kelompok_koleksi_id) {
+                                        $allowedKelompokIds->push($scope->kelompok_koleksi_id);
+                                    } elseif ($scope->jenis_koleksi_id) {
+                                        $jenis = JenisKoleksi::find($scope->jenis_koleksi_id);
+                                        if ($jenis?->kelompok_koleksi_id) {
+                                            $allowedKelompokIds->push($jenis->kelompok_koleksi_id);
+                                        }
+                                    }
                                 }
+                                $query->whereIn('id', $allowedKelompokIds->filter()->unique());
                             }
                         }
 
@@ -1068,7 +1126,7 @@ class DataKoleksiResource extends Resource
                         $user = auth()->user();
                         $query = \App\Models\JenisKoleksi::query();
 
-                        if ($user && ($user->isKurator() || $user->isVerifikator())) {
+                        if ($user && $user->collectionScopes()->exists()) {
                             $scopes = $user->collectionScopes;
                             if ($scopes->isNotEmpty()) {
                                 $jenisIds = $scopes->pluck('jenis_koleksi_id')->filter()->unique();
