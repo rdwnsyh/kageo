@@ -16,14 +16,15 @@ use Livewire\Livewire;
  * Smoke test halaman Laporan Input Koleksi (role Manajemen).
  * Berjalan di atas database aplikasi — hanya membaca, tidak menulis data.
  */
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 beforeEach(function () {
+    $this->seed(\Database\Seeders\ShieldSeeder::class);
+    $this->seed(\Database\Seeders\TestingUserSeeder::class);
+
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     $this->manajemen = User::where('email', 'manajemen@kageo.id')->first();
-
-    if (! $this->manajemen) {
-        $this->markTestSkipped('User manajemen@kageo.id belum ada — jalankan TestingUserSeeder.');
-    }
 });
 
 it('role Manajemen bisa membuka halaman laporan', function () {

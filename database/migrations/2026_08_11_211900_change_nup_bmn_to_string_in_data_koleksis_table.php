@@ -9,11 +9,23 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement("ALTER TABLE `data_koleksis` MODIFY `nup_bmn` VARCHAR(100) NULL");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `data_koleksis` MODIFY `nup_bmn` VARCHAR(100) NULL");
+        } else {
+            Schema::table('data_koleksis', function (Blueprint $table) {
+                $table->string('nup_bmn', 100)->nullable()->change();
+            });
+        }
     }
 
     public function down(): void
     {
-        DB::statement("ALTER TABLE `data_koleksis` MODIFY `nup_bmn` INT NULL");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `data_koleksis` MODIFY `nup_bmn` INT NULL");
+        } else {
+            Schema::table('data_koleksis', function (Blueprint $table) {
+                $table->integer('nup_bmn')->nullable()->change();
+            });
+        }
     }
 };
