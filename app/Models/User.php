@@ -107,6 +107,14 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail, Has
         $this->notify(new ResetPasswordNotification($token));
     }
 
+    /**
+     * Kirim email verifikasi lewat API Noreply Mail ESDM, bukan SMTP.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new \App\Notifications\VerifyEmailNotification());
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
