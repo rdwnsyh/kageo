@@ -36,6 +36,11 @@ class UserResource extends Resource
         return $count > 0 ? (string) $count : null;
     }
 
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'email', 'nip'];
+    }
+
     public static function getNavigationBadgeColor(): ?string
     {
         return 'warning';
@@ -342,6 +347,12 @@ class UserResource extends Resource
                             ->maxSize(2048)
                             ->imageEditor()
                             ->circleCropper()
+                            ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
+                            ->live()
+                            ->afterStateUpdated(function ($component, $livewire) {
+                                $livewire->resetErrorBag($component->getStatePath());
+                                $livewire->resetErrorBag($component->getName());
+                            })
                             ->helperText(
                                 fn(Get $get) =>
                                 ($get('type') === 'internal'
@@ -417,7 +428,7 @@ class UserResource extends Resource
                     ->columns(2)
                     ->visible(fn(Get $get) => filled($get('type'))),
 
-                // ✅ STEP 5: Scope Koleksi (hanya untuk Kurator & Verifikator)
+                // ✅ STEP 5: Scope Koleksi (untuk Data Entry, Kurator & Verifikator)
                 Forms\Components\Section::make('Scope Koleksi')
                     ->description('Tentukan kelompok dan/atau jenis koleksi yang bisa diakses oleh user ini.')
                     ->schema([
@@ -436,6 +447,46 @@ class UserResource extends Resource
                             ->label('Daftar Scope Koleksi')
                             ->relationship('collectionScopes')
                             ->schema([
+                                Forms\Components\Select::make('role_name')
+                                    ->label('Peran / Role Scope')
+                                    ->options(function (Get $get) {
+                                        $selectedRoles = (array) $get('../../roles');
+                                        if (empty($selectedRoles)) {
+                                            return [
+                                                'Data Entry' => 'Data Entry',
+                                                'Kurator' => 'Kurator',
+                                                'Verifikator' => 'Verifikator',
+                                            ];
+                                        }
+
+                                        $scopedRoleNames = ['Data Entry', 'Petugas Data Entry', 'Kurator', 'Verifikator'];
+                                        $scopedRoles = \Spatie\Permission\Models\Role::whereIn('name', $scopedRoleNames)->get();
+                                        $idToNameMap = $scopedRoles->pluck('name', 'id')->mapWithKeys(fn ($name, $id) => [(string) $id => $name])->toArray();
+
+                                        $availableRoleNames = [];
+                                        foreach ($selectedRoles as $val) {
+                                            $valStr = (string) $val;
+                                            if (isset($idToNameMap[$valStr])) {
+                                                $roleName = $idToNameMap[$valStr];
+                                                $availableRoleNames[$roleName] = $roleName;
+                                            } elseif (in_array($valStr, $scopedRoleNames)) {
+                                                $availableRoleNames[$valStr] = $valStr;
+                                            }
+                                        }
+
+                                        if (empty($availableRoleNames)) {
+                                            return [
+                                                'Data Entry' => 'Data Entry',
+                                                'Kurator' => 'Kurator',
+                                                'Verifikator' => 'Verifikator',
+                                            ];
+                                        }
+
+                                        return $availableRoleNames;
+                                    })
+                                    ->placeholder('Semua Peran (Umum)')
+                                    ->helperText('Pilih role spesifik'),
+
                                 Forms\Components\Select::make('kelompok_koleksi_id')
                                     ->label('Kelompok Koleksi')
                                     ->options(KelompokKoleksi::pluck('name', 'id'))
@@ -454,28 +505,29 @@ class UserResource extends Resource
                                     ->searchable()
                                     ->placeholder('Semua jenis (opsional)'),
                             ])
-                            ->columns(2)
+                            ->columns(3)
                             ->addActionLabel('+ Tambah Scope')
                             ->defaultItems(1)
                             ->reorderable(false)
-                            ->rule(function () {
-                                return function ($attribute, $value, $fail) {
-                                    foreach ($value as $item) {
-                                        if (empty($item['kelompok_koleksi_id']) && empty($item['jenis_koleksi_id'])) {
-                                            $fail('Setiap baris scope harus memiliki minimal Kelompok Koleksi atau Jenis Koleksi.');
-                                        }
-                                    }
-                                };
-                            })
-                            ->helperText('Minimal satu baris. Setiap baris harus isi Kelompok dan/atau Jenis Koleksi.')
+                            ->helperText('Pilih Kelompok dan/atau Jenis Koleksi untuk membatasi scope. Jika dikosongkan ("Semua kelompok/jenis"), user dapat mengakses semua koleksi untuk peran tersebut.')
                             ->columnSpanFull(),
                     ])
-                    ->visible(fn (Get $get) =>
-                        !empty(array_intersect(
-                            array_values((array) $get('roles')),
-                            array_keys(\Spatie\Permission\Models\Role::whereIn('name', ['Kurator', 'Verifikator'])->pluck('name', 'id')->toArray())
-                        ))
-                    )
+                    ->visible(function (Get $get) {
+                        $selectedRoles = (array) $get('roles');
+                        if (empty($selectedRoles)) {
+                            return false;
+                        }
+
+                        $scopedRoleNames = ['Data Entry', 'Petugas Data Entry', 'Kurator', 'Verifikator'];
+                        $scopedRoles = \Spatie\Permission\Models\Role::whereIn('name', $scopedRoleNames)->get();
+                        $scopedIds = $scopedRoles->pluck('id')->map(fn ($id) => (string) $id)->toArray();
+                        $scopedNames = $scopedRoles->pluck('name')->toArray();
+
+                        $selectedStrings = array_map('strval', array_values($selectedRoles));
+
+                        return !empty(array_intersect($selectedStrings, $scopedIds))
+                            || !empty(array_intersect($selectedStrings, $scopedNames));
+                    })
                     ->columnSpanFull(),
 
                 // ✅ Info Banner

@@ -40,30 +40,34 @@ class LoanResource extends Resource
                 Forms\Components\Wizard::make([
                     Forms\Components\Wizard\Step::make('Detail Peminjaman')
                         ->schema([
-                            Forms\Components\TextInput::make('number')
-                                ->label('Nomor Peminjaman')
-                                ->default(null)
-                                ->disabled()
-                                ->dehydrated()
-                                ->unique(ignoreRecord: true)
-                                ->required(),
                             Forms\Components\Select::make('user_id')
                                 ->label('Peminjam')
                                 ->relationship('user', 'name')
-                                ->searchable()
+                                ->searchable(['name', 'email', 'nip'])
                                 ->required()
                                 ->selectablePlaceholder(false)
-                                ->searchPrompt('min 3 karakter untuk melakukan pencarian')
+                                ->searchPrompt('Ketik min. 3 karakter (Nama / NIP / Email) untuk mencari')
+                                ->helperText('Pilih peminjam terlebih dahulu untuk membuat Nomor Peminjaman.')
                                 ->live()
                                 ->afterStateUpdated(function ($state, callable $set) {
                                     if ($state) {
-                                        $lastNomor = Loan::where('user_id', $state)->count();
-                                        $nextNomor = $lastNomor + 1;
-                                        $set('number', 'LO-' . $state . '-' . str_pad($nextNomor, 6, '0', STR_PAD_LEFT));
+                                        $set('number', Loan::generateLoanNumber($state));
                                     } else {
                                         $set('number', null);
                                     }
                                 }),
+                            Forms\Components\TextInput::make('number')
+                                ->label('Nomor Peminjaman')
+                                ->placeholder('Otomatis terisi setelah memilih peminjam')
+                                ->helperText('Nomor peminjaman terisi otomatis.')
+                                ->default(null)
+                                ->disabled()
+                                ->dehydrated()
+                                ->unique(ignoreRecord: true)
+                                ->validationMessages([
+                                    'unique' => 'Nomor Peminjaman sudah ada di sistem. Silakan pilih ulang Peminjam untuk memperbarui nomor lalu submit ulang.',
+                                ])
+                                ->required(),
                             Forms\Components\DatePicker::make('loan_date')
                                 ->label('Tanggal Peminjaman')
                                 ->required()
@@ -93,9 +97,21 @@ class LoanResource extends Resource
                                 ->required()
                                 ->disk('public')
                                 ->maxSize(2048)
+                                ->rules(['required', 'file', 'mimes:jpeg,jpg,png,webp'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
                                 ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB.'),
                             Forms\Components\FileUpload::make('surat')
-                                ->acceptedFileTypes(['application/pdf'])
+                                ->acceptedFileTypes(['application/pdf', '.pdf'])
+                                ->rules(['required', 'file', 'mimes:pdf'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
                                 ->previewable(true)
                                 ->openable()
                                 ->downloadable()
@@ -192,10 +208,17 @@ class LoanResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->query(fn () => Loan::query()->with(['user', 'items']))
             ->columns([
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
-                    ->searchable()
+                    ->searchable(query: fn (\Illuminate\Database\Eloquent\Builder $query, string $search) => 
+                        $query->whereHas('user', fn ($q) => 
+                            $q->where('name', 'like', "%{$search}%")
+                              ->orWhere('nip', 'like', "%{$search}%")
+                              ->orWhere('email', 'like', "%{$search}%")
+                        )
+                    )
                     ->sortable(),
                 Tables\Columns\TextColumn::make('number')
                     ->searchable(),
@@ -246,15 +269,56 @@ class LoanResource extends Resource
             ->actions([
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
-                    Tables\Actions\EditAction::make(),
-                    Tables\Actions\DeleteAction::make(),
+                    Tables\Actions\EditAction::make()
+                        ->hidden(fn (Loan $record): bool => in_array($record->status, ['Diproses', 'Disetujui', 'Dikembalikan'])),
+                    Tables\Actions\DeleteAction::make()
+                        ->hidden(fn (Loan $record): bool => in_array($record->status, ['Diproses', 'Disetujui', 'Dikembalikan'])),
                 ]),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Database\Eloquent\Collection $records) {
+                            $cannotDeleteCount = 0;
+                            $deletedCount = 0;
+
+                            foreach ($records as $record) {
+                                if (in_array($record->status, ['Diproses', 'Disetujui', 'Dikembalikan'])) {
+                                    $cannotDeleteCount++;
+                                    continue;
+                                }
+
+                                $record->delete();
+                                $deletedCount++;
+                            }
+
+                            if ($cannotDeleteCount > 0 && $deletedCount === 0) {
+                                \Filament\Notifications\Notification::make()
+                                    ->danger()
+                                    ->title('Gagal Menghapus Data Peminjaman')
+                                    ->body('Data peminjaman yang sudah diproses tidak dapat dihapus untuk menjaga riwayat peminjaman (nirsangkal).')
+                                    ->send();
+                            } elseif ($cannotDeleteCount > 0 && $deletedCount > 0) {
+                                \Filament\Notifications\Notification::make()
+                                    ->warning()
+                                    ->title('Sebagian Data Berhasil Dihapus')
+                                    ->body("{$deletedCount} data berhasil dihapus. {$cannotDeleteCount} data peminjaman yang sudah diproses tidak dapat dihapus.")
+                                    ->send();
+                            } else {
+                                \Filament\Notifications\Notification::make()
+                                    ->success()
+                                    ->title('Berhasil Menghapus Data')
+                                    ->body("{$deletedCount} data peminjaman berhasil dihapus.")
+                                    ->send();
+                            }
+                        }),
                 ]),
             ]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['number', 'user.name'];
     }
 
     public static function getRelations(): array

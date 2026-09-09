@@ -19,7 +19,7 @@ class ViewDataKoleksi extends ViewRecord
                 return false;
             }
 
-            if ($user->isSuperAdmin() || $user->hasRole('Administrator')) {
+            if ($user->isSuperAdmin() || $user->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
                 return true;
             }
 

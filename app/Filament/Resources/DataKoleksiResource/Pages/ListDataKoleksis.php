@@ -54,7 +54,7 @@ class ListDataKoleksis extends ListRecords
 
         // ─── TABS UNTUK PETUGAS DATA ENTRY ────────────────────────────────────
         if ($user->isDataEntry()) {
-            $baseQuery = fn () => DataKoleksi::where('created_by', $user->id);
+            $baseQuery = fn () => $user->applyRoleScopeToDataKoleksiQuery(DataKoleksi::query());
 
             $countDraft = (clone $baseQuery())->where('workflow_status', DataKoleksi::WORKFLOW_DRAFT)->count();
             $countProses = (clone $baseQuery())->where('workflow_status', '!=', DataKoleksi::WORKFLOW_DRAFT)->count();

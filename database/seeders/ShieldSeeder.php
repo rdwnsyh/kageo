@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use BezhanSalleh\FilamentShield\Support\Utils;
+use Illuminate\Database\Seeder;
 use Spatie\Permission\PermissionRegistrar;
 
 class ShieldSeeder extends Seeder
@@ -30,17 +30,31 @@ class ShieldSeeder extends Seeder
         ];
 
         // Permission workflow actions
-        $workflowDataEntry  = ['workflow_kirim_ke_kurator'];
-        $workflowKurator    = ['workflow_teruskan_ke_verifikator', 'workflow_kembalikan_ke_draft'];
+        $workflowDataEntry = ['workflow_kirim_ke_kurator'];
+        $workflowKurator = ['workflow_teruskan_ke_verifikator', 'workflow_kembalikan_ke_draft'];
         $workflowVerifikator = ['workflow_teruskan_ke_registrar', 'workflow_kembalikan_ke_kurator'];
-        $workflowRegistrar  = ['workflow_approve_registrar', 'workflow_kembalikan_ke_verifikator'];
+        $workflowRegistrar = ['workflow_approve_registrar', 'workflow_kembalikan_ke_verifikator'];
 
-        // Laporan — halaman "Laporan Input Koleksi" (widget di dalamnya ikut
-        // permission halaman karena hanya dirender dari halaman tersebut).
-        $laporanKoleksi = ['page_LaporanKoleksi'];
+        // Laporan — halaman "Laporan Input Koleksi" & widget-widget laporan
+        $laporanKoleksi = [
+            'page_LaporanKoleksi',
+            'widget_LaporanStatusRegistrasiStats',
+            'widget_LaporanRingkasanStats',
+            'widget_LaporanTrenInputChart',
+            'widget_LaporanPerPetugasChart',
+            'widget_LaporanPerKelompokChart',
+        ];
 
-        // Dashboard
-        $dashboard = ['page_Dashboard', 'widget_StatsOverview', 'widget_PeminjamanChartWidget', 'widget_PengembalianChartWidget', 'widget_LoanReturnChartWidget'];
+        // Dashboard & Widget Dashboard
+        $dashboard = [
+            'page_Dashboard',
+            'widget_StatsOverview',
+            'widget_PeminjamanPengembalianBulananChartWidget',
+            'widget_KoleksiPerStorageChartWidget',
+            'widget_KoleksiPerStatusChartWidget',
+            'widget_KoleksiPerRuangPenyimpananChartWidget',
+            'widget_KoleksiPerKondisiChartWidget',
+        ];
 
         // Activity log
         $activityAll = [
@@ -52,8 +66,13 @@ class ShieldSeeder extends Seeder
             'force_delete_custom::activitylog', 'force_delete_any_custom::activitylog',
         ];
 
+        $penetapanNupBmnAll = [
+            'view_penetapan::nup::bmn', 'view_any_penetapan::nup::bmn', 'update_penetapan::nup::bmn',
+            'view_penetapan_nup_bmn', 'update_penetapan_nup_bmn',
+        ];
+
         // Full CRUD termasuk inbound, loan, outbound, pengembalian, storage, dll.
-        $fullAdminPerms = array_merge($activityAll, $dataKoleksiAll, [
+        $fullAdminPerms = array_merge($activityAll, $dataKoleksiAll, $penetapanNupBmnAll, [
             'view_inbound', 'view_any_inbound', 'create_inbound', 'update_inbound',
             'restore_inbound', 'restore_any_inbound', 'replicate_inbound', 'reorder_inbound',
             'delete_inbound', 'delete_any_inbound', 'force_delete_inbound', 'force_delete_any_inbound',
@@ -184,11 +203,10 @@ class ShieldSeeder extends Seeder
             [
                 'name' => 'Admin BMN',
                 'guard_name' => 'web',
-                'permissions' => [
-                    'view_penetapan_nup_bmn',
-                    'update_penetapan_nup_bmn',
-                    ...$dashboard,
-                ],
+                'permissions' => array_merge(
+                    $penetapanNupBmnAll,
+                    $dashboard,
+                ),
             ],
 
             // ─── Manajemen ────────────────────────────────────────────────────

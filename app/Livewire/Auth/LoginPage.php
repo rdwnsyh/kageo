@@ -28,7 +28,18 @@ class LoginPage extends Component
     {
         $this->validate();
 
+        $throttleKey = \Illuminate\Support\Str::transliterate(
+            \Illuminate\Support\Str::lower($this->email) . '|' . request()->ip()
+        );
+
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+            $this->addError('email', "Terlalu banyak percobaan login. Silakan coba lagi dalam {$seconds} detik.");
+            return;
+        }
+
         if (Auth::attempt(['email' => $this->email, 'password' => $this->password])) {
+            \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
             session()->regenerate();
 
             // Login via password: JANGAN tandai sebagai sesi SSO. Bersihkan sisa
@@ -61,6 +72,7 @@ class LoginPage extends Component
             return redirect()->to(url('/admin'));
         }
 
+        \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
         $this->addError('email', 'Invalid email or password.');
     }
 

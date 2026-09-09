@@ -13,7 +13,6 @@ class ViewPengembalian extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\EditAction::make(),
             Actions\Action::make('back')
                 ->label('Kembali')
                 ->color('gray')

@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,                  // User + assign role
             KategoriBmnSeeder::class,           // Master Kategori BMN
             UmurGeologiSeeder::class,           // Master Umur Geologi
+            WilayahSeeder::class,               // Master Wilayah (38 Provinsi, 514 Kota/Kabupaten)
             MasterDataDummySeeder::class,       // Master Storage, Lantai, Kelompok, Jenis, SubJenis
             DataKoleksiSeeder::class,           // Data Koleksi (semua kolom terisi 100%)
             InboundOutboundSeeder::class,       // Transaksi Inbound & Outbound

@@ -14,7 +14,15 @@ class SearchPage extends Component
     #[Url]
     public $q = '';
 
+    #[Url]
+    public $perPage = 12;
+
     public function updatingQ()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingPerPage()
     {
         $this->resetPage();
     }
@@ -40,21 +48,12 @@ class SearchPage extends Component
                         ->orWhereLike('kota', '%' . $keyword . '%');
                 }
             });
-
-            /*$koleksiQuery->where('nama_koleksi', 'like', '%' . $this->q . '%')
-                ->orWhere('deskripsi_koleksi', 'like', '%' . $this->q . '%')
-                ->orWhere('pulau', 'like', '%' . $this->q . '%')
-                ->orWhere('no_inventaris', 'like', '%' . $this->q . '%')
-                ->orWhere('kota', 'like', '%' . $this->q . '%')
-                ->orWhere('alamat', 'like', '%' . $this->q . '%')
-                ->orWhere('peta', 'like', '%' . $this->q . '%')
-                ->orWhere('kolektor', 'like', '%' . $this->q . '%')
-                ->orWhere('propinsi', 'like', '%' . $this->q . '%');*/
         }
 
+        $perPageValue = is_numeric($this->perPage) && (int) $this->perPage > 0 ? (int) $this->perPage : 12;
+
         return view('livewire.search-page', [
-            'data_koleksi' => $koleksiQuery->paginate(12),
+            'data_koleksi' => $koleksiQuery->paginate($perPageValue),
         ]);
-        //dd($data_koleksi);
     }
 }

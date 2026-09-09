@@ -47,6 +47,8 @@ use App\Filament\Resources\PengembalianResource;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use App\Filament\Widgets\KoleksiPerStorageChartWidget;
 use App\Filament\Widgets\PeminjamanPengembalianBulananChartWidget;
+use App\Filament\Widgets\PeminjamanBulananChartWidget;
+use App\Filament\Widgets\PengembalianBulananChartWidget;
 use App\Filament\Widgets\KoleksiPerStatusChartWidget;
 use App\Filament\Widgets\KoleksiPerRuangPenyimpananChartWidget;
 use App\Filament\Widgets\KoleksiPerKondisiChartWidget;
@@ -85,6 +87,7 @@ class AdminPanelProvider extends PanelProvider
             ->darkMode(false)
             ->favicon(asset('images/favicon.ico'))
             ->sidebarCollapsibleOnDesktop()
+            ->globalSearch(false)
             ->databaseNotifications()
 
             // ✅ Render Hook untuk inject SIPEG data
@@ -184,6 +187,8 @@ class AdminPanelProvider extends PanelProvider
             ->pages([])
             ->widgets([
                 StatsOverview::class,
+                PeminjamanBulananChartWidget::class,
+                PengembalianBulananChartWidget::class,
                 PeminjamanPengembalianBulananChartWidget::class,
                 KoleksiPerStorageChartWidget::class,
                 KoleksiPerStatusChartWidget::class,
@@ -222,6 +227,43 @@ class AdminPanelProvider extends PanelProvider
             ->plugins([
                 FilamentShieldPlugin::make(),
                 ActivitylogPlugin::make(),
+            ])
+            ->userMenuItems([
+                MenuItem::make()
+                    ->label(function () {
+                        $user = Auth::user();
+                        $role = $user ? self::getUserRole($user) : 'User';
+                        return 'Role: ' . $role;
+                    })
+                    ->icon('heroicon-o-shield-check')
+                    ->url('#'),
+                MenuItem::make()
+                    ->label(function () {
+                        $user = Auth::user();
+                        if ($user && $user->nip) {
+                            $sipegData = self::getSipegData($user->nip);
+                            if (!empty($sipegData['kode_org']) && $sipegData['kode_org'] !== '-') {
+                                return 'Unit: ' . $sipegData['kode_org'];
+                            }
+                        }
+                        return 'Unit: Museum Geologi';
+                    })
+                    ->icon('heroicon-o-building-office')
+                    ->url('#'),
+                MenuItem::make()
+                    ->label(function () {
+                        $user = Auth::user();
+                        if ($user && $user->nip) {
+                            $sipegData = self::getSipegData($user->nip);
+                            if (!empty($sipegData['jabatan']) && $sipegData['jabatan'] !== '-') {
+                                return 'Jabatan: ' . $sipegData['jabatan'];
+                            }
+                        }
+                        $role = $user ? self::getUserRole($user) : 'Staf';
+                        return 'Jabatan: ' . $role;
+                    })
+                    ->icon('heroicon-o-briefcase')
+                    ->url('#'),
             ])
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->navigation(function (NavigationBuilder $builder): NavigationBuilder {

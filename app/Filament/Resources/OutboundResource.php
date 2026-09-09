@@ -45,7 +45,7 @@ class OutboundResource extends Resource
                             Forms\Components\Select::make('user_id')
                                 ->label('Peminjam')
                                 ->relationship('user', 'name')
-                                ->searchable()
+                                ->searchable(['name', 'email', 'nip'])
                                 ->selectablePlaceholder(false)
                                 ->required(),
                             Forms\Components\DatePicker::make('tanggal_outbound')
@@ -59,14 +59,22 @@ class OutboundResource extends Resource
                                 ->directory('ktp')
                                 ->disk('public'),*/
                             Forms\Components\FileUpload::make('surat')
-                                ->acceptedFileTypes(['application/pdf'])
+                                ->acceptedFileTypes(['application/pdf', '.pdf'])
+                                ->rules(['required', 'file', 'mimes:pdf'])
+                                ->live()
+                                ->afterStateUpdated(function ($component, $livewire) {
+                                    $livewire->resetErrorBag($component->getStatePath());
+                                    $livewire->resetErrorBag($component->getName());
+                                })
                                 ->previewable(true)
                                 ->openable()
                                 ->downloadable()
                                 ->directory('surat')
                                 ->disk('public')
                                 ->columnSpanFull()
-                                ->required(),
+                                ->required()
+                                ->maxSize(2048)
+                                ->helperText('Format: PDF. Maksimal: 2MB.'),
                             Forms\Components\Select::make('tujuan')
                                 ->options([
                                     'dipinjam' => OutboundTujuanEnum::dipinjam->value,
@@ -116,7 +124,13 @@ class OutboundResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
-                    ->numeric()
+                    ->searchable(query: fn (\Illuminate\Database\Eloquent\Builder $query, string $search) => 
+                        $query->whereHas('user', fn ($q) => 
+                            $q->where('name', 'like', "%{$search}%")
+                              ->orWhere('nip', 'like', "%{$search}%")
+                              ->orWhere('email', 'like', "%{$search}%")
+                        )
+                    )
                     ->sortable(),
                 Tables\Columns\TextColumn::make('number')
                     ->searchable(),
@@ -167,6 +181,11 @@ class OutboundResource extends Resource
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['number', 'user.name'];
     }
 
     public static function getRelations(): array

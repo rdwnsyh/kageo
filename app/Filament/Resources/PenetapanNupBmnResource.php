@@ -19,6 +19,8 @@ class PenetapanNupBmnResource extends Resource
 {
     protected static ?string $model = DataKoleksi::class;
 
+    protected static ?string $modelLabel = 'Penetapan NUP BMN';
+
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
 
     protected static ?string $navigationLabel = 'Penetapan NUP BMN';
@@ -55,7 +57,12 @@ class PenetapanNupBmnResource extends Resource
             return false;
         }
 
-        return $user->isAdminBmn() || $user->isSuperAdmin() || $user->hasRole('Administrator') || $user->can('view_penetapan_nup_bmn');
+        return $user->isAdminBmn()
+            || $user->isSuperAdmin()
+            || $user->hasRole('Administrator')
+            || $user->can('view_penetapan_nup_bmn')
+            || $user->can('view_penetapan::nup::bmn')
+            || $user->can('view_any_penetapan::nup::bmn');
     }
 
     public static function canView($record): bool
@@ -70,7 +77,17 @@ class PenetapanNupBmnResource extends Resource
 
     public static function canEdit($record): bool
     {
-        return static::canViewAny();
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        return $user->isAdminBmn()
+            || $user->isSuperAdmin()
+            || $user->hasRole('Administrator')
+            || $user->can('update_penetapan_nup_bmn')
+            || $user->can('update_penetapan::nup::bmn')
+            || static::canViewAny();
     }
 
     public static function canDelete($record): bool

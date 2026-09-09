@@ -41,6 +41,12 @@ class KelompokKoleksiResource extends Resource
                     ->directory('jenis')
                     ->disk('public')
                     ->maxSize(2048)
+                    ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
+                    ->live()
+                    ->afterStateUpdated(function ($component, $livewire) {
+                        $livewire->resetErrorBag($component->getStatePath());
+                        $livewire->resetErrorBag($component->getName());
+                    })
                     ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB.'),
             ]);
     }

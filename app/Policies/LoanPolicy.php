@@ -47,6 +47,10 @@ class LoanPolicy
      */
     public function delete(User $user, Loan $loan): bool
     {
+        if (in_array($loan->status, ['Diproses', 'Disetujui', 'Dikembalikan'])) {
+            return false;
+        }
+
         return $user->can('delete_loan');
     }
 

@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Models\DataKoleksi;
+use App\Models\KelompokKoleksi;
+use App\Models\UserCollectionScope;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class DataKoleksiViewTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_kurator_and_verifikator_can_view_records_in_various_workflow_statuses(): void
+    {
+        Role::firstOrCreate(['name' => 'Kurator', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Verifikator', 'guard_name' => 'web']);
+
+        $kelompok = KelompokKoleksi::create([
+            'name' => 'Batuan',
+            'kategori_bmn' => '13.02.05',
+            'created_by' => 1,
+            'updated_by' => 1,
+        ]);
+
+        $user = User::factory()->create();
+        $user->assignRole(['Kurator', 'Verifikator']);
+
+        UserCollectionScope::create([
+            'user_id' => $user->id,
+            'role_name' => 'Kurator',
+            'kelompok_koleksi_id' => $kelompok->id,
+        ]);
+
+        UserCollectionScope::create([
+            'user_id' => $user->id,
+            'role_name' => 'Verifikator',
+            'kelompok_koleksi_id' => $kelompok->id,
+        ]);
+
+        $recordVerifikator = DataKoleksi::create([
+            'no_awal' => 'TEST001',
+            'nama_koleksi' => 'Fosil Test 1',
+            'kelompok_koleksi_id' => $kelompok->id,
+            'workflow_status' => DataKoleksi::WORKFLOW_VERIFIKATOR,
+        ]);
+
+        $this->actingAs($user);
+
+        // Record should be resolvable via applyRoleScopeToDataKoleksiQuery without throwing 404 / empty result
+        $resolved = $user->applyRoleScopeToDataKoleksiQuery(DataKoleksi::query())->find($recordVerifikator->id);
+
+        $this->assertNotNull($resolved);
+        $this->assertEquals($recordVerifikator->id, $resolved->id);
+    }
+}

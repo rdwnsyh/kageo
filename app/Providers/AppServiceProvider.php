@@ -15,7 +15,8 @@ use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Activitylog\Models\Activity;
 use App\Policies\ActivityPolicy;
-use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Role as SpatieRole;
+use App\Models\Role;
 use App\Policies\RolePolicy;
 
 class AppServiceProvider extends ServiceProvider
@@ -60,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Activity::class, ActivityPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(SpatieRole::class, RolePolicy::class);
 
         Activity::creating(function (Activity $activity) {
             $properties = $activity->properties ? collect($activity->properties) : collect();

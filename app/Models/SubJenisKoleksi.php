@@ -26,9 +26,19 @@ class SubJenisKoleksi extends Model
         return $this->belongsTo(JenisKoleksi::class);
     }
 
+    public function jenisKoleksi(): BelongsTo
+    {
+        return $this->belongsTo(JenisKoleksi::class, 'jenis_koleksi_id');
+    }
+
     public function kelompok_koleksi(): BelongsTo
     {
         return $this->belongsTo(KelompokKoleksi::class);
+    }
+
+    public function kelompokKoleksi(): BelongsTo
+    {
+        return $this->belongsTo(KelompokKoleksi::class, 'kelompok_koleksi_id');
     }
 
     public function dataKoleksi(): HasMany

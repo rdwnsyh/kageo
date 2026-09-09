@@ -4,6 +4,7 @@ namespace App\Filament\Widgets\Laporan;
 
 use App\Filament\Concerns\InteractsWithLaporanFilters;
 use Carbon\Carbon;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
 use Filament\Widgets\Concerns\InteractsWithPageFilters;
 
@@ -13,6 +14,7 @@ use Filament\Widgets\Concerns\InteractsWithPageFilters;
  */
 class LaporanTrenInputChart extends ChartWidget
 {
+    use HasWidgetShield;
     use InteractsWithLaporanFilters;
     use InteractsWithPageFilters;
 

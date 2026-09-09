@@ -3,16 +3,24 @@
 namespace App\Filament\Widgets;
 
 use App\Models\DataKoleksi;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
 
 class KoleksiPerRuangPenyimpananChartWidget extends ChartWidget
 {
+    use HasWidgetShield;
+
     protected static ?string $heading = 'Koleksi per Ruang Penyimpanan';
 
     protected function getData(): array
     {
-        $data = DataKoleksi::query()
+        $query = DataKoleksi::query();
+        if ($user = auth()->user()) {
+            $user->applyRoleScopeToDataKoleksiQuery($query);
+        }
+
+        $data = $query
             ->select('ruang_penyimpanan', DB::raw('COUNT(*) as count'))
             ->groupBy('ruang_penyimpanan')
             ->get();
@@ -25,32 +33,26 @@ class KoleksiPerRuangPenyimpananChartWidget extends ChartWidget
             $counts[] = $item->count;
         }
 
-        $colors = [
-            '#36A2EB', // Biru
-            '#FFCE56', // Kuning
-            '#4CAF50', // Hijau
-            '#F44336', // Merah
-            '#9966FF', // Ungu
+        $palette = [
+            '#36A2EB', '#FFCE56', '#4CAF50', '#F44336', '#9966FF',
+            '#FF9F40', '#E91E63', '#00BCD4', '#8BC34A', '#FFEB3B',
         ];
 
-        $datasets = [];
+        $bgColors = [];
         foreach ($labels as $index => $label) {
-            $datasetData = array_fill(0, count($labels), 0);
-            $datasetData[$index] = $counts[$index];
-            
-            $color = $colors[$index % count($colors)];
-            
-            $datasets[] = [
-                'label' => $label,
-                'data' => $datasetData,
-                'backgroundColor' => $color,
-                'borderColor' => $color,
-                'borderWidth' => 1,
-            ];
+            $bgColors[] = $palette[$index % count($palette)];
         }
 
         return [
-            'datasets' => $datasets,
+            'datasets' => [
+                [
+                    'label' => 'Jumlah Koleksi',
+                    'data' => $counts,
+                    'backgroundColor' => $bgColors,
+                    'borderColor' => $bgColors,
+                    'borderWidth' => 1,
+                ],
+            ],
             'labels' => $labels,
         ];
     }
@@ -58,12 +60,33 @@ class KoleksiPerRuangPenyimpananChartWidget extends ChartWidget
     protected function getOptions(): array
     {
         return [
+            'plugins' => [
+                'legend' => [
+                    'display' => false,
+                ],
+            ],
             'scales' => [
                 'x' => [
-                    'stacked' => true,
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Ruang Penyimpanan',
+                        'font' => [
+                            'weight' => 'bold',
+                        ],
+                    ],
                 ],
                 'y' => [
-                    'stacked' => true,
+                    'title' => [
+                        'display' => true,
+                        'text' => 'Jumlah Koleksi',
+                        'font' => [
+                            'weight' => 'bold',
+                        ],
+                    ],
+                    'beginAtZero' => true,
+                    'ticks' => [
+                        'precision' => 0,
+                    ],
                 ],
             ],
         ];
@@ -74,3 +97,4 @@ class KoleksiPerRuangPenyimpananChartWidget extends ChartWidget
         return 'bar';
     }
 }
+

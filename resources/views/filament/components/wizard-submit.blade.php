@@ -32,20 +32,4 @@
             {{ isset($record) && $record?->exists ? 'Update & Teruskan ke Kurator' : 'Simpan & Teruskan ke Kurator' }}
         </x-filament::button>
     @endif
-
-    <x-filament::button
-        tag="a"
-        :href="\App\Filament\Resources\DataKoleksiResource::getUrl('index')"
-        color="gray"
-    >
-        Batal
-    </x-filament::button>
-
-    <x-filament::button
-        wire:click="saveWithStatus('draft')"
-        type="button"
-        color="gray"
-    >
-        {{ isset($record) && $record?->exists ? 'Update Draft' : 'Draft' }}
-    </x-filament::button>
 </div>

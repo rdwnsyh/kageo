@@ -58,25 +58,29 @@ class DataKoleksiResource extends Resource
     {
         $user = auth()->user();
 
-        if ($user->isDataEntry()) {
+        if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+            return true;
+        }
+
+        if ($user?->isDataEntry()) {
             return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
         }
 
-        if ($user->isKurator()) {
+        if ($user?->isKurator()) {
             return in_array($record->workflow_status, [
                 DataKoleksi::WORKFLOW_KURATOR,
                 DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
             ]);
         }
 
-        if ($user->isVerifikator()) {
+        if ($user?->isVerifikator()) {
             return in_array($record->workflow_status, [
                 DataKoleksi::WORKFLOW_VERIFIKATOR,
                 DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
             ]);
         }
 
-        if ($user->isRegistrar()) {
+        if ($user?->isRegistrar()) {
             return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
         }
 
@@ -174,7 +178,30 @@ class DataKoleksiResource extends Resource
                 ->label('Kelompok Koleksi')
                 ->required()
                 ->preload()
-                ->options(KelompokKoleksi::query()->pluck(column: 'name', key: 'id'))
+                ->options(function () {
+                    $user = auth()->user();
+                    $query = KelompokKoleksi::query();
+
+                    if ($user && $user->collectionScopes()->exists()) {
+                        $scopes = $user->collectionScopes;
+                        $allowedKelompokIds = collect();
+
+                        foreach ($scopes as $scope) {
+                            if ($scope->kelompok_koleksi_id) {
+                                $allowedKelompokIds->push($scope->kelompok_koleksi_id);
+                            } elseif ($scope->jenis_koleksi_id) {
+                                $jenis = JenisKoleksi::find($scope->jenis_koleksi_id);
+                                if ($jenis?->kelompok_koleksi_id) {
+                                    $allowedKelompokIds->push($jenis->kelompok_koleksi_id);
+                                }
+                            }
+                        }
+
+                        $query->whereIn('id', $allowedKelompokIds->filter()->unique());
+                    }
+
+                    return $query->pluck('name', 'id');
+                })
                 ->live()
                 ->afterStateUpdated(function ($state, Set $set) {
                     $koleksi = KelompokKoleksi::find($state);
@@ -198,9 +225,36 @@ class DataKoleksiResource extends Resource
                 ->helperText('Nomor Urut Pendaftaran BMN (Hanya angka).'),
             Forms\Components\Select::make('jenis_koleksi_id')
                 ->label('Jenis Koleksi')
-                ->options(fn (Get $get): Collection => JenisKoleksi::query()
-                    ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
-                    ->pluck('nama_jenis_koleksi', 'id'))
+                ->options(function (Get $get): Collection {
+                    $kelompokId = $get('kelompok_koleksi_id');
+                    if (!$kelompokId) {
+                        return collect();
+                    }
+
+                    $user = auth()->user();
+                    $query = JenisKoleksi::query()->where('kelompok_koleksi_id', $kelompokId);
+
+                    if ($user && $user->collectionScopes()->exists()) {
+                        $scopes = $user->collectionScopes;
+
+                        $matchingScopes = $scopes->filter(function ($scope) use ($kelompokId) {
+                            return $scope->kelompok_koleksi_id == $kelompokId || blank($scope->kelompok_koleksi_id);
+                        });
+
+                        if ($matchingScopes->isNotEmpty()) {
+                            $allowsAllInKelompok = $matchingScopes->contains(fn ($s) => blank($s->jenis_koleksi_id));
+
+                            if (!$allowsAllInKelompok) {
+                                $allowedJenisIds = $matchingScopes->pluck('jenis_koleksi_id')->filter()->unique();
+                                $query->whereIn('id', $allowedJenisIds);
+                            }
+                        } else {
+                            return collect();
+                        }
+                    }
+
+                    return $query->pluck('nama_jenis_koleksi', 'id');
+                })
                 ->preload()
                 ->live()
                 ->afterStateUpdated(function (Set $set) {
@@ -429,7 +483,7 @@ class DataKoleksiResource extends Resource
                 }),
             Forms\Components\Select::make('propinsi')
                 ->label('Provinsi')
-                ->options(function (Get $get) {
+                ->options(function (Get $get, $state) {
                     if ($get('ditemukan') !== 'Dalam Negeri') {
                         return [];
                     }
@@ -453,12 +507,18 @@ class DataKoleksiResource extends Resource
                     $wilayahService = app(WilayahApiService::class);
                     $allProvinsi = $wilayahService->getProvinsi();
 
-                    return collect($allProvinsi)
+                    $options = collect($allProvinsi)
                         ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
                             return in_array($kode, $provinsiPrefixes);
                         })
                         ->mapWithKeys(fn ($name) => [$name => $name])
                         ->toArray();
+
+                    if ($state && ! isset($options[$state])) {
+                        $options[$state] = $state;
+                    }
+
+                    return $options;
                 })
                 ->searchable()
                 ->live()
@@ -478,7 +538,7 @@ class DataKoleksiResource extends Resource
                 }),
             Forms\Components\Select::make('kota')
                 ->label('Kota/Kabupaten')
-                ->options(function (Get $get) {
+                ->options(function (Get $get, $state) {
                     if ($get('ditemukan') !== 'Dalam Negeri') {
                         return [];
                     }
@@ -497,9 +557,15 @@ class DataKoleksiResource extends Resource
 
                     $cities = $wilayahService->getKotaByProvinsi($provinsiId);
 
-                    return collect($cities)
+                    $options = collect($cities)
                         ->mapWithKeys(fn ($name) => [$name => $name])
                         ->toArray();
+
+                    if ($state && ! isset($options[$state])) {
+                        $options[$state] = $state;
+                    }
+
+                    return $options;
                 })
                 ->searchable()
                 ->live()
@@ -530,19 +596,16 @@ class DataKoleksiResource extends Resource
             Forms\Components\TextInput::make('pulau_luar')
                 ->label('Negara/Benua')
                 ->maxLength(25)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->dehydrated(true),
             Forms\Components\TextInput::make('propinsi_luar')
                 ->label('Provinsi / Negara Bagian')
                 ->maxLength(50)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->dehydrated(true),
             Forms\Components\TextInput::make('kota_luar')
                 ->label('Kota')
                 ->maxLength(35)
-                ->required(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->visible(fn (Get $get): bool => $get('ditemukan') === 'Luar Negeri')
                 ->dehydrated(true),
             Forms\Components\TextInput::make('alamat')
@@ -813,10 +876,8 @@ class DataKoleksiResource extends Resource
                         ->schema($step4Schema)
                         ->columns(2),
                 ])
-                    // Jangan aktifkan skippable(): flag itu membuat Filament melewatkan
-                    // validasi langkah pada tombol "Selanjutnya", sehingga field wajib
-                    // bisa dilompati baik saat create maupun edit.
-                    ->skippable(false)
+                    ->view('filament.components.custom-wizard')
+                    ->skippable(true)
                     ->submitAction(view('filament.components.wizard-submit'))
                     ->columnSpanFull(),
             ]);
@@ -967,41 +1028,7 @@ class DataKoleksiResource extends Resource
                     return $query->whereRaw('1=0');
                 }
 
-                // Super admin & Administrator: lihat semua
-                if ($user->isSuperAdmin() || $user->hasAnyRole(['Administrator', 'Admin Koleksi'])) {
-                    return $query;
-                }
-
-                // Manajemen: lihat seluruh data untuk keperluan laporan (read-only)
-                if ($user->isManajemen()) {
-                    return $query;
-                }
-
-                // Data Entry: hanya data yang dia buat (semua status), read-only — tidak bisa edit setelah submit
-                if ($user->isDataEntry()) {
-                    return $query->where('created_by', $user->id);
-                }
-
-                // Kurator: semua data dalam scope koleksinya
-                if ($user->isKurator()) {
-                    return $user->applyCollectionScopeToQuery($query);
-                }
-
-                // Verifikator: semua data dalam scope koleksinya
-                if ($user->isVerifikator()) {
-                    return $user->applyCollectionScopeToQuery($query);
-                }
-
-                // Registrar: data status registrar, selesai, dan dikembalikan ke verifikator
-                if ($user->isRegistrar()) {
-                    return $query->whereIn('workflow_status', [
-                        \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
-                        \App\Models\DataKoleksi::WORKFLOW_SELESAI,
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                    ]);
-                }
-
-                return $query->whereRaw('1=0');
+                return $user->applyRoleScopeToDataKoleksiQuery($query);
             })
             ->filters([
                 Tables\Filters\SelectFilter::make('workflow_status')
@@ -1014,7 +1041,7 @@ class DataKoleksiResource extends Resource
                             return [];
                         }
 
-                        if ($user->isSuperAdmin() || $user->isManajemen() || $user->hasAnyRole(['Administrator', 'Admin Koleksi'])) {
+                        if ($user->isSuperAdmin() || $user->isManajemen() || $user->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
                             return $allLabels;
                         }
 
@@ -1049,13 +1076,21 @@ class DataKoleksiResource extends Resource
                         $user = auth()->user();
                         $query = \App\Models\KelompokKoleksi::query();
 
-                        if ($user && ($user->isKurator() || $user->isVerifikator())) {
+                        if ($user && $user->collectionScopes()->exists()) {
                             $scopes = $user->collectionScopes;
                             if ($scopes->isNotEmpty()) {
-                                $kelompokIds = $scopes->pluck('kelompok_koleksi_id')->filter()->unique();
-                                if ($kelompokIds->isNotEmpty()) {
-                                    $query->whereIn('id', $kelompokIds);
+                                $allowedKelompokIds = collect();
+                                foreach ($scopes as $scope) {
+                                    if ($scope->kelompok_koleksi_id) {
+                                        $allowedKelompokIds->push($scope->kelompok_koleksi_id);
+                                    } elseif ($scope->jenis_koleksi_id) {
+                                        $jenis = JenisKoleksi::find($scope->jenis_koleksi_id);
+                                        if ($jenis?->kelompok_koleksi_id) {
+                                            $allowedKelompokIds->push($jenis->kelompok_koleksi_id);
+                                        }
+                                    }
                                 }
+                                $query->whereIn('id', $allowedKelompokIds->filter()->unique());
                             }
                         }
 
@@ -1068,7 +1103,7 @@ class DataKoleksiResource extends Resource
                         $user = auth()->user();
                         $query = \App\Models\JenisKoleksi::query();
 
-                        if ($user && ($user->isKurator() || $user->isVerifikator())) {
+                        if ($user && $user->collectionScopes()->exists()) {
                             $scopes = $user->collectionScopes;
                             if ($scopes->isNotEmpty()) {
                                 $jenisIds = $scopes->pluck('jenis_koleksi_id')->filter()->unique();
@@ -1094,7 +1129,7 @@ class DataKoleksiResource extends Resource
                     ->color('primary')
                     ->visible(fn () =>
                         auth()->user()?->isSuperAdmin() ||
-                        auth()->user()?->hasRole('Administrator') ||
+                        auth()->user()?->hasAnyRole(['Administrator', 'Administrator2']) ||
                         auth()->user()?->isDataEntry()
                     )
                     ->fileRules([
@@ -1317,6 +1352,9 @@ class DataKoleksiResource extends Resource
                     Tables\Actions\EditAction::make()
                         ->visible(function ($record) {
                             $user = auth()->user();
+                            if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+                                return true;
+                            }
                             if ($user?->isDataEntry()) {
                                 return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
                             }
@@ -1332,12 +1370,15 @@ class DataKoleksiResource extends Resource
                                     DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
                                 ]);
                             }
-                            return true;
+                            if ($user?->isRegistrar()) {
+                                return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+                            }
+                            return false;
                         }),
                     Tables\Actions\DeleteAction::make()
                         ->visible(function ($record) {
                             $user = auth()->user();
-                            if ($user?->isSuperAdmin() || $user?->hasRole('Administrator')) {
+                            if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2'])) {
                                 return true;
                             }
                             if ($user?->isDataEntry()) {
@@ -1364,12 +1405,23 @@ class DataKoleksiResource extends Resource
             ])
             ->recordUrl(function ($record) {
                 $user = auth()->user();
+
+                if ($user?->isDataEntry() && $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+
                 if ($user?->isKurator() && in_array($record->workflow_status, [DataKoleksi::WORKFLOW_KURATOR, DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR])) {
                     return static::getUrl('edit', ['record' => $record]);
                 }
+
                 if ($user?->isVerifikator() && in_array($record->workflow_status, [DataKoleksi::WORKFLOW_VERIFIKATOR, DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR])) {
                     return static::getUrl('edit', ['record' => $record]);
                 }
+
+                if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+                    return static::getUrl('edit', ['record' => $record]);
+                }
+
                 return static::getUrl('view', ['record' => $record]);
             })
             ->bulkActions([
@@ -1418,6 +1470,18 @@ class DataKoleksiResource extends Resource
                     ])
             ]);
     }*/
+
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        if (! $user) {
+            return $query->whereRaw('1=0');
+        }
+
+        return $user->applyRoleScopeToDataKoleksiQuery($query);
+    }
 
     public static function getPages(): array
     {

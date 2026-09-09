@@ -9,6 +9,7 @@ class UserCollectionScope extends Model
 {
     protected $fillable = [
         'user_id',
+        'role_name',
         'kelompok_koleksi_id',
         'jenis_koleksi_id',
     ];

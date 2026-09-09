@@ -38,14 +38,14 @@
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-gray-700 dark:text-white mb-1" for="tanggal_mulai">Tanggal Mulai <span class="text-red-500">*</span></label>
-                                <input type="date" id="tanggal_mulai" wire:model="tanggalMulai" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('tanggalMulai') border-red-500 @enderror" min="{{ date('Y-m-d', strtotime('+1 day')) }}">
-                                @error('tanggalMulai') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                                <input type="date" id="tanggal_mulai" wire:model.live="tanggalMulai" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('tanggalMulai') border-red-500 @enderror" min="{{ date('Y-m-d') }}">
+                                @error('tanggalMulai') <span class="text-red-500 text-sm block mt-1">{{ $message }}</span> @enderror
                             </div>
                             <div>
                                 <label class="block text-gray-700 dark:text-white mb-1" for="tanggal_selesai">Tanggal Selesai <span class="text-red-500">*</span></label>
-                                <input type="date" id="tanggal_selesai" wire:model="tanggalSelesai" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('tanggalSelesai') border-red-500 @enderror" min="{{ date('Y-m-d', strtotime('+2 days')) }}">
-                                @error('tanggalSelesai') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
-                                <p class="text-sm text-gray-500 mt-1">Otomatis terisi 7 hari setelah tanggal mulai</p>
+                                <input type="date" id="tanggal_selesai" wire:model.live="tanggalSelesai" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('tanggalSelesai') border-red-500 @enderror" min="{{ $tanggalMulai ? date('Y-m-d', strtotime($tanggalMulai . ' +1 day')) : date('Y-m-d', strtotime('+1 day')) }}">
+                                @error('tanggalSelesai') <span class="text-red-500 text-sm block mt-1">{{ $message }}</span> @enderror
+                                <p class="text-xs text-gray-500 mt-1">Otomatis terisi 7 hari setelah tanggal mulai (dapat disesuaikan & > tanggal mulai)</p>
                             </div>
                         </div>
 
@@ -54,17 +54,27 @@
                             <label class="block text-gray-700 dark:text-white mb-1" for="ktp">
                                 Gambar KTP <span class="text-red-500">*</span>
                             </label>
-                            <input type="file" id="ktp" wire:model="ktp" accept="image/jpeg,image/png,image/jpg" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('ktp') border-red-500 @enderror">
-                            <p class="text-sm text-gray-500 mt-1">Format: JPEG, PNG, JPG. Maksimal 2MB</p>
+                            <input type="file" id="ktp" wire:model.live="ktp" accept="image/jpeg,image/png,image/jpg,image/webp" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('ktp') border-red-500 @enderror">
+                            <p class="text-sm text-gray-500 mt-1">Format: JPEG, PNG, JPG, WEBP. Maksimal 2MB</p>
                             <span wire:loading wire:target="ktp" class="text-blue-500 text-sm">
                                 <i class="fas fa-spinner fa-spin"></i> Uploading...
                             </span>
                             @error('ktp') <span class="text-red-500 text-sm block mt-1">{{ $message }}</span> @enderror
 
                             <!-- Preview KTP -->
-                            @if($ktp)
-                            <div class="mt-2">
-                                <img src="{{ $ktp->temporaryUrl() }}" alt="Preview KTP" class="w-32 h-20 object-cover rounded border">
+                            @if($ktp && !$errors->has('ktp'))
+                            <div class="mt-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800/50 max-w-xs">
+                                <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">Preview KTP:</p>
+                                @try
+                                    @if(method_exists($ktp, 'temporaryUrl'))
+                                        <div class="bg-white dark:bg-gray-900 p-1 rounded border dark:border-gray-700 overflow-hidden">
+                                            <img src="{{ $ktp->temporaryUrl() }}" alt="Preview KTP" class="w-full max-h-40 object-contain rounded">
+                                        </div>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">{{ $ktp->getClientOriginalName() }}</p>
+                                    @endif
+                                @catch (\Exception $e)
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $ktp->getClientOriginalName() }}</p>
+                                @endtry
                             </div>
                             @endif
                         </div>
@@ -74,7 +84,7 @@
                             <label class="block text-gray-700 dark:text-white mb-1" for="surat">
                                 Surat Permohonan <span class="text-red-500">*</span>
                             </label>
-                            <input type="file" id="surat" wire:model="surat" accept=".pdf" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('surat') border-red-500 @enderror">
+                            <input type="file" id="surat" wire:model.live="surat" accept=".pdf,application/pdf" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('surat') border-red-500 @enderror">
                             <p class="text-sm text-gray-500 mt-1">Format: PDF. Maksimal 2MB</p>
                             <span wire:loading wire:target="surat" class="text-blue-500 text-sm">
                                 <i class="fas fa-spinner fa-spin"></i> Uploading...
@@ -82,10 +92,10 @@
                             @error('surat') <span class="text-red-500 text-sm block mt-1">{{ $message }}</span> @enderror
 
                             <!-- Preview Surat -->
-                            @if($surat)
-                            <div class="mt-2">
-                                <p class="text-sm text-green-600">
-                                    <i class="fas fa-file-pdf"></i> {{ $surat->getClientOriginalName() }}
+                            @if($surat && !$errors->has('surat'))
+                            <div class="mt-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800/50 max-w-xs">
+                                <p class="text-sm text-green-600 dark:text-green-400 font-medium">
+                                    <i class="fas fa-file-pdf mr-1"></i> {{ $surat->getClientOriginalName() }}
                                 </p>
                             </div>
                             @endif

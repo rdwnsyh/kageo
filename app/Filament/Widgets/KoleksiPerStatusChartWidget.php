@@ -3,16 +3,24 @@
 namespace App\Filament\Widgets;
 
 use App\Models\DataKoleksi;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
 
 class KoleksiPerStatusChartWidget extends ChartWidget
 {
+    use HasWidgetShield;
+
     protected static ?string $heading = 'Koleksi per Status';
 
     protected function getData(): array
     {
-        $data = DataKoleksi::query()
+        $query = DataKoleksi::query();
+        if ($user = auth()->user()) {
+            $user->applyRoleScopeToDataKoleksiQuery($query);
+        }
+
+        $data = $query
             ->select('status_koleksi', DB::raw('COUNT(*) as count'))
             ->groupBy('status_koleksi')
             ->get();

@@ -39,7 +39,8 @@ class PengembalianPolicy
      */
     public function update(User $user, Pengembalian $pengembalian): bool
     {
-        return $user->can('update_pengembalian');
+        // Data pengembalian bersifat final / read-only (riwayat transaksi)
+        return false;
     }
 
     /**
@@ -47,7 +48,8 @@ class PengembalianPolicy
      */
     public function delete(User $user, Pengembalian $pengembalian): bool
     {
-        return $user->can('delete_pengembalian');
+        // Data pengembalian bersifat final / read-only (riwayat transaksi)
+        return false;
     }
 
     /**
@@ -55,7 +57,7 @@ class PengembalianPolicy
      */
     public function deleteAny(User $user): bool
     {
-        return $user->can('delete_any_pengembalian');
+        return false;
     }
 
     /**
@@ -63,7 +65,7 @@ class PengembalianPolicy
      */
     public function forceDelete(User $user, Pengembalian $pengembalian): bool
     {
-        return $user->can('force_delete_pengembalian');
+        return false;
     }
 
     /**
@@ -71,7 +73,7 @@ class PengembalianPolicy
      */
     public function forceDeleteAny(User $user): bool
     {
-        return $user->can('force_delete_any_pengembalian');
+        return false;
     }
 
     /**
