@@ -11,6 +11,17 @@ class ViewDataKoleksi extends ViewRecord
 {
     protected static string $resource = DataKoleksiResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        if (($data['ditemukan'] ?? '') === 'Luar Negeri') {
+            $data['pulau_luar'] = $data['pulau'] ?? null;
+            $data['propinsi_luar'] = $data['propinsi'] ?? null;
+            $data['kota_luar'] = $data['kota'] ?? null;
+        }
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         $canEditOrDelete = function ($record): bool {
