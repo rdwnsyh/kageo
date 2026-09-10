@@ -242,7 +242,7 @@ class AdminPanelProvider extends PanelProvider
                         $user = Auth::user();
                         if ($user && $user->nip) {
                             $sipegData = self::getSipegData($user->nip);
-                            if (!empty($sipegData['kode_org']) && $sipegData['kode_org'] !== '-') {
+                            if (is_array($sipegData) && !empty($sipegData['kode_org']) && $sipegData['kode_org'] !== '-') {
                                 return 'Unit: ' . $sipegData['kode_org'];
                             }
                         }
@@ -255,7 +255,7 @@ class AdminPanelProvider extends PanelProvider
                         $user = Auth::user();
                         if ($user && $user->nip) {
                             $sipegData = self::getSipegData($user->nip);
-                            if (!empty($sipegData['jabatan']) && $sipegData['jabatan'] !== '-') {
+                            if (is_array($sipegData) && !empty($sipegData['jabatan']) && $sipegData['jabatan'] !== '-') {
                                 return 'Jabatan: ' . $sipegData['jabatan'];
                             }
                         }
@@ -350,7 +350,7 @@ class AdminPanelProvider extends PanelProvider
     public static function getSipegData(string $nip): ?array
     {
         try {
-            return Cache::remember("sipeg_user_menu_{$nip}", now()->addMinutes(10), function () use ($nip) {
+            $result = Cache::remember("sipeg_user_menu_{$nip}", now()->addMinutes(10), function () use ($nip) {
                 Log::info('Fetching SIPEG data for user menu', ['nip' => $nip]);
 
                 $response = Http::withHeaders([
@@ -369,14 +369,18 @@ class AdminPanelProvider extends PanelProvider
                         'status' => $response->status(),
                         'body' => $response->body()
                     ]);
-                    return null;
+
+                    // Cache::remember() memperlakukan null sebagai "belum ada cache" dan
+                    // akan memanggil ulang closure ini (hit API SIPEG) di setiap request.
+                    // false tetap falsy untuk pemanggil, tapi bisa di-cache.
+                    return false;
                 }
 
                 $data = $response->json();
                 $employee = isset($data['data'][0]) ? $data['data'][0] : $data;
 
                 if (!isset($employee['nip'])) {
-                    return null;
+                    return false;
                 }
 
                 return [
@@ -385,6 +389,8 @@ class AdminPanelProvider extends PanelProvider
                     'es_4' => $employee['es_4'] ?? '-',
                 ];
             });
+
+            return $result === false ? null : $result;
         } catch (\Exception $e) {
             Log::error('Error loading SIPEG data for user menu', [
                 'error' => $e->getMessage(),
