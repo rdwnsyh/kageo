@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FilamentSSOLogout
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next)
     {
         if (! $this->isFilamentLogout($request)) {
             return $next($request);

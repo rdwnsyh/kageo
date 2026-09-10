@@ -15,7 +15,7 @@ class HandleSipegSession
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next)
     {
         if (Auth::check() && !session()->has('sipeg_data') && auth()->user()->nip) {
             // Refresh SIPEG data if missing from session

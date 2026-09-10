@@ -91,14 +91,6 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
      */
     public function setPasswordAttribute($value)
     {
-        // Jika user internal, set password ke null
-        if ($this->type === 'internal') {
-            $this->attributes['password'] = null;
-
-            return;
-        }
-
-        // Jika user eksternal dan password tidak kosong
         if (! empty($value)) {
             $this->attributes['password'] = $value;
         }
@@ -282,6 +274,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
 
             if ($roleSpecificScopes->isNotEmpty()) {
                 $scopes = $roleSpecificScopes;
+            } else {
+                return $query;
             }
         }
 

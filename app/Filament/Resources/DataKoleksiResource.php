@@ -58,30 +58,34 @@ class DataKoleksiResource extends Resource
     {
         $user = auth()->user();
 
-        if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->isSuperAdmin() || $user->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
             return true;
         }
 
-        if ($user?->isDataEntry()) {
-            return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
+        if ($user->isDataEntry() && $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT) {
+            return true;
         }
 
-        if ($user?->isKurator()) {
-            return in_array($record->workflow_status, [
-                DataKoleksi::WORKFLOW_KURATOR,
-                DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-            ]);
+        if ($user->isKurator() && in_array($record->workflow_status, [
+            DataKoleksi::WORKFLOW_KURATOR,
+            DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+        ])) {
+            return true;
         }
 
-        if ($user?->isVerifikator()) {
-            return in_array($record->workflow_status, [
-                DataKoleksi::WORKFLOW_VERIFIKATOR,
-                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-            ]);
+        if ($user->isVerifikator() && in_array($record->workflow_status, [
+            DataKoleksi::WORKFLOW_VERIFIKATOR,
+            DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+        ])) {
+            return true;
         }
 
-        if ($user?->isRegistrar()) {
-            return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+        if ($user->isRegistrar() && $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR) {
+            return true;
         }
 
         return false;
@@ -1364,23 +1368,23 @@ class DataKoleksiResource extends Resource
                             if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2', 'Admin Koleksi'])) {
                                 return true;
                             }
-                            if ($user?->isDataEntry()) {
-                                return $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
+                            if ($user?->isDataEntry() && $record->workflow_status === DataKoleksi::WORKFLOW_DRAFT) {
+                                return true;
                             }
-                            if ($user?->isKurator()) {
-                                return in_array($record->workflow_status, [
-                                    DataKoleksi::WORKFLOW_KURATOR,
-                                    DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                                ]);
+                            if ($user?->isKurator() && in_array($record->workflow_status, [
+                                DataKoleksi::WORKFLOW_KURATOR,
+                                DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                            ])) {
+                                return true;
                             }
-                            if ($user?->isVerifikator()) {
-                                return in_array($record->workflow_status, [
-                                    DataKoleksi::WORKFLOW_VERIFIKATOR,
-                                    DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                                ]);
+                            if ($user?->isVerifikator() && in_array($record->workflow_status, [
+                                DataKoleksi::WORKFLOW_VERIFIKATOR,
+                                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                            ])) {
+                                return true;
                             }
-                            if ($user?->isRegistrar()) {
-                                return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+                            if ($user?->isRegistrar() && $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR) {
+                                return true;
                             }
                             return false;
                         }),
@@ -1390,23 +1394,20 @@ class DataKoleksiResource extends Resource
                             if ($user?->isSuperAdmin() || $user?->hasAnyRole(['Administrator', 'Administrator2'])) {
                                 return true;
                             }
-                            if ($user?->isDataEntry()) {
-                                return false;
+                            if ($user?->isKurator() && in_array($record->workflow_status, [
+                                DataKoleksi::WORKFLOW_KURATOR,
+                                DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                            ])) {
+                                return true;
                             }
-                            if ($user?->isKurator()) {
-                                return in_array($record->workflow_status, [
-                                    DataKoleksi::WORKFLOW_KURATOR,
-                                    DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                                ]);
+                            if ($user?->isVerifikator() && in_array($record->workflow_status, [
+                                DataKoleksi::WORKFLOW_VERIFIKATOR,
+                                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                            ])) {
+                                return true;
                             }
-                            if ($user?->isVerifikator()) {
-                                return in_array($record->workflow_status, [
-                                    DataKoleksi::WORKFLOW_VERIFIKATOR,
-                                    DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                                ]);
-                            }
-                            if ($user?->isRegistrar()) {
-                                return $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR;
+                            if ($user?->isRegistrar() && $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR) {
+                                return true;
                             }
                             return false;
                         }),

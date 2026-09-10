@@ -56,4 +56,24 @@ class DataKoleksiViewTest extends TestCase
         $this->assertNotNull($resolved);
         $this->assertEquals($recordVerifikator->id, $resolved->id);
     }
+
+    public function test_user_with_kurator_and_verifikator_roles_gets_both_role_tabs(): void
+    {
+        Role::firstOrCreate(['name' => 'Kurator', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Verifikator', 'guard_name' => 'web']);
+
+        $user = User::factory()->create();
+        $user->assignRole(['Kurator', 'Verifikator']);
+
+        $this->actingAs($user);
+
+        $page = new \App\Filament\Resources\DataKoleksiResource\Pages\ListDataKoleksis();
+        $tabs = $page->getTabs();
+
+        $this->assertArrayHasKey('menunggu_kurator', $tabs);
+        $this->assertArrayHasKey('terkirim_ke_verifikator', $tabs);
+        $this->assertArrayHasKey('menunggu_verifikasi', $tabs);
+        $this->assertArrayHasKey('terkirim_ke_registrar', $tabs);
+        $this->assertArrayHasKey('dikembalikan_ke_kurator', $tabs);
+    }
 }

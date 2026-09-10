@@ -8,6 +8,8 @@ use App\Models\UserCollectionScope;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
 beforeEach(function () {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
 });
