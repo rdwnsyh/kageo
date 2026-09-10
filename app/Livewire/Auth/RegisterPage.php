@@ -47,6 +47,11 @@ class RegisterPage extends Component
         'g_recaptcha_response.required' => 'Please complete the reCAPTCHA verification.',
     ];
 
+    public function recaptchaFailed()
+    {
+        $this->addError('g_recaptcha_response', 'reCAPTCHA verification failed. Please try again.');
+    }
+
     public function save()
     {
         $throttleKey = 'register:' . request()->ip();

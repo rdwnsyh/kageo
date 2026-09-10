@@ -124,46 +124,68 @@
         }
     }
 
+    // Auto-refreshes the reCAPTCHA token: retries silently a couple of times
+    // before giving up, instead of failing on the first hiccup.
+    function getRecaptchaToken(siteKey, retriesLeft = 2) {
+        return new Promise(function(resolve, reject) {
+            function attempt(remaining) {
+                grecaptcha.ready(function() {
+                    grecaptcha.execute(siteKey, {
+                        action: 'register'
+                    }).then(resolve).catch(function(error) {
+                        console.error('reCAPTCHA error:', error);
+
+                        if (remaining > 0) {
+                            console.log('Refreshing reCAPTCHA token, attempts left:', remaining);
+                            setTimeout(function() {
+                                attempt(remaining - 1);
+                            }, 500);
+                        } else {
+                            reject(error);
+                        }
+                    });
+                });
+            }
+            attempt(retriesLeft);
+        });
+    }
+
     function handleSubmit(event) {
         event.preventDefault();
 
         const submitBtn = document.getElementById('submit-btn');
         const submitText = document.getElementById('submit-text');
         const loadingSpinner = document.getElementById('loading-spinner');
+        const siteKey = '{{ config("services.recaptcha.site_key") }}';
 
         // Disable button and show loading
         submitBtn.disabled = true;
         submitText.textContent = 'Processing...';
         loadingSpinner.classList.remove('hidden');
 
-        if (typeof grecaptcha !== 'undefined' && '{{ config("services.recaptcha.site_key") }}') {
+        if (typeof grecaptcha !== 'undefined' && siteKey) {
             console.log('Starting reCAPTCHA verification...');
 
-            grecaptcha.ready(function() {
-                grecaptcha.execute('{{ config("services.recaptcha.site_key") }}', {
-                    action: 'register'
-                }).then(function(token) {
-                    console.log('reCAPTCHA token received:', token.substring(0, 50) + '...');
+            getRecaptchaToken(siteKey).then(function(token) {
+                console.log('reCAPTCHA token received:', token.substring(0, 50) + '...');
 
-                    // Set token to hidden input
-                    document.getElementById("g-recaptcha-response").value = token;
+                // Set token to hidden input
+                document.getElementById("g-recaptcha-response").value = token;
 
-                    // Update Livewire property
-                    @this.set('g_recaptcha_response', token).then(() => {
-                        console.log('Token set in Livewire, submitting form...');
-                        @this.save();
-                    });
-
-                }).catch(function(error) {
-                    console.error('reCAPTCHA error:', error);
-
-                    // Reset button state
-                    submitBtn.disabled = false;
-                    submitText.textContent = 'Sign up';
-                    loadingSpinner.classList.add('hidden');
-
-                    alert('reCAPTCHA verification failed. Please try again.');
+                // Update Livewire property
+                @this.set('g_recaptcha_response', token).then(() => {
+                    console.log('Token set in Livewire, submitting form...');
+                    @this.save();
                 });
+            }).catch(function(error) {
+                console.error('reCAPTCHA verification failed after retries:', error);
+
+                // Reset button state so the user can try again
+                submitBtn.disabled = false;
+                submitText.textContent = 'Sign up';
+                loadingSpinner.classList.add('hidden');
+
+                @this.call('recaptchaFailed');
             });
         } else {
             @this.save();
