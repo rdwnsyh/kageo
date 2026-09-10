@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\MediaLibrary\HasMedia;
@@ -380,9 +381,11 @@ class DataKoleksi extends Model implements HasMedia
 
     public static function generateNextNoRegistrasi(): string
     {
+        $castType = DB::getDriverName() === 'pgsql' ? 'INTEGER' : 'UNSIGNED';
+
         $lastRecord = self::query()
             ->where('no_registrasi', 'like', 'MGB%')
-            ->orderByRaw('CAST(SUBSTRING(no_registrasi, 4) AS UNSIGNED) DESC')
+            ->orderByRaw("CAST(SUBSTRING(no_registrasi, 4) AS {$castType}) DESC")
             ->first();
 
         $nextNumber = 1;
@@ -406,9 +409,11 @@ class DataKoleksi extends Model implements HasMedia
             return null;
         }
 
+        $castType = DB::getDriverName() === 'pgsql' ? 'INTEGER' : 'UNSIGNED';
+
         $lastRecord = self::query()
             ->where('no_inventaris', 'like', $prefix . '%')
-            ->orderByRaw('CAST(SUBSTRING(no_inventaris, ' . (strlen($prefix) + 1) . ') AS UNSIGNED) DESC')
+            ->orderByRaw('CAST(SUBSTRING(no_inventaris, ' . (strlen($prefix) + 1) . ") AS {$castType}) DESC")
             ->first();
 
         $nextNumber = 1;
