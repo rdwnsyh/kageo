@@ -11,7 +11,6 @@ use App\Livewire\CheckoutPage;
 use App\Livewire\Auth\LoginPage;
 use App\Livewire\CategoriesPage;
 use App\Livewire\LoanDetailPage;
-use App\Livewire\Auth\RegisterPage;
 use App\Livewire\KoleksiDetailPage;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\Auth\ResetPasswordPage;
@@ -29,7 +28,10 @@ Route::get('/cart', CartPage::class)->name('cart');
 
 // Guest Routes
 Route::middleware('guest')->group(function () {
-    Route::get('/register', RegisterPage::class)->name('register');
+    // Halaman registrasi mandiri disembunyikan — akun dibuat oleh administrator.
+    Route::get('/register', function () {
+        return redirect()->route('login');
+    })->name('register');
     Route::get('/forgot', ForgotPasswordPage::class)->name('password.request');
     Route::get('/reset/{token}', ResetPasswordPage::class)->name('password.reset');
     Route::get('/login', LoginPage::class)->name('login');
