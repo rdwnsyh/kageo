@@ -241,7 +241,7 @@ class AdminPanelProvider extends PanelProvider
                     ->label(function () {
                         $user = Auth::user();
                         if ($user && $user->nip) {
-                            $sipegData = self::getSipegData($user->nip);
+                            $sipegData = self::getCachedSipegData($user->nip);
                             if (is_array($sipegData) && !empty($sipegData['kode_org']) && $sipegData['kode_org'] !== '-') {
                                 return 'Unit: ' . $sipegData['kode_org'];
                             }
@@ -254,7 +254,7 @@ class AdminPanelProvider extends PanelProvider
                     ->label(function () {
                         $user = Auth::user();
                         if ($user && $user->nip) {
-                            $sipegData = self::getSipegData($user->nip);
+                            $sipegData = self::getCachedSipegData($user->nip);
                             if (is_array($sipegData) && !empty($sipegData['jabatan']) && $sipegData['jabatan'] !== '-') {
                                 return 'Jabatan: ' . $sipegData['jabatan'];
                             }
@@ -332,7 +332,7 @@ class AdminPanelProvider extends PanelProvider
             return '';
         }
 
-        $sipegData = self::getSipegData($user->nip);
+        $sipegData = self::getCachedSipegData($user->nip);
 
         // ✅ Tambah informasi role user
         $userRole = self::getUserRole($user);
@@ -401,6 +401,31 @@ class AdminPanelProvider extends PanelProvider
             ]);
             return null;
         }
+    }
+
+    /**
+     * Baca info SIPEG dari cache saja, tanpa pernah memanggil API secara
+     * langsung. Dipakai di jalur render topbar (dieksekusi di setiap
+     * halaman panel) supaya load halaman tidak pernah menunggu API SIPEG.
+     * Kalau cache kosong, isi ulang dikirim ke queue di background dan
+     * closure ini langsung kembali null (menu jatuh ke label default).
+     */
+    public static function getCachedSipegData(string $nip): ?array
+    {
+        $cacheKey = "sipeg_user_menu_{$nip}";
+        $cached = Cache::get($cacheKey);
+
+        if ($cached === null) {
+            // Cache::add hanya berhasil sekali dalam jendela ini, jadi banyak
+            // request/menu item yang cache-miss bersamaan tidak numpuk job.
+            if (Cache::add("sipeg_user_menu_warming_{$nip}", true, now()->addSeconds(30))) {
+                \App\Jobs\WarmSipegUserMenuCache::dispatch($nip);
+            }
+
+            return null;
+        }
+
+        return $cached === false ? null : $cached;
     }
 
     /**
