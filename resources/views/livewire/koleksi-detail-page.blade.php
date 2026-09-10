@@ -104,7 +104,13 @@
 
 
                         <!-- Buttons -->
-                        <div class="flex flex-wrap items-center gap-3">
+                        @php
+                            $audioMimeMap = ['mp3' => 'audio/mpeg', 'wav' => 'audio/wav', 'm4a' => 'audio/mp4'];
+                            $videoMimeMap = ['mp4' => 'video/mp4', 'mov' => 'video/quicktime', 'avi' => 'video/x-msvideo'];
+                            $audioMime = !empty($koleksi->audio) ? ($audioMimeMap[strtolower(pathinfo($koleksi->audio, PATHINFO_EXTENSION))] ?? null) : null;
+                            $videoMime = !empty($koleksi->video) ? ($videoMimeMap[strtolower(pathinfo($koleksi->video, PATHINFO_EXTENSION))] ?? null) : null;
+                        @endphp
+                        <div class="flex flex-wrap items-center gap-3" x-data="{ showAudio: false, showVideo: false }">
                             @auth
                                 @if(auth()->user()->hasRole('Pengunjung'))
                                     <button disabled class="w-auto py-2 bg-gray-400 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 cursor-not-allowed">
@@ -123,14 +129,28 @@
                                 </button>
                             @endauth
                             @if (!empty($koleksi->audio))
-                            <button onclick="window.open('{{ url('/storage/'.$koleksi->audio) }}', '_blank')" class="w-auto py-2 bg-blue-500 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-700">
-                                Audio
+                            <button type="button" x-on:click="showAudio = !showAudio" class="w-auto py-2 bg-blue-500 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-700">
+                                <span x-text="showAudio ? 'Sembunyikan Audio' : 'Dengarkan Audio'"></span>
                             </button>
                             @endif
                             @if (!empty($koleksi->video))
-                            <button onclick="window.open('{{ url('/storage/'.$koleksi->video) }}', '_blank')" class="w-auto py-2 bg-blue-500 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-700">
-                                Video
+                            <button type="button" x-on:click="showVideo = !showVideo" class="w-auto py-2 bg-blue-500 rounded-md lg:w-2/5 dark:text-gray-200 text-gray-50 hover:bg-blue-600 dark:bg-blue-500 dark:hover:bg-blue-700">
+                                <span x-text="showVideo ? 'Sembunyikan Video' : 'Tonton Video'"></span>
                             </button>
+                            @endif
+
+                            @if (!empty($koleksi->audio))
+                            <audio x-show="showAudio" x-cloak controls preload="none" class="w-full mt-2">
+                                <source src="{{ url('/storage/'.$koleksi->audio) }}" @if($audioMime) type="{{ $audioMime }}" @endif>
+                                Browser Anda tidak mendukung pemutaran audio.
+                            </audio>
+                            @endif
+
+                            @if (!empty($koleksi->video))
+                            <video x-show="showVideo" x-cloak controls preload="none" class="w-full mt-2 rounded-md">
+                                <source src="{{ url('/storage/'.$koleksi->video) }}" @if($videoMime) type="{{ $videoMime }}" @endif>
+                                Browser Anda tidak mendukung pemutaran video.
+                            </video>
                             @endif
                         </div>
                     </div>
