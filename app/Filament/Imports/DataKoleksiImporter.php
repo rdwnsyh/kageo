@@ -8,6 +8,8 @@ use App\Models\KelompokKoleksi;
 use App\Models\Lantai;
 use App\Models\Storage;
 use App\Models\SubJenisKoleksi;
+use App\Models\UmurGeologi;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
@@ -35,13 +37,14 @@ class DataKoleksiImporter extends Importer
                 ->rules(['nullable', 'max:12']),
             ImportColumn::make('no_inventaris')->rules(['nullable', 'max:50']),
             ImportColumn::make('no_awal')->rules(['nullable', 'max:50']),
-            ImportColumn::make('satuan')->rules(['nullable', 'max:50']),
+            ImportColumn::make('satuan')->rules(['required', 'max:50']),
             ImportColumn::make('kelompok_koleksi_id')
                 ->label('Kelompok Koleksi (ID / Nama)')
-                ->rules(['nullable'])
+                ->rules(['required'])
                 ->fillRecordUsing(function ($record, $state) {
                     if (blank($state)) {
                         $record->kelompok_koleksi_id = null;
+
                         return;
                     }
                     $val = trim((string) $state);
@@ -56,10 +59,11 @@ class DataKoleksiImporter extends Importer
                 }),
             ImportColumn::make('jenis_koleksi_id')
                 ->label('Jenis Koleksi (ID / Nama)')
-                ->rules(['nullable'])
+                ->rules(['required'])
                 ->fillRecordUsing(function ($record, $state) {
                     if (blank($state)) {
                         $record->jenis_koleksi_id = null;
+
                         return;
                     }
                     $val = trim((string) $state);
@@ -74,10 +78,11 @@ class DataKoleksiImporter extends Importer
                 }),
             ImportColumn::make('sub_jenis_koleksi_id')
                 ->label('Sub Jenis Koleksi (ID / Nama)')
-                ->rules(['nullable'])
+                ->rules(['required'])
                 ->fillRecordUsing(function ($record, $state) {
                     if (blank($state)) {
                         $record->sub_jenis_koleksi_id = null;
+
                         return;
                     }
                     $val = trim((string) $state);
@@ -97,6 +102,7 @@ class DataKoleksiImporter extends Importer
                 ->fillRecordUsing(function ($record, $state) {
                     if (blank($state)) {
                         $record->storage_id = null;
+
                         return;
                     }
                     $val = trim((string) $state);
@@ -115,6 +121,7 @@ class DataKoleksiImporter extends Importer
                 ->fillRecordUsing(function ($record, $state) {
                     if (blank($state)) {
                         $record->lantai_id = null;
+
                         return;
                     }
                     $val = trim((string) $state);
@@ -132,9 +139,9 @@ class DataKoleksiImporter extends Importer
             ImportColumn::make('no_laci')->numeric()->rules(['nullable', 'integer']),
             ImportColumn::make('no_slot')->numeric()->rules(['nullable', 'integer']),
             ImportColumn::make('lokasi')->rules(['nullable', 'max:255']),
-            ImportColumn::make('ruang_penyimpanan')->rules(['nullable', 'max:12']),
-            ImportColumn::make('kondisi')->rules(['nullable']),
-            ImportColumn::make('nama_koleksi')->rules(['nullable']),
+            ImportColumn::make('ruang_penyimpanan')->rules(['required', 'max:12']),
+            ImportColumn::make('kondisi')->rules(['required']),
+            ImportColumn::make('nama_koleksi')->rules(['required']),
             ImportColumn::make('deskripsi_koleksi')->rules(['nullable']),
             ImportColumn::make('nama_formasi')->rules(['nullable', 'max:255']),
             ImportColumn::make('umur_geologi')->rules(['nullable', 'max:100']),
@@ -142,14 +149,14 @@ class DataKoleksiImporter extends Importer
                 ->rules(['nullable', 'max:100'])
                 ->fillRecordUsing(function ($record, $state) {
                     // Terima nama Kala ("Pleistosen Bawah"), ID, atau nomor urut ("6").
-                    $record->umur_geologi_bawah_id = \App\Models\UmurGeologi::resolveId($state);
+                    $record->umur_geologi_bawah_id = UmurGeologi::resolveId($state);
                 }),
             ImportColumn::make('umur_geologi_atas')
                 ->rules(['nullable', 'max:100'])
                 ->fillRecordUsing(function ($record, $state) {
-                    $record->umur_geologi_atas_id = \App\Models\UmurGeologi::resolveId($state);
+                    $record->umur_geologi_atas_id = UmurGeologi::resolveId($state);
                 }),
-            ImportColumn::make('ditemukan')->rules(['nullable']),
+            ImportColumn::make('ditemukan')->rules(['required']),
             ImportColumn::make('pulau')->rules(['nullable', 'max:25']),
             ImportColumn::make('propinsi')->rules(['nullable', 'max:50']),
             ImportColumn::make('kota')->rules(['nullable', 'max:35']),
@@ -176,7 +183,7 @@ class DataKoleksiImporter extends Importer
             ImportColumn::make('url')->rules(['nullable', 'max:255']),
             ImportColumn::make('determinator')->rules(['nullable', 'max:255']),
             ImportColumn::make('keterangan')->rules(['nullable']),
-            ImportColumn::make('status_koleksi')->rules(['nullable']),
+            ImportColumn::make('status_koleksi')->rules(['required']),
         ];
     }
 
@@ -184,18 +191,18 @@ class DataKoleksiImporter extends Importer
     {
         // Utamakan lookup berdasarkan ID (untuk update data yang sudah ada)
         $record = null;
-        if (!empty($this->data['id'])) {
+        if (! empty($this->data['id'])) {
             $record = static::getModel()::find((int) $this->data['id']);
         }
 
         // Fallback: lookup berdasarkan no_registrasi
-        if (!$record && !empty($this->data['no_registrasi'])) {
+        if (! $record && ! empty($this->data['no_registrasi'])) {
             $record = static::getModel()::query()
                 ->where('no_registrasi', $this->data['no_registrasi'])
                 ->first();
         }
 
-        if (!$record) {
+        if (! $record) {
             $record = new (static::getModel())();
         }
 
@@ -215,7 +222,7 @@ class DataKoleksiImporter extends Importer
                 }
             }
         } catch (\Exception $e) {
-            Log::error('Import error: ' . $e->getMessage());
+            Log::error('Import error: '.$e->getMessage());
             throw $e;
         }
     }
@@ -228,6 +235,13 @@ class DataKoleksiImporter extends Importer
         // 0. Otomatis generate no_registrasi jika data baru dan no_registrasi masih kosong
         if (! $this->record->exists && empty($this->record->no_registrasi)) {
             $this->record->no_registrasi = static::generateNoRegistrasiSequentially();
+        }
+
+        // 0.1. Data baru hasil import selalu masuk sebagai draft, mengikuti alur workflow
+        // yang sama seperti input manual (baru bisa lanjut ke Kurator/Verifikator/Registrar
+        // lewat aksi workflow di halaman, bukan lewat import massal).
+        if (! $this->record->exists) {
+            $this->record->workflow_status = DataKoleksi::WORKFLOW_DRAFT;
         }
 
         // 1. Auto-fill kategori_bmn jika kelompok_koleksi_id terisi
@@ -245,7 +259,7 @@ class DataKoleksiImporter extends Importer
         // Jika Batas Bawah/Atas tidak diisi eksplisit, coba uraikan dari teks
         // legacy pada kolom `umur_geologi` (mis. "Plistosen Bawah - Plistosen Tengah").
         if (! $bawahId && ! $atasId && filled($this->record->umur_geologi)) {
-            $parsed = \App\Models\UmurGeologi::parseUmurGeologi($this->record->umur_geologi);
+            $parsed = UmurGeologi::parseUmurGeologi($this->record->umur_geologi);
 
             if ($parsed['matched']) {
                 $bawahId = $parsed['bawah_id'];
@@ -256,11 +270,11 @@ class DataKoleksiImporter extends Importer
         }
 
         if ($bawahId && $atasId) {
-            $urutanBawah = \App\Models\UmurGeologi::cached()->firstWhere('id', $bawahId)?->urutan;
-            $urutanAtas = \App\Models\UmurGeologi::cached()->firstWhere('id', $atasId)?->urutan;
+            $urutanBawah = UmurGeologi::cached()->firstWhere('id', $bawahId)?->urutan;
+            $urutanAtas = UmurGeologi::cached()->firstWhere('id', $atasId)?->urutan;
 
             if ($urutanAtas > $urutanBawah) {
-                throw new \Filament\Actions\Imports\Exceptions\RowImportFailedException(
+                throw new RowImportFailedException(
                     'Umur Geologi Batas Atas tidak boleh lebih tua daripada Batas Bawah.'
                 );
             }
@@ -302,18 +316,18 @@ class DataKoleksiImporter extends Importer
             'ditemukan' => ['Dalam Negeri', 'Luar Negeri', 'TD'],
             'skala' => ['1:10000', '1:25000', '1:50000', '1:100000', '1:250000', '1:500000', '1:1000000'],
             'cara_perolehan' => ['Pembelian', 'Pembuatan', 'Hibah', 'Barter', 'Penyelidikan Geologi', 'Ekskavasi'],
-            'status_koleksi' => ['Disimpan', 'Dipinjam', 'Dikonservasi/ Diperbaiki', 'Dihapus']
+            'status_koleksi' => ['Disimpan', 'Dipinjam', 'Dikonservasi/ Diperbaiki', 'Dihapus'],
         ];
 
         foreach ($enums as $field => $validOptions) {
             if (isset($this->record->{$field})) {
                 $val = trim($this->record->{$field});
-                
+
                 if (isset($enumMappings[$field][$val])) {
                     $val = $enumMappings[$field][$val];
                 }
 
-                if ($val !== '' && !in_array($val, $validOptions)) {
+                if ($val !== '' && ! in_array($val, $validOptions)) {
                     $val = null;
                 }
 
@@ -353,9 +367,9 @@ class DataKoleksiImporter extends Importer
     public static function generateNoRegistrasiSequentially(): string
     {
         $prefix = 'MGB';
-        
+
         $lastRecord = DataKoleksi::query()
-            ->where('no_registrasi', 'like', $prefix . '%')
+            ->where('no_registrasi', 'like', $prefix.'%')
             ->orderBy('no_registrasi', 'desc')
             ->first();
 
@@ -372,7 +386,7 @@ class DataKoleksiImporter extends Importer
         }
 
         $nextNum = $highestNum + 1;
-        $nextNoReg = $prefix . str_pad($nextNum, 8, '0', STR_PAD_LEFT);
+        $nextNoReg = $prefix.str_pad($nextNum, 8, '0', STR_PAD_LEFT);
         static::$lastGeneratedNoReg = $nextNoReg;
 
         return $nextNoReg;
@@ -383,7 +397,7 @@ class DataKoleksiImporter extends Importer
         try {
             $this->record->save();
         } catch (\Throwable $e) {
-            Log::error("Failed to import CSV/Excel row. No. Registrasi: " . ($this->record->no_registrasi ?? 'N/A') . " - Error: " . $e->getMessage());
+            Log::error('Failed to import CSV/Excel row. No. Registrasi: '.($this->record->no_registrasi ?? 'N/A').' - Error: '.$e->getMessage());
             throw $e;
         }
     }
@@ -395,10 +409,10 @@ class DataKoleksiImporter extends Importer
 
     public static function getCompletedNotificationBody(Import $import): string
     {
-        $body = 'Import data koleksi telah selesai disproses. Total ' . number_format($import->successful_rows) . ' ' . str('baris')->plural($import->successful_rows) . ' berhasil di-import.';
+        $body = 'Import data koleksi telah selesai disproses. Total '.number_format($import->successful_rows).' '.str('baris')->plural($import->successful_rows).' berhasil di-import.';
 
         if ($failedRowsCount = $import->getFailedRowsCount()) {
-            $body .= ' ' . number_format($failedRowsCount) . ' ' . str('baris')->plural($failedRowsCount) . ' gagal di-import. Silakan unduh berkas kegagalan untuk melihat detail kesalahan.';
+            $body .= ' '.number_format($failedRowsCount).' '.str('baris')->plural($failedRowsCount).' gagal di-import. Silakan unduh berkas kegagalan untuk melihat detail kesalahan.';
         }
 
         return $body;
