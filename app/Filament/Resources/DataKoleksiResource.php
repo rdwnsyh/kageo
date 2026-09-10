@@ -36,6 +36,7 @@ use Filament\Tables\Actions\ExportBulkAction;
 use Filament\Tables\Actions\ImportAction;
 use Filament\Tables\Table;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class DataKoleksiResource extends Resource
@@ -281,6 +282,27 @@ class DataKoleksiResource extends Resource
                     } else {
                         $set('kode_koleksi', null);
                     }
+                })
+                ->helperText(function (Get $get): ?HtmlString {
+                    $jenisId = $get('jenis_koleksi_id');
+
+                    if (blank($jenisId)) {
+                        return null;
+                    }
+
+                    $hasSubJenis = ModelsSubJenisKoleksi::query()
+                        ->where('jenis_koleksi_id', $jenisId)
+                        ->exists();
+
+                    if ($hasSubJenis) {
+                        return null;
+                    }
+
+                    return new HtmlString(
+                        '<span class="text-warning-600 dark:text-warning-400 font-medium">'
+                        . 'Sub Jenis Koleksi belum tersedia untuk Jenis Koleksi ini. Tambahkan terlebih dahulu di Master Data.'
+                        . '</span>'
+                    );
                 })
                 ->required(),
             Forms\Components\TextInput::make('kode_koleksi')
@@ -883,7 +905,12 @@ class DataKoleksiResource extends Resource
                         ->columns(2),
                 ])
                     ->view('filament.components.custom-wizard')
-                    ->skippable(true)
+                    // Hanya boleh melompati langkah saat edit (data lama hasil impor bisa
+                    // belum lengkap). Saat create, wizard wajib divalidasi per langkah:
+                    // skippable() membuat Filament melewatkan validasi tombol "Selanjutnya",
+                    // sehingga field wajib bisa dilompati. Tombol "Draft" tetap tersedia di
+                    // semua langkah dan punya validasi terpisah (lihat stripRequiredRules).
+                    ->skippable(fn (string $operation): bool => $operation === 'edit')
                     ->submitAction(view('filament.components.wizard-submit'))
                     ->columnSpanFull(),
             ]);
