@@ -359,7 +359,10 @@ class AdminPanelProvider extends PanelProvider
                     'client-secret' => config('services.sipeg.client_secret'),
                 ])
                     ->withOptions(['verify' => config('services.sipeg.verify_ssl', false)])
-                    ->timeout(10)
+                    // Ini dipanggil di jalur render topbar tiap halaman panel (cache-miss
+                    // tiap 10 menit), jadi timeout dibuat pendek supaya sandbox SIPEG yang
+                    // lambat tidak nge-block load halaman lama-lama.
+                    ->timeout(3)
                     ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', [
                         'nip' => $nip
                     ]);
