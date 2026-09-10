@@ -771,6 +771,7 @@ class DataKoleksiResource extends Resource
                 ->maxSize(5120)
                 ->nullable()
                 ->disk('public')
+                ->acceptedFileTypes(['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/x-m4a'])
                 ->helperText('Format: MP3, WAV, M4A. Maksimal: 5MB.'),
             Forms\Components\FileUpload::make('video')
                 ->directory('video')
@@ -779,6 +780,7 @@ class DataKoleksiResource extends Resource
                 ->nullable()
                 ->downloadable()
                 ->disk('public')
+                ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/x-msvideo'])
                 ->helperText('Format: MP4, MOV, AVI. Maksimal: 10MB.'),
             Forms\Components\FileUpload::make('document')
                 ->directory('document')
