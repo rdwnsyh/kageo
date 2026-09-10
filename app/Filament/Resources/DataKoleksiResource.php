@@ -1134,12 +1134,30 @@ class DataKoleksiResource extends Resource
                     }),
             ])
             ->headerActions([
+                Tables\Actions\Action::make('downloadTemplate')
+                    ->label('Unduh Template Excel')
+                    ->icon('heroicon-m-document-arrow-down')
+                    ->button()
+                    ->color('success')
+                    ->action(fn () => \App\Services\DataKoleksiTemplateService::download()),
+                Tables\Actions\Action::make('viewImportStatus')
+                    ->label('Status & Progress Impor/Ekspor')
+                    ->icon('heroicon-m-clock')
+                    ->button()
+                    ->color('info')
+                    ->modalHeading('Status & Progress Impor & Ekspor Data')
+                    ->modalDescription('Pantau riwayat, persentase progress, pembatalan, serta tautan unduhan berkas impor dan ekspor data koleksi secara real-time.')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Tutup')
+                    ->modalContent(fn () => view('filament.components.import-status-wrapper')),
                 ImportAction::make()->importer(DataKoleksiImporter::class)
                     ->chunkSize(1000)
                     ->label('Import CSV')
                     ->icon('heroicon-m-arrow-down-tray')
                     ->button()
                     ->color('primary')
+                    ->modalHeading('Import Data Koleksi')
+                    ->modalDescription('Unggah file CSV atau Excel. Nomor Registrasi akan dibuat secara otomatis jika dikosongkan. Notifikasi real-time dan ringkasan hasil import (berhasil/gagal) akan dikirimkan otomatis setelah proses selesai.')
                     ->visible(fn () =>
                         auth()->user()?->isSuperAdmin() ||
                         auth()->user()?->hasAnyRole(['Administrator', 'Administrator2']) ||
