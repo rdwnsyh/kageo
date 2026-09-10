@@ -32,8 +32,14 @@ class SearchPage extends Component
         $koleksiQuery = DataKoleksi::query();
 
         if (!empty($this->q)) {
-            // Pecah query menjadi array kata
-            $keywords = explode(' ', $this->q);
+            // Pecah query menjadi array kata, buang kata kosong (spasi ganda)
+            // agar tidak menghasilkan LIKE '%%' yang cocok ke semua baris,
+            // dan batasi jumlah kata agar kompleksitas query tidak meledak.
+            $keywords = array_slice(
+                array_unique(array_filter(array_map('trim', explode(' ', $this->q)))),
+                0,
+                6
+            );
 
             // Tambahkan kondisi pencarian untuk setiap kata
             $koleksiQuery->where(function ($query) use ($keywords) {

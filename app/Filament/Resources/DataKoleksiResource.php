@@ -1022,13 +1022,20 @@ class DataKoleksiResource extends Resource
             ])
             ->defaultSort('no_registrasi', 'desc')
             ->modifyQueryUsing(function ($query) {
-                $user = auth()->user();
-
-                if (! $user) {
-                    return $query->whereRaw('1=0');
-                }
-
-                return $user->applyRoleScopeToDataKoleksiQuery($query);
+                // Role scope sudah diterapkan oleh getEloquentQuery(); di sini
+                // cukup eager-load relasi yang ditampilkan sebagai kolom agar
+                // tidak N+1 (satu query tambahan per relasi, bukan per baris).
+                return $query->with([
+                    'kelompok_koleksi:id,name',
+                    'jenis_koleksi:id,nama_jenis_koleksi',
+                    'sub_jenis_koleksi:id,nama_subjenis_koleksi',
+                    'storage:id,nama',
+                    'lantai:id,nama',
+                    'umur_geologi_bawah:id,kala',
+                    'umur_geologi_atas:id,kala',
+                    'creator:id,name',
+                    'updater:id,name',
+                ]);
             })
             ->filters([
                 Tables\Filters\SelectFilter::make('workflow_status')

@@ -205,6 +205,12 @@ class InboundResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->with([
+                'user:id,name,nip,email',
+                'creator:id,name',
+                'updater:id,name',
+                'items.koleksi:id,nama_koleksi',
+            ]))
             ->filters([
                 //
             ])

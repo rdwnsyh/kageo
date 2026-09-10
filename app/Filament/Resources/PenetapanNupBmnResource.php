@@ -158,6 +158,7 @@ class PenetapanNupBmnResource extends Resource
             ->modifyQueryUsing(fn ($query) =>
                 $query->where('workflow_status', DataKoleksi::WORKFLOW_SELESAI)
                       ->whereNotNull('no_registrasi')
+                      ->with(['kelompok_koleksi:id,name', 'jenis_koleksi:id,nama_jenis_koleksi'])
             )
             ->defaultSort('no_registrasi', 'asc')
             ->filters([

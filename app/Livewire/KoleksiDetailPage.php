@@ -66,7 +66,7 @@ class KoleksiDetailPage extends Component
 
     public function render()
     {
-        $koleksi = DataKoleksi::findOrFail($this->id);
+        $koleksi = $this->av;
 
         $query = DataKoleksi::query();
 
@@ -85,11 +85,11 @@ class KoleksiDetailPage extends Component
 
         $prev = (clone $query)->where('id', '<', $this->id)
             ->orderBy('id', 'desc')
-            ->first();
+            ->first(['id']);
 
         $next = (clone $query)->where('id', '>', $this->id)
             ->orderBy('id', 'asc')
-            ->first();
+            ->first(['id']);
 
         return view('livewire.koleksi-detail-page', [
             'koleksi' => $koleksi,

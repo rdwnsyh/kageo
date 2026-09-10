@@ -620,6 +620,13 @@ class ViewStorageResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->with([
+                'kelompok_koleksi:id,name',
+                'jenis_koleksi:id,nama_jenis_koleksi',
+                'sub_jenis_koleksi:id,nama_subjenis_koleksi',
+                'storage:id,nama',
+                'lantai:id,nama',
+            ]))
             ->filters([
                 Filter::make('storage_filter')
                     ->form([
