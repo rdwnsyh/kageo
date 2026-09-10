@@ -1,3 +1,16 @@
 @import '/vendor/filament/filament/resources/css/theme.css';
 
 @config 'tailwind.config.js';
+
+/*
+ * Heroicon "micro" glyphs punya bobot visual berbeda-beda (mis. check-badge
+ * & exclamation-triangle terlihat lebih tebal daripada circle-stack &
+ * identification) walau ukurannya sama-sama h-5 w-5 dari Filament. Naikkan
+ * sedikit ke 1.5rem (h-6) supaya seluruh icon deskripsi stat card terlihat
+ * lebih seragam.
+ */
+.fi-wi-stats-overview-stat-description-icon {
+    height: 1.5rem !important;
+    width: 1.5rem !important;
+    flex-shrink: 0 !important;
+}
