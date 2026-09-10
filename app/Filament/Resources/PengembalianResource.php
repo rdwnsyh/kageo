@@ -149,7 +149,11 @@ class PengembalianResource extends Resource
                                         ->required(),
                                     Forms\Components\Select::make('koleksi_id')
                                         ->label('No Inventaris')
-                                        ->options(DataKoleksi::query()->pluck('no_inventaris', 'id'))
+                                        ->options(fn () => DataKoleksi::query()
+                                            ->get(['id', 'no_inventaris'])
+                                            ->mapWithKeys(fn ($koleksi) => [
+                                                $koleksi->id => $koleksi->no_inventaris ?? '(Tanpa No. Inventaris)',
+                                            ]))
                                         //->numeric()
                                         ->live()
                                         ->disabled()
@@ -170,7 +174,7 @@ class PengembalianResource extends Resource
                         ])
                 ])
                 ->skippable(fn (string $operation): bool => $operation === 'view')
-                ->submitAction(view('filament.components.wizard-submit'))
+                ->submitAction(view('filament.components.pengembalian-wizard-submit'))
                 ->columnSpanFull()
             ]);
     }
