@@ -2,8 +2,10 @@
 
 namespace App\Http\Responses;
 
+use App\Filament\Pages\Dashboard;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse as Contractable;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Features\SupportRedirects\Redirector;
 
 class LoginResponse implements Contractable
@@ -26,6 +28,18 @@ class LoginResponse implements Contractable
     {
         // Hapus url.intended yang mungkin salah (tanpa basepath) dari session.
         session()->forget('url.intended');
+
+        $user = Auth::user();
+
+        // User tanpa akses dashboard langsung diarahkan ke halaman pertama
+        // yang berhak diakses, tanpa mampir dulu ke /admin (dashboard).
+        if ($user && !$user->can('page_Dashboard')) {
+            $targetUrl = Dashboard::getFirstAccessibleUrl($user);
+
+            if ($targetUrl) {
+                return redirect($targetUrl);
+            }
+        }
 
         return redirect(filament()->getUrl());
     }
