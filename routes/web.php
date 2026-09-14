@@ -106,6 +106,12 @@ Route::post('/livewire/upload-file', [\App\Http\Controllers\LivewireUploadContro
     ->middleware(['web'])
     ->name('livewire.upload-file');
 
+// Override route preview file Livewire (temporaryUrl) → validasi signature memakai
+// root ber-prefix, agar preview gambar tidak 401 di subpath. Nama sama = menimpa default.
+Route::get('/livewire/preview-file/{filename}', [\App\Http\Controllers\LivewirePreviewController::class, 'handle'])
+    ->middleware(['web'])
+    ->name('livewire.preview-file');
+
 // Email Verification Route
 Route::get('/email/verify/{id}/{hash}', function (\Illuminate\Http\Request $request, $id, $hash) {
     $user = \App\Models\User::findOrFail($id);

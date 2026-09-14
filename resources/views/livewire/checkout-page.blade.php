@@ -65,16 +65,14 @@
                             @if($ktp && !$errors->has('ktp'))
                             <div class="mt-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800/50 max-w-xs">
                                 <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">Preview KTP:</p>
-                                @try
-                                    @if(method_exists($ktp, 'temporaryUrl'))
-                                        <div class="bg-white dark:bg-gray-900 p-1 rounded border dark:border-gray-700 overflow-hidden">
-                                            <img src="{{ $ktp->temporaryUrl() }}" alt="Preview KTP" class="w-full max-h-40 object-contain rounded">
-                                        </div>
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">{{ $ktp->getClientOriginalName() }}</p>
-                                    @endif
-                                @catch (\Exception $e)
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $ktp->getClientOriginalName() }}</p>
-                                @endtry
+                                @if(method_exists($ktp, 'isPreviewable') && $ktp->isPreviewable())
+                                    <div class="bg-white dark:bg-gray-900 p-1 rounded border dark:border-gray-700 overflow-hidden">
+                                        <img src="{{ $ktp->temporaryUrl() }}" alt="Preview KTP" class="w-full max-h-40 object-contain rounded">
+                                    </div>
+                                @endif
+                                @if(method_exists($ktp, 'getClientOriginalName'))
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">{{ $ktp->getClientOriginalName() }}</p>
+                                @endif
                             </div>
                             @endif
                         </div>
