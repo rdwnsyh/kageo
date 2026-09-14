@@ -121,10 +121,8 @@ class ListDataKoleksis extends ListRecords
 
         // ─── TABS UNTUK VERIFIKATOR ──────────────────────────────────────────
         if ($user->isVerifikator()) {
-            $countMenungguVerif = (clone $baseRoleQuery())->whereIn('workflow_status', [
-                DataKoleksi::WORKFLOW_VERIFIKATOR,
-                DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-            ])->count();
+            $countMenungguVerif = (clone $baseRoleQuery())->where('workflow_status', DataKoleksi::WORKFLOW_VERIFIKATOR)->count();
+            $countDikembalikanKeVerif = (clone $baseRoleQuery())->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR)->count();
 
             $countTerkirimRegistrar = (clone $baseRoleQuery())->whereIn('workflow_status', [
                 DataKoleksi::WORKFLOW_REGISTRAR,
@@ -134,10 +132,12 @@ class ListDataKoleksis extends ListRecords
             $tabs['menunggu_verifikasi'] = Tab::make('Menunggu Verifikasi')
                 ->badge($countMenungguVerif > 0 ? (string) $countMenungguVerif : null)
                 ->badgeColor('info')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('workflow_status', [
-                    DataKoleksi::WORKFLOW_VERIFIKATOR,
-                    DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                ]));
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_VERIFIKATOR));
+
+            $tabs['dikembalikan_ke_verifikator'] = Tab::make('Dikembalikan ke Verifikator')
+                ->badge($countDikembalikanKeVerif > 0 ? (string) $countDikembalikanKeVerif : null)
+                ->badgeColor('danger')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR));
 
             $tabs['terkirim_ke_registrar'] = Tab::make('Terkirim ke Registrar')
                 ->badge($countTerkirimRegistrar > 0 ? (string) $countTerkirimRegistrar : null)
