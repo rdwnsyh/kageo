@@ -8,6 +8,7 @@
     <!-- Navigation Tabs -->
     <div class="border-b border-gray-200 dark:border-gray-700">
         <nav class="-mb-px flex space-x-6" aria-label="Tabs">
+            @if ($canImport)
             <button type="button"
                     wire:click="setTab('import')"
                     class="py-2.5 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition {{ $activeTab === 'import' ? 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400 font-semibold' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-200' }}">
@@ -17,7 +18,9 @@
                     {{ count($imports) }}
                 </span>
             </button>
+            @endif
 
+            @if ($canExport)
             <button type="button"
                     wire:click="setTab('export')"
                     class="py-2.5 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition {{ $activeTab === 'export' ? 'border-primary-600 text-primary-600 dark:border-primary-400 dark:text-primary-400 font-semibold' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-200' }}">
@@ -27,11 +30,12 @@
                     {{ count($exports) }}
                 </span>
             </button>
+            @endif
         </nav>
     </div>
 
     <!-- TAB 1: IMPOR DATA KOLEKSI -->
-    @if ($activeTab === 'import')
+    @if ($activeTab === 'import' && $canImport)
         @if ($imports->isEmpty())
             <div class="p-6 text-center text-gray-500 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
                 <x-heroicon-o-document-magnifying-glass class="w-12 h-12 mx-auto mb-2 text-gray-400" />
@@ -141,7 +145,7 @@
     @endif
 
     <!-- TAB 2: EKSPOR DATA KOLEKSI -->
-    @if ($activeTab === 'export')
+    @if ($activeTab === 'export' && $canExport)
         @if ($exports->isEmpty())
             <div class="p-6 text-center text-gray-500 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
                 <x-heroicon-o-arrow-up-tray class="w-12 h-12 mx-auto mb-2 text-gray-400" />

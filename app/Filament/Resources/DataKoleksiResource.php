@@ -1166,12 +1166,14 @@ class DataKoleksiResource extends Resource
                     ->icon('heroicon-m-document-arrow-down')
                     ->button()
                     ->color('success')
+                    ->visible(fn () => static::canImportData())
                     ->action(fn () => \App\Services\DataKoleksiTemplateService::download()),
                 Tables\Actions\Action::make('viewImportStatus')
                     ->label('Status & Progress Impor/Ekspor')
                     ->icon('heroicon-m-clock')
                     ->button()
                     ->color('info')
+                    ->visible(fn () => static::canImportData() || static::canExportData())
                     ->modalHeading('Status & Progress Impor & Ekspor Data')
                     ->modalDescription('Pantau riwayat, persentase progress, pembatalan, serta tautan unduhan berkas impor dan ekspor data koleksi secara real-time.')
                     ->modalSubmitAction(false)
@@ -1185,11 +1187,7 @@ class DataKoleksiResource extends Resource
                     ->color('primary')
                     ->modalHeading('Import Data Koleksi')
                     ->modalDescription('Unggah file CSV atau Excel. Nomor Registrasi akan dibuat secara otomatis jika dikosongkan. Notifikasi real-time dan ringkasan hasil import (berhasil/gagal) akan dikirimkan otomatis setelah proses selesai.')
-                    ->visible(fn () =>
-                        auth()->user()?->isSuperAdmin() ||
-                        auth()->user()?->hasAnyRole(['Administrator', 'Administrator2']) ||
-                        auth()->user()?->isDataEntry()
-                    )
+                    ->visible(fn () => static::canImportData())
                     ->fileRules([
                         function () {
                             return function (string $attribute, mixed $value, \Closure $fail) {
@@ -1236,7 +1234,8 @@ class DataKoleksiResource extends Resource
                     ->label('Export CSV')
                     ->icon('heroicon-m-arrow-up-tray')
                     ->button()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->visible(fn () => static::canExportData()),
             ])
             ->actions([
                 // ─── Workflow Actions ─────────────────────────────────────────
@@ -1485,6 +1484,7 @@ class DataKoleksiResource extends Resource
                         ->label('Export CSV')
                         ->icon('heroicon-m-arrow-up-tray')
                         ->button()
+                        ->visible(fn () => static::canExportData())
                         ->exporter(DataKoleksiExporter::class),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
@@ -1601,5 +1601,25 @@ class DataKoleksiResource extends Resource
     public static function canForceDeleteAny(): bool
     {
         return auth()->user()?->can('force_delete_any_data::koleksi') ?? false;
+    }
+
+    /**
+     * Akses import data koleksi (tombol Import CSV, Unduh Template Excel, tab Impor di modal status).
+     */
+    public static function canImportData(): bool
+    {
+        $user = auth()->user();
+
+        return (bool) ($user?->isSuperAdmin()
+            || $user?->hasAnyRole(['Administrator', 'Administrator2'])
+            || $user?->isDataEntry());
+    }
+
+    /**
+     * Akses export data koleksi (tombol Export CSV, tab Ekspor di modal status).
+     */
+    public static function canExportData(): bool
+    {
+        return static::canViewAny();
     }
 }
