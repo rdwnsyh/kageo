@@ -84,6 +84,12 @@
                                 @error('email')
                                 <p class="text-xs text-red-600 mt-2" id="email-error">{{ $message }}</p>
                                 @enderror
+                                @if ($needsEmailVerification)
+                                <button type="button" wire:click="resendVerification" wire:loading.attr="disabled" wire:target="resendVerification" class="mt-2 text-xs font-medium text-blue-600 hover:underline disabled:opacity-50">
+                                    <span wire:loading.remove wire:target="resendVerification">Kirim ulang tautan verifikasi</span>
+                                    <span wire:loading wire:target="resendVerification">Mengirim...</span>
+                                </button>
+                                @endif
                             </div>
                             <!-- End Form Group -->
 

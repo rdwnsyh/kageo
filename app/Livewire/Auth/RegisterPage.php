@@ -5,14 +5,19 @@ namespace App\Livewire\Auth;
 use App\Models\User;
 use App\Rules\ReChaptcha;
 use Illuminate\Support\Facades\Hash;
-use Livewire\Component;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
+use Livewire\Component;
 
 class RegisterPage extends Component
 {
     public $name;
+
     public $email;
+
     public $password;
+
     public $g_recaptcha_response;
 
     protected function rules()
@@ -29,7 +34,7 @@ class RegisterPage extends Component
                     ->symbols()
                     ->uncompromised(),
             ],
-            'g_recaptcha_response' => ['required', new ReChaptcha]
+            'g_recaptcha_response' => ['required', new ReChaptcha],
         ];
     }
 
@@ -54,17 +59,18 @@ class RegisterPage extends Component
 
     public function save()
     {
-        $throttleKey = 'register:' . request()->ip();
+        $throttleKey = 'register:'.request()->ip();
 
-        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 3)) {
-            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
             $this->dispatch('resetSubmitButton');
             $this->addError('email', "Terlalu banyak percobaan pendaftaran dari perangkat Anda. Silakan coba lagi dalam {$seconds} detik.");
+
             return;
         }
 
         $this->validate();
-        \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 300);
+        RateLimiter::hit($throttleKey, 300);
 
         try {
             // Create user dengan type eksternal
@@ -77,15 +83,38 @@ class RegisterPage extends Component
 
             // Assign default role 'Pengunjung'
             $user->assignRole('Pengunjung');
-
-            // Redirect ke login dengan success message
-            session()->flash('success', 'Registration successful! Please wait for administrator to activate your account.');
-
-            return redirect()->route('login');
         } catch (\Exception $e) {
             $this->dispatch('resetSubmitButton');
             $this->addError('email', 'Registration failed. Please try again.');
+
+            return;
         }
+
+        return $this->sendVerificationEmail($user);
+    }
+
+    /**
+     * Akun aktif otomatis setelah pemilik mengklik tautan verifikasi email,
+     * tanpa persetujuan admin.
+     */
+    protected function sendVerificationEmail(User $user)
+    {
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            Log::error('Gagal kirim email verifikasi pendaftaran', [
+                'user_id' => $user->getKey(),
+                'error' => $e->getMessage(),
+            ]);
+
+            session()->flash('warning', 'Pendaftaran berhasil, tetapi email verifikasi gagal dikirim. Silakan login untuk mengirim ulang tautan verifikasi.');
+
+            return redirect()->route('login');
+        }
+
+        session()->flash('success', "Pendaftaran berhasil! Kami telah mengirim tautan verifikasi ke {$user->email}. Klik tautan tersebut untuk mengaktifkan akun Anda, lalu login.");
+
+        return redirect()->route('login');
     }
 
     public function render()
