@@ -59,7 +59,7 @@ KEYCLOAK_POST_LOGOUT_REDIRECT_URI=
 
 KEYCLOAK_SESSION_CHECK_INTERVAL=5400   # detik; 5400 = 1,5 jam
 KEYCLOAK_SCOPES=profile,email
-KEYCLOAK_REDIRECT_AFTER_LOGIN=/admin
+KEYCLOAK_REDIRECT_AFTER_LOGIN=/admin    # tanpa prefix /kageo (ditambah otomatis)
 KEYCLOAK_VERIFY_SSL=true               # JANGAN dimatikan di production
 ```
 

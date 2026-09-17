@@ -36,7 +36,7 @@ class SSOController extends Controller
     public function login(Request $request)
     {
         if (Auth::check()) {
-            return redirect()->to(url(config('keycloak.redirect_after_login', '/admin')));
+            return redirect()->to(static::redirectAfterLoginUrl());
         }
 
         if (! KeycloakOidcClient::isConfigured()) {
@@ -157,7 +157,7 @@ class SSOController extends Controller
             'session_id' => session()->getId(),
         ]);
 
-        return redirect()->to(url(config('keycloak.redirect_after_login', '/admin')))
+        return redirect()->to(static::redirectAfterLoginUrl())
             ->with('success', 'Login berhasil via SSO I AM ESDM');
     }
 
@@ -213,6 +213,34 @@ class SSOController extends Controller
 
             return response()->json(['error' => 'Unauthorized token verification'], 400);
         }
+    }
+
+    /**
+     * URL tujuan setelah login SSO.
+     *
+     * url() sudah menambahkan APP_BASE_PATH lewat URL::forceRootUrl
+     * (ForceBasePath), jadi kalau KEYCLOAK_REDIRECT_AFTER_LOGIN ditulis
+     * lengkap dengan prefix ("/kageo/admin") hasilnya dobel
+     * "/kageo/kageo/admin". Prefix itu dibuang dulu di sini, sehingga
+     * "/admin" maupun "/kageo/admin" sama-sama mendarat di /kageo/admin.
+     * URL absolut (https://...) dipakai apa adanya.
+     */
+    public static function redirectAfterLoginUrl(): string
+    {
+        $target = trim((string) config('keycloak.redirect_after_login')) ?: '/admin';
+
+        if (filter_var($target, FILTER_VALIDATE_URL)) {
+            return $target;
+        }
+
+        $target = '/'.ltrim($target, '/');
+        $basePath = (string) config('app.base_path', '');
+
+        if ($basePath !== '' && ($target === $basePath || str_starts_with($target, $basePath.'/'))) {
+            $target = substr($target, strlen($basePath)) ?: '/';
+        }
+
+        return url($target);
     }
 
     /**
