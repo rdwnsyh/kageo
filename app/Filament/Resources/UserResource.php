@@ -4,35 +4,47 @@ namespace App\Filament\Resources;
 
 use App\Filament\Exports\UserExporter;
 use App\Filament\Resources\UserResource\Pages;
-use App\Models\User;
-use App\Models\KelompokKoleksi;
 use App\Models\JenisKoleksi;
-use App\Models\UserCollectionScope;
+use App\Models\KelompokKoleksi;
+use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Resource;
 use Filament\Tables;
-use Filament\Tables\Table;
 use Filament\Tables\Actions\ExportAction;
 use Filament\Tables\Actions\ExportBulkAction;
+use Filament\Tables\Table;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
-use Filament\Forms\Get;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Spatie\Permission\Models\Role;
 
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-users';
+
     protected static ?string $navigationLabel = 'Users';
+
     protected static ?string $navigationGroup = 'User Management';
+
     protected static ?string $pluralModelLabel = 'Data User';
+
     protected static ?int $navigationSort = 4;
+
     protected static ?string $slug = 'data-users';
 
     public static function getNavigationBadge(): ?string
     {
         $count = static::getModel()::whereNull('email_verified_at')->count();
+
         return $count > 0 ? (string) $count : null;
     }
 
@@ -74,7 +86,7 @@ class UserResource extends Resource
                             ->helperText('⚠️ Pilih tipe user untuk melanjutkan')
                             ->columnSpanFull(),
                     ])
-                    ->visible(fn($livewire) => $livewire instanceof CreateRecord)
+                    ->visible(fn ($livewire) => $livewire instanceof CreateRecord)
                     ->columnSpanFull(),
 
                 // ✅ STEP 2A: Cari Karyawan SIPEG (Hanya untuk Internal)
@@ -91,37 +103,38 @@ class UserResource extends Resource
                                 }
 
                                 try {
-                                    \Illuminate\Support\Facades\Log::info('SIPEG Search Request:', ['search' => $search]);
+                                    Log::info('SIPEG Search Request:', ['search' => $search]);
 
                                     $isNip = is_numeric($search);
                                     $searchParams = $isNip ? ['nip' => $search] : ['nama' => $search];
 
-                                    \Illuminate\Support\Facades\Log::info('SIPEG Search Type:', [
+                                    Log::info('SIPEG Search Type:', [
                                         'type' => $isNip ? 'NIP' : 'Nama',
-                                        'params' => $searchParams
+                                        'params' => $searchParams,
                                     ]);
 
-                                    $response = \Illuminate\Support\Facades\Http::withHeaders([
+                                    $response = Http::withHeaders([
                                         'APIKey' => 'SIPEG',
                                         'client-id' => config('services.sipeg.client_id'),
                                         'client-secret' => config('services.sipeg.client_secret'),
                                     ])
                                         ->withOptions(['verify' => config('services.sipeg.verify_ssl', false)])
                                         ->timeout(10)
-                                        ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', $searchParams);
+                                        ->get(config('services.sipeg.base_url').'/sipeg/employee-all', $searchParams);
 
                                     if ($response->successful()) {
                                         $responseData = $response->json();
 
-                                        \Illuminate\Support\Facades\Log::info('SIPEG Raw Response:', [
+                                        Log::info('SIPEG Raw Response:', [
                                             'type' => gettype($responseData),
-                                            'data' => $responseData
+                                            'data' => $responseData,
                                         ]);
 
                                         if (is_string($responseData)) {
-                                            \Illuminate\Support\Facades\Log::error('SIPEG Response is string (HTML error?)', [
-                                                'response' => substr($responseData, 0, 500)
+                                            Log::error('SIPEG Response is string (HTML error?)', [
+                                                'response' => substr($responseData, 0, 500),
                                             ]);
+
                                             return ['error' => '❌ Server SIPEG mengembalikan response tidak valid'];
                                         }
 
@@ -132,17 +145,18 @@ class UserResource extends Resource
                                             $employees = $responseData;
                                         }
 
-                                        if (!is_array($employees)) {
-                                            \Illuminate\Support\Facades\Log::error('SIPEG Employees not array:', [
+                                        if (! is_array($employees)) {
+                                            Log::error('SIPEG Employees not array:', [
                                                 'type' => gettype($employees),
-                                                'value' => $employees
+                                                'value' => $employees,
                                             ]);
+
                                             return ['error' => '❌ Format data tidak valid'];
                                         }
 
-                                        \Illuminate\Support\Facades\Log::info('SIPEG Search Results:', [
+                                        Log::info('SIPEG Search Results:', [
                                             'total' => count($employees),
-                                            'search_by' => $isNip ? 'NIP' : 'Nama'
+                                            'search_by' => $isNip ? 'NIP' : 'Nama',
                                         ]);
 
                                         if (empty($employees)) {
@@ -151,22 +165,24 @@ class UserResource extends Resource
 
                                         $results = [];
                                         foreach ($employees as $emp) {
-                                            if (!is_array($emp)) {
-                                                \Illuminate\Support\Facades\Log::warning('SIPEG Employee not array, skipping:', [
+                                            if (! is_array($emp)) {
+                                                Log::warning('SIPEG Employee not array, skipping:', [
                                                     'type' => gettype($emp),
-                                                    'value' => $emp
+                                                    'value' => $emp,
                                                 ]);
+
                                                 continue;
                                             }
 
                                             $nip = $emp['nip'] ?? null;
 
-                                            if (!$nip) {
-                                                \Illuminate\Support\Facades\Log::warning('SIPEG Employee missing NIP, skipping:', $emp);
+                                            if (! $nip) {
+                                                Log::warning('SIPEG Employee missing NIP, skipping:', $emp);
+
                                                 continue;
                                             }
 
-                                            \Illuminate\Support\Facades\Cache::put(
+                                            Cache::put(
                                                 "sipeg_employee_{$nip}",
                                                 $emp,
                                                 now()->addMinutes(10)
@@ -186,71 +202,71 @@ class UserResource extends Resource
                                         return collect($results)->take(50)->toArray();
                                     }
 
-                                    \Illuminate\Support\Facades\Log::error('SIPEG Search Failed:', [
+                                    Log::error('SIPEG Search Failed:', [
                                         'status' => $response->status(),
-                                        'body' => $response->body()
+                                        'body' => $response->body(),
                                     ]);
 
-                                    return ['error' => '❌ Gagal terhubung ke server SIPEG (Status: ' . $response->status() . ')'];
-                                } catch (\Illuminate\Http\Client\ConnectionException $e) {
-                                    \Illuminate\Support\Facades\Log::error('SIPEG Search Timeout:', [
-                                        'error' => $e->getMessage()
+                                    return ['error' => '❌ Gagal terhubung ke server SIPEG (Status: '.$response->status().')'];
+                                } catch (ConnectionException $e) {
+                                    Log::error('SIPEG Search Timeout:', [
+                                        'error' => $e->getMessage(),
                                     ]);
 
                                     return ['timeout' => '⏱️ Koneksi timeout. Silakan coba lagi'];
                                 } catch (\Exception $e) {
-                                    \Illuminate\Support\Facades\Log::error('SIPEG Search Error:', [
+                                    Log::error('SIPEG Search Error:', [
                                         'error' => $e->getMessage(),
-                                        'trace' => $e->getTraceAsString()
+                                        'trace' => $e->getTraceAsString(),
                                     ]);
 
-                                    return ['exception' => '❌ Terjadi kesalahan: ' . $e->getMessage()];
+                                    return ['exception' => '❌ Terjadi kesalahan: '.$e->getMessage()];
                                 }
                             })
                             ->live()
                             ->afterStateUpdated(function ($state, callable $set) {
-                                if (!$state || in_array($state, ['no_result', 'error', 'timeout', 'exception'])) {
+                                if (! $state || in_array($state, ['no_result', 'error', 'timeout', 'exception'])) {
                                     return;
                                 }
 
                                 try {
-                                    \Illuminate\Support\Facades\Log::info('SIPEG Loading Employee:', ['nip' => $state]);
+                                    Log::info('SIPEG Loading Employee:', ['nip' => $state]);
 
-                                    \Filament\Notifications\Notification::make()
+                                    Notification::make()
                                         ->title('🔍 Memuat data karyawan...')
                                         ->body("NIP: {$state}")
                                         ->info()
                                         ->send();
 
-                                    $employee = \Illuminate\Support\Facades\Cache::get("sipeg_employee_{$state}");
+                                    $employee = Cache::get("sipeg_employee_{$state}");
 
-                                    if (!$employee) {
-                                        \Illuminate\Support\Facades\Log::warning('Cache miss, fetching from API...', ['nip' => $state]);
+                                    if (! $employee) {
+                                        Log::warning('Cache miss, fetching from API...', ['nip' => $state]);
 
-                                        $response = \Illuminate\Support\Facades\Http::withHeaders([
+                                        $response = Http::withHeaders([
                                             'APIKey' => 'SIPEG',
                                             'client-id' => config('services.sipeg.client_id'),
                                             'client-secret' => config('services.sipeg.client_secret'),
                                         ])
                                             ->withOptions(['verify' => config('services.sipeg.verify_ssl', false)])
                                             ->timeout(10)
-                                            ->get(config('services.sipeg.base_url') . '/sipeg/employee-all', [
-                                                'nip' => $state
+                                            ->get(config('services.sipeg.base_url').'/sipeg/employee-all', [
+                                                'nip' => $state,
                                             ]);
 
                                         if ($response->successful()) {
                                             $data = $response->json()['data'] ?? $response->json();
                                             $employee = is_array($data) && isset($data[0]) ? $data[0] : $data;
 
-                                            if (empty($employee) || !isset($employee['nip'])) {
+                                            if (empty($employee) || ! isset($employee['nip'])) {
                                                 throw new \Exception('Data pegawai tidak ditemukan');
                                             }
                                         } else {
-                                            throw new \Exception('Gagal mengambil data dari server SIPEG (Status: ' . $response->status() . ')');
+                                            throw new \Exception('Gagal mengambil data dari server SIPEG (Status: '.$response->status().')');
                                         }
                                     }
 
-                                    \Illuminate\Support\Facades\Log::info('SIPEG Employee Data:', $employee);
+                                    Log::info('SIPEG Employee Data:', $employee);
 
                                     // ✅ Auto-fill form fields
                                     $set('name', $employee['nama_full'] ?? $employee['nama'] ?? '');
@@ -260,38 +276,38 @@ class UserResource extends Resource
                                     $set('foto_sipeg', $employee['foto'] ?? null);
 
                                     $set('sipeg_employee', null);
-                                    \Illuminate\Support\Facades\Cache::forget("sipeg_employee_{$state}");
+                                    Cache::forget("sipeg_employee_{$state}");
 
-                                    \Filament\Notifications\Notification::make()
+                                    Notification::make()
                                         ->title('✅ Data karyawan berhasil dimuat')
-                                        ->body("NIP: {$employee['nip']}<br>Nama: " . ($employee['nama_full'] ?? $employee['nama'] ?? ''))
+                                        ->body("NIP: {$employee['nip']}<br>Nama: ".($employee['nama_full'] ?? $employee['nama'] ?? ''))
                                         ->success()
                                         ->duration(5000)
                                         ->send();
-                                } catch (\Illuminate\Http\Client\ConnectionException $e) {
-                                    \Filament\Notifications\Notification::make()
+                                } catch (ConnectionException $e) {
+                                    Notification::make()
                                         ->title('⏱️ Koneksi Timeout')
                                         ->body('Server SIPEG tidak merespon. Silakan coba lagi atau isi data manual.')
                                         ->warning()
                                         ->persistent()
                                         ->send();
 
-                                    \Illuminate\Support\Facades\Log::error('SIPEG Detail Timeout:', [
+                                    Log::error('SIPEG Detail Timeout:', [
                                         'nip' => $state,
-                                        'error' => $e->getMessage()
+                                        'error' => $e->getMessage(),
                                     ]);
                                 } catch (\Exception $e) {
-                                    \Filament\Notifications\Notification::make()
+                                    Notification::make()
                                         ->title('❌ Gagal mengambil data karyawan')
                                         ->body($e->getMessage())
                                         ->danger()
                                         ->persistent()
                                         ->send();
 
-                                    \Illuminate\Support\Facades\Log::error('SIPEG Detail Error:', [
+                                    Log::error('SIPEG Detail Error:', [
                                         'nip' => $state,
                                         'error' => $e->getMessage(),
-                                        'trace' => $e->getTraceAsString()
+                                        'trace' => $e->getTraceAsString(),
                                     ]);
                                 }
                             })
@@ -301,8 +317,7 @@ class UserResource extends Resource
                     ->collapsible()
                     ->collapsed(false)
                     ->visible(
-                        fn(Get $get, $livewire) =>
-                        $livewire instanceof CreateRecord && $get('type') === 'internal'
+                        fn (Get $get, $livewire) => $livewire instanceof CreateRecord && $get('type') === 'internal'
                     ),
 
                 // ✅ STEP 3: Data User
@@ -328,12 +343,12 @@ class UserResource extends Resource
                             ->numeric()
                             ->rules(['nullable', 'digits:18'])
                             ->unique(ignoreRecord: true)
-                            ->visible(fn(Get $get) => $get('type') === 'internal'),
+                            ->visible(fn (Get $get) => $get('type') === 'internal'),
 
                         // ✅ Person ID - Hidden tapi tetap save (untuk Internal)
                         Forms\Components\Hidden::make('person_id')
                             ->dehydrated()
-                            ->visible(fn(Get $get) => $get('type') === 'internal'),
+                            ->visible(fn (Get $get) => $get('type') === 'internal'),
 
                         // ✅ Foto SIPEG URL (Hidden, hanya untuk referensi)
                         Forms\Components\Hidden::make('foto_sipeg')
@@ -354,15 +369,14 @@ class UserResource extends Resource
                                 $livewire->resetErrorBag($component->getName());
                             })
                             ->helperText(
-                                fn(Get $get) =>
-                                ($get('type') === 'internal'
+                                fn (Get $get) => ($get('type') === 'internal'
                                     ? 'Upload foto baru atau kosongkan. '
-                                    : 'Upload foto profil. ') . 'Format: JPG, JPEG, PNG. Maksimal: 2MB.'
+                                    : 'Upload foto profil. ').'Format: JPG, JPEG, PNG. Maksimal: 2MB.'
                             )
                             ->columnSpanFull(),
                     ])
                     ->columns(2)
-                    ->visible(fn(Get $get) => filled($get('type'))),
+                    ->visible(fn (Get $get) => filled($get('type'))),
 
                 // ✅ STEP 4: Authentication
                 Forms\Components\Section::make('Authentication')
@@ -370,29 +384,28 @@ class UserResource extends Resource
                         Forms\Components\DateTimePicker::make('email_verified_at')
                             ->label('Email Verified At')
                             ->native(false)
-                            ->visible(fn(Get $get) => $get('type') === 'eksternal'),
+                            ->visible(fn (Get $get) => $get('type') === 'eksternal'),
 
                         Forms\Components\DateTimePicker::make('password_changed_at')
                             ->label('Password Terakhir Diubah')
                             ->native(false)
                             ->helperText('Dapat diubah secara manual oleh Admin/Super Admin untuk keperluan testing/reset.')
-                            ->visible(fn(Get $get) => filled($get('type'))),
+                            ->visible(fn (Get $get) => filled($get('type'))),
 
                         Forms\Components\Toggle::make('force_password_change')
                             ->label('Paksa Ganti Password Pada Login Berikutnya')
                             ->helperText('Jika diaktifkan, user akan dipaksa mengganti password saat login berikutnya.')
-                            ->visible(fn(Get $get) => filled($get('type')))
+                            ->visible(fn (Get $get) => filled($get('type')))
                             ->inline(false),
 
                         // ✅ Password - HANYA untuk Eksternal
                         Forms\Components\TextInput::make('password')
                             ->label('Password')
                             ->password()
-                            ->dehydrateStateUsing(fn(?string $state): ?string => filled($state) ? Hash::make($state) : null)
-                            ->dehydrated(fn(?string $state): bool => filled($state))
+                            ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? Hash::make($state) : null)
+                            ->dehydrated(fn (?string $state): bool => filled($state))
                             ->required(
-                                fn($livewire, Get $get): bool =>
-                                $livewire instanceof CreateRecord && $get('type') === 'eksternal'
+                                fn ($livewire, Get $get): bool => $livewire instanceof CreateRecord && $get('type') === 'eksternal'
                             )
                             ->rules(fn ($livewire) => [
                                 $livewire instanceof CreateRecord ? 'min:16' : 'min:12',
@@ -408,12 +421,11 @@ class UserResource extends Resource
                             ->maxLength(255)
                             ->revealable()
                             ->helperText(
-                                fn ($livewire) =>
-                                $livewire instanceof CreateRecord
+                                fn ($livewire) => $livewire instanceof CreateRecord
                                     ? 'Minimal 16 karakter dengan kombinasi huruf besar, kecil, angka, dan simbol.'
                                     : 'Kosongkan jika tidak ingin mengubah. Jika diubah, minimal 12 karakter dengan kombinasi huruf besar, kecil, angka, dan simbol.'
                             )
-                            ->visible(fn(Get $get) => $get('type') === 'eksternal'),
+                            ->visible(fn (Get $get) => $get('type') === 'eksternal'),
 
                         Forms\Components\Select::make('roles')
                             ->label('Roles')
@@ -426,7 +438,7 @@ class UserResource extends Resource
                             ->helperText('Pilih role untuk user ini'),
                     ])
                     ->columns(2)
-                    ->visible(fn(Get $get) => filled($get('type'))),
+                    ->visible(fn (Get $get) => filled($get('type'))),
 
                 // ✅ STEP 5: Scope Koleksi (untuk Data Entry, Kurator & Verifikator)
                 Forms\Components\Section::make('Scope Koleksi')
@@ -460,7 +472,7 @@ class UserResource extends Resource
                                         }
 
                                         $scopedRoleNames = ['Data Entry', 'Petugas Data Entry', 'Kurator', 'Verifikator'];
-                                        $scopedRoles = \Spatie\Permission\Models\Role::whereIn('name', $scopedRoleNames)->get();
+                                        $scopedRoles = Role::whereIn('name', $scopedRoleNames)->get();
                                         $idToNameMap = $scopedRoles->pluck('name', 'id')->mapWithKeys(fn ($name, $id) => [(string) $id => $name])->toArray();
 
                                         $availableRoleNames = [];
@@ -493,12 +505,11 @@ class UserResource extends Resource
                                     ->searchable()
                                     ->live()
                                     ->placeholder('Semua kelompok (opsional)')
-                                    ->afterStateUpdated(fn (\Filament\Forms\Set $set) => $set('jenis_koleksi_id', null)),
+                                    ->afterStateUpdated(fn (Set $set) => $set('jenis_koleksi_id', null)),
 
                                 Forms\Components\Select::make('jenis_koleksi_id')
                                     ->label('Jenis Koleksi')
-                                    ->options(fn (Get $get) =>
-                                        $get('kelompok_koleksi_id')
+                                    ->options(fn (Get $get) => $get('kelompok_koleksi_id')
                                             ? JenisKoleksi::where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))->pluck('nama_jenis_koleksi', 'id')
                                             : JenisKoleksi::pluck('nama_jenis_koleksi', 'id')
                                     )
@@ -519,26 +530,26 @@ class UserResource extends Resource
                         }
 
                         $scopedRoleNames = ['Data Entry', 'Petugas Data Entry', 'Kurator', 'Verifikator'];
-                        $scopedRoles = \Spatie\Permission\Models\Role::whereIn('name', $scopedRoleNames)->get();
+                        $scopedRoles = Role::whereIn('name', $scopedRoleNames)->get();
                         $scopedIds = $scopedRoles->pluck('id')->map(fn ($id) => (string) $id)->toArray();
                         $scopedNames = $scopedRoles->pluck('name')->toArray();
 
                         $selectedStrings = array_map('strval', array_values($selectedRoles));
 
-                        return !empty(array_intersect($selectedStrings, $scopedIds))
-                            || !empty(array_intersect($selectedStrings, $scopedNames));
+                        return ! empty(array_intersect($selectedStrings, $scopedIds))
+                            || ! empty(array_intersect($selectedStrings, $scopedNames));
                     })
                     ->columnSpanFull(),
 
                 // ✅ Info Banner
                 Forms\Components\Placeholder::make('info_banner')
                     ->label('')
-                    ->content(fn(Get $get) => match ($get('type')) {
+                    ->content(fn (Get $get) => match ($get('type')) {
                         'internal' => '✅ User Internal: Login via SSO ESDM (tidak perlu password)',
                         'eksternal' => '🔐 User Eksternal: Login dengan email & password',
                         default => '⚠️ Pilih tipe user terlebih dahulu'
                     })
-                    ->visible(fn(Get $get) => filled($get('type')))
+                    ->visible(fn (Get $get) => filled($get('type')))
                     ->columnSpanFull(),
             ]);
     }
@@ -584,7 +595,7 @@ class UserResource extends Resource
                         'heroicon-o-building-office' => 'internal',
                         'heroicon-o-user' => 'eksternal',
                     ])
-                    ->formatStateUsing(fn(string $state): string => ucfirst($state))
+                    ->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('roles.name')
@@ -601,6 +612,7 @@ class UserResource extends Resource
                             ->map(fn ($s) => $s->kelompokKoleksi?->name)
                             ->filter()
                             ->unique();
+
                         return $names->isNotEmpty() ? $names->toArray() : null;
                     })
                     ->placeholder('—')
@@ -615,6 +627,7 @@ class UserResource extends Resource
                             ->map(fn ($s) => $s->jenisKoleksi?->nama_jenis_koleksi)
                             ->filter()
                             ->unique();
+
                         return $names->isNotEmpty() ? $names->toArray() : null;
                     })
                     ->placeholder('—')
@@ -675,8 +688,9 @@ class UserResource extends Resource
                     ->requiresConfirmation()
                     ->action(function ($record) {
                         $record->update(['email_verified_at' => now()]);
-                        
-                        \Filament\Notifications\Notification::make()
+                        $record->promoteVisitorToBorrower();
+
+                        Notification::make()
                             ->title('User Berhasil Diverifikasi')
                             ->body("Akun {$record->name} telah berhasil diverifikasi.")
                             ->success()
@@ -733,7 +747,7 @@ class UserResource extends Resource
 
         $nameParts = explode(' ', trim($nama));
         $nameParts = array_filter($nameParts, function ($part) {
-            return !preg_match('/^(S\.|M\.|Dr\.|Ir\.|Prof\.|Ph\.D)/i', $part) && !empty(trim($part, '.,'));
+            return ! preg_match('/^(S\.|M\.|Dr\.|Ir\.|Prof\.|Ph\.D)/i', $part) && ! empty(trim($part, '.,'));
         });
 
         $nameParts = array_slice(array_values($nameParts), 0, 2);

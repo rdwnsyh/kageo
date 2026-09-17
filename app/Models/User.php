@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerifyEmail
@@ -196,6 +197,23 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function isExternal(): bool
     {
         return $this->type === 'eksternal';
+    }
+
+    /**
+     * Setelah email terverifikasi, user eksternal hasil registrasi
+     * (role Pengunjung) otomatis menjadi Peminjam agar bisa mengajukan
+     * peminjaman tanpa menunggu admin. Role lain tidak diubah.
+     */
+    public function promoteVisitorToBorrower(): void
+    {
+        if (! $this->isExternal() || ! $this->hasVerifiedEmail() || ! $this->hasRole('Pengunjung')) {
+            return;
+        }
+
+        Role::findOrCreate('Peminjam', 'web');
+
+        $this->removeRole('Pengunjung');
+        $this->assignRole('Peminjam');
     }
 
     /**

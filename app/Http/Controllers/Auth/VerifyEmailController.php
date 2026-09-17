@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * Tautan verifikasi email dari pendaftaran. Setelah email terverifikasi,
- * akun eksternal langsung aktif (bisa login) tanpa persetujuan admin.
+ * akun eksternal langsung aktif (bisa login) dan menjadi Peminjam tanpa
+ * persetujuan admin.
  *
  * Signature divalidasi terhadap URL yang direkonstruksi dari root aplikasi
  * (host + base path), bukan request()->url(), karena di deployment subpath
@@ -44,9 +45,10 @@ class VerifyEmailController extends Controller
         }
 
         $user->markEmailAsVerified();
+        $user->promoteVisitorToBorrower();
         event(new Verified($user));
 
         return redirect()->route('login')
-            ->with('success', 'Email berhasil diverifikasi dan akun Anda sudah aktif. Silakan login.');
+            ->with('success', 'Email berhasil diverifikasi. Akun Anda sudah aktif dan bisa langsung mengajukan peminjaman. Silakan login.');
     }
 }

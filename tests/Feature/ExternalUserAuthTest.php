@@ -93,6 +93,23 @@ class ExternalUserAuthTest extends TestCase
 
         $this->get($url)->assertRedirect(route('login'))->assertSessionHas('success');
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $this->assertTrue($user->fresh()->hasRole('Peminjam'));
+        $this->assertFalse($user->fresh()->hasRole('Pengunjung'));
+    }
+
+    public function test_verifikasi_tidak_mengubah_role_selain_pengunjung(): void
+    {
+        $role = Role::firstOrCreate(['name' => 'Data Entry', 'guard_name' => 'web']);
+        $user = User::factory()->unverified()->create(['type' => 'eksternal']);
+        $user->assignRole($role);
+
+        $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+
+        $this->get($url)->assertSessionHas('success');
+        $this->assertSame(['Data Entry'], $user->fresh()->getRoleNames());
     }
 
     public function test_tautan_verifikasi_valid_di_deployment_subpath(): void
@@ -125,6 +142,7 @@ class ExternalUserAuthTest extends TestCase
 
         $this->get($url.'x')->assertRedirect(route('login'))->assertSessionHas('error');
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
+        $this->assertTrue($user->fresh()->hasRole('Pengunjung'));
     }
 
     public function test_user_eksternal_belum_verifikasi_tidak_bisa_login(): void

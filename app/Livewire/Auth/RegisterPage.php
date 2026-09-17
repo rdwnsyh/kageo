@@ -112,7 +112,7 @@ class RegisterPage extends Component
             return redirect()->route('login');
         }
 
-        session()->flash('success', "Pendaftaran berhasil! Kami telah mengirim tautan verifikasi ke {$user->email}. Klik tautan tersebut untuk mengaktifkan akun Anda, lalu login.");
+        session()->flash('success', "Pendaftaran berhasil! Kami telah mengirim tautan verifikasi ke {$user->email}. Klik tautan tersebut untuk mengaktifkan akun Anda sebagai Peminjam, lalu login.");
 
         return redirect()->route('login');
     }
