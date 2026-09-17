@@ -49,6 +49,16 @@
                             </div>
                         </div>
 
+                        <!-- Lokasi Peminjaman -->
+                        <div class="mt-6">
+                            <label class="block text-gray-700 dark:text-white mb-1" for="lokasi_peminjaman">
+                                Lokasi Peminjaman <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="lokasi_peminjaman" wire:model.blur="lokasiPeminjaman" maxlength="255" placeholder="Contoh: Laboratorium Geologi ITB, Bandung" class="w-full rounded-lg border py-2 px-3 dark:bg-gray-700 dark:text-white dark:border-none @error('lokasiPeminjaman') border-red-500 @enderror">
+                            <p class="text-sm text-gray-500 mt-1">Tempat koleksi akan digunakan selama masa peminjaman</p>
+                            @error('lokasiPeminjaman') <span class="text-red-500 text-sm block mt-1">{{ $message }}</span> @enderror
+                        </div>
+
                         <!-- Input untuk mengupload Gambar KTP -->
                         <div class="mt-6">
                             <label class="block text-gray-700 dark:text-white mb-1" for="ktp">

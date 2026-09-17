@@ -112,6 +112,17 @@
     </div>
     <!-- End Grid Info Cards -->
 
+    <!-- Lokasi Peminjaman -->
+    <div class="bg-white border shadow-sm rounded-xl p-4 mt-4 dark:bg-slate-900 dark:border-gray-800 flex gap-x-3 items-center">
+        <div class="flex-shrink-0 flex justify-center items-center size-10 bg-rose-50 text-rose-600 rounded-lg dark:bg-rose-900/30 dark:text-rose-400">
+            <svg class="size-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div class="grow min-w-0">
+            <p class="text-xs uppercase tracking-wide text-gray-500 font-semibold">Lokasi Peminjaman</p>
+            <p class="text-sm font-medium text-gray-800 dark:text-gray-200 break-words">{{ $loan->lokasi_peminjaman ?: '-' }}</p>
+        </div>
+    </div>
+
     <!-- Dokumen Lampiran (jika ada) -->
     @if ($loan->ktp || $loan->surat)
     <div class="bg-white border shadow-sm rounded-xl p-4 mt-4 dark:bg-slate-900 dark:border-gray-800 flex flex-wrap gap-4 items-center">

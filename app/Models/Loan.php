@@ -8,12 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Loan extends Model
 {
-    use HasFactory, SoftDeletes, LogsActivity, Blameable;
+    use Blameable, HasFactory, LogsActivity, SoftDeletes;
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -30,6 +30,7 @@ class Loan extends Model
         'loan_date',
         'start_date',
         'end_date',
+        'lokasi_peminjaman',
         'ktp',
         'surat',
         'status',
@@ -53,7 +54,7 @@ class Loan extends Model
 
     public static function generateLoanNumber($userId): string
     {
-        if (!$userId) {
+        if (! $userId) {
             return '';
         }
 
@@ -72,7 +73,7 @@ class Loan extends Model
         }
 
         do {
-            $candidate = 'LO-' . $userId . '-' . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+            $candidate = 'LO-'.$userId.'-'.str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
             $exists = static::withTrashed()->where('number', $candidate)->exists();
             if ($exists) {
                 $nextNumber++;
@@ -85,7 +86,7 @@ class Loan extends Model
     protected static function booted()
     {
         static::creating(function ($loan) {
-            if (empty($loan->number) && !empty($loan->user_id)) {
+            if (empty($loan->number) && ! empty($loan->user_id)) {
                 $loan->number = static::generateLoanNumber($loan->user_id);
             }
         });
@@ -97,10 +98,10 @@ class Loan extends Model
                 $dataKoleksi = $item->koleksi;
 
                 if ($dataKoleksi) {
-                    //Log::info("Updating collection ID {$dataKoleksi->id} to 'Dipinjam'");
+                    // Log::info("Updating collection ID {$dataKoleksi->id} to 'Dipinjam'");
                     $dataKoleksi->update(['status_koleksi' => 'Dipinjam']);
                 } else {
-                    //Log::error("Collection not found for item ID {$item->id}");
+                    // Log::error("Collection not found for item ID {$item->id}");
                 }
             }
         });

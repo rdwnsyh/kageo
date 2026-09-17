@@ -2,24 +2,32 @@
 
 namespace App\Livewire;
 
+use App\Helpers\CartManagement;
 use App\Models\Loan;
-use App\Models\Koleksi;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use Illuminate\Support\Carbon;
-use App\Helpers\CartManagement;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Auth;
 
 class CheckoutPage extends Component
 {
     use WithFileUploads;
 
     public $nomorPeminjaman;
+
     public $tanggalPeminjaman;
+
     public $tanggalMulai;
+
     public $tanggalSelesai;
+
+    public $lokasiPeminjaman;
+
     public $ktp;
+
     public $surat;
 
     public function mount()
@@ -54,6 +62,7 @@ class CheckoutPage extends Component
             'tanggalPeminjaman' => 'required|date',
             'tanggalMulai' => 'required|date|after_or_equal:today',
             'tanggalSelesai' => 'required|date|after:tanggalMulai',
+            'lokasiPeminjaman' => 'required|string|max:255',
             'ktp' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
             'surat' => 'required|file|mimes:pdf|max:2048',
         ];
@@ -68,6 +77,8 @@ class CheckoutPage extends Component
             'tanggalSelesai.required' => 'Tanggal selesai wajib diisi.',
             'tanggalSelesai.date' => 'Format tanggal selesai tidak valid.',
             'tanggalSelesai.after' => 'Tanggal selesai tidak boleh kurang dari atau sama dengan tanggal mulai.',
+            'lokasiPeminjaman.required' => 'Lokasi peminjaman wajib diisi.',
+            'lokasiPeminjaman.max' => 'Lokasi peminjaman maksimal 255 karakter.',
             'ktp.required' => 'Gambar KTP wajib diunggah.',
             'ktp.image' => 'File KTP harus berupa gambar.',
             'ktp.mimes' => 'Format KTP harus JPEG, PNG, JPG, atau WEBP.',
@@ -127,13 +138,14 @@ class CheckoutPage extends Component
             $suratPath = $this->surat->store('surat', 'public');
 
             // Buat loan baru
-            $loan = new Loan();
+            $loan = new Loan;
             $loan->user_id = $userId;
             $loan->number = $this->nomorPeminjaman;
             $loan->deskripsi = 'Peminjaman dilakukan akan di proses';
             $loan->loan_date = $this->tanggalPeminjaman;
             $loan->start_date = $this->tanggalMulai;
             $loan->end_date = $this->tanggalSelesai;
+            $loan->lokasi_peminjaman = trim($this->lokasiPeminjaman);
             $loan->ktp = $ktpPath;
             $loan->surat = $suratPath;
             $loan->status = 'Baru';
@@ -147,7 +159,7 @@ class CheckoutPage extends Component
                     'nama_koleksi' => $item['nama_koleksi'],
                     'gambar' => $item['gambar'],
                     'jumlah' => $item['jumlah'],
-                    'status' => 'Diproses'
+                    'status' => 'Diproses',
                 ]);
             }
 
@@ -156,20 +168,22 @@ class CheckoutPage extends Component
             $this->reset(['ktp', 'surat']);
 
             // Flash message untuk memberitahu user
-            session()->flash('success', 'Peminjaman berhasil diajukan dengan nomor: ' . $this->nomorPeminjaman);
+            session()->flash('success', 'Peminjaman berhasil diajukan dengan nomor: '.$this->nomorPeminjaman);
 
             return redirect()->route('success');
-        } catch (\Illuminate\Database\UniqueConstraintViolationException|\Illuminate\Database\QueryException $e) {
-            Log::warning('Checkout Duplicate Error: ' . $e->getMessage());
+        } catch (UniqueConstraintViolationException|QueryException $e) {
+            Log::warning('Checkout Duplicate Error: '.$e->getMessage());
             // Re-generate nomor peminjaman baru
             $this->nomorPeminjaman = Loan::generateLoanNumber($userId);
             session()->flash('error', 'Nomor peminjaman sudah ada di sistem. Nomor baru telah di-generate, silakan klik Submit Ulang.');
+
             return;
         } catch (\Exception $e) {
             // Log error untuk debugging
-            Log::error('Checkout Error: ' . $e->getMessage());
+            Log::error('Checkout Error: '.$e->getMessage());
 
             session()->flash('error', 'Terjadi kesalahan saat memproses peminjaman. Silakan periksa kembali data Anda dan klik Submit Ulang.');
+
             return;
         }
     }
@@ -185,4 +199,3 @@ class CheckoutPage extends Component
         ]);
     }
 }
-
