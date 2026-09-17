@@ -76,6 +76,18 @@
         : $kosong;
 
     $badge = $badgeStyles[$current['color']] ?? $badgeStyles['gray'];
+
+    // Kotak catatan: biru untuk catatan penerusan, merah untuk alasan pengembalian.
+    $noteBox = [
+        'note' => [
+            'class' => 'mt-1 rounded-lg bg-blue-50 px-2 py-1 text-xs text-blue-800 ring-1 ring-blue-100 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-900',
+            'style' => 'background-color: #eff6ff; color: #1e40af; border: 1px solid #dbeafe;',
+        ],
+        'return' => [
+            'class' => 'mt-1 rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700 ring-1 ring-red-100 dark:bg-red-950/50 dark:text-red-400 dark:ring-red-900',
+            'style' => 'background-color: #fef2f2; color: #b91c1c; border: 1px solid #fee2e2;',
+        ],
+    ];
 @endphp
 
 <div x-data="{ tab: 'timeline' }" class="space-y-4 text-sm">
@@ -189,9 +201,23 @@
                         </p>
 
                         @if ($step['note'])
-                            <p class="mt-1 rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700 ring-1 ring-red-100 dark:bg-red-950/50 dark:text-red-400 dark:ring-red-900" style="background-color: #fef2f2; color: #b91c1c; border: 1px solid #fee2e2;">
-                                Alasan pengembalian: {{ $step['note'] }}
-                            </p>
+                            <div class="{{ $noteBox['note']['class'] }}" style="{{ $noteBox['note']['style'] }}">
+                                <p class="font-semibold">Catatan</p>
+                                <p class="mt-0.5 whitespace-pre-line">{{ $step['note'] }}</p>
+                                @if ($step['note_by'])
+                                    <p class="mt-0.5 opacity-75">— {{ $step['note_by'] }}</p>
+                                @endif
+                            </div>
+                        @endif
+
+                        @if ($step['return_note'])
+                            <div class="{{ $noteBox['return']['class'] }}" style="{{ $noteBox['return']['style'] }}">
+                                <p class="font-semibold">Alasan Pengembalian</p>
+                                <p class="mt-0.5 whitespace-pre-line">{{ $step['return_note'] }}</p>
+                                @if ($step['return_by'])
+                                    <p class="mt-0.5 opacity-75">— {{ $step['return_by'] }}</p>
+                                @endif
+                            </div>
                         @endif
                     </div>
                 </li>
@@ -230,9 +256,11 @@
                             </p>
 
                             @if ($event->catatan)
-                                <p class="mt-1 rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700 ring-1 ring-red-100 dark:bg-red-950/50 dark:text-red-400 dark:ring-red-900" style="background-color: #fef2f2; color: #b91c1c; border: 1px solid #fee2e2;">
-                                    Alasan pengembalian: {{ $event->catatan }}
-                                </p>
+                                @php $box = $noteBox[DataKoleksi::isReturnStatus($event->to_status) ? 'return' : 'note']; @endphp
+                                <div class="{{ $box['class'] }}" style="{{ $box['style'] }}">
+                                    <p class="font-semibold">{{ DataKoleksi::isReturnStatus($event->to_status) ? 'Alasan Pengembalian' : 'Catatan' }}</p>
+                                    <p class="mt-0.5 whitespace-pre-line">{{ $event->catatan }}</p>
+                                </div>
                             @endif
                         </div>
                     </li>

@@ -1,0 +1,138 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\DataKoleksiResource;
+use App\Filament\Resources\DataKoleksiResource\Pages\EditDataKoleksi;
+use App\Models\DataKoleksi;
+use App\Models\KelompokKoleksi;
+use App\Models\User;
+use Database\Seeders\ShieldSeeder;
+use Database\Seeders\TestingUserSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class DataKoleksiWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(ShieldSeeder::class);
+        $this->seed(TestingUserSeeder::class);
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+    }
+
+    private function seededUser(string $email): User
+    {
+        return User::where('email', $email)->firstOrFail();
+    }
+
+    private function userWithRole(string $role): User
+    {
+        Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    private function koleksi(string $status): DataKoleksi
+    {
+        $kelompok = KelompokKoleksi::create([
+            'name' => 'Batuan',
+            'kategori_bmn' => '13.02.05',
+            'created_by' => 1,
+            'updated_by' => 1,
+        ]);
+
+        return DataKoleksi::create([
+            'no_awal' => 'TEST001',
+            'nama_koleksi' => 'Fosil Test',
+            'kode_koleksi' => 'BTN',
+            'kelompok_koleksi_id' => $kelompok->id,
+            'workflow_status' => $status,
+        ]);
+    }
+
+    public function test_filter_status_workflow_sama_dengan_tab_per_role(): void
+    {
+        $expected = [
+            'Petugas Data Entry' => ['Draft', 'Terkirim / Dalam Proses'],
+            'Kurator' => ['Menunggu Kurator', 'Terkirim ke Verifikator', 'Dikembalikan ke Kurator'],
+            'Verifikator' => ['Menunggu Verifikasi', 'Dikembalikan ke Verifikator', 'Terkirim ke Registrar', 'Dikembalikan ke Kurator'],
+            'Registrar' => ['Menunggu Registrar', 'Selesai', 'Dikembalikan ke Verifikator'],
+        ];
+
+        foreach ($expected as $role => $labels) {
+            $user = $this->userWithRole($role);
+            $this->actingAs($user);
+
+            $groups = DataKoleksiResource::workflowStatusGroups($user);
+            $tabs = (new DataKoleksiResource\Pages\ListDataKoleksis)->getTabs();
+
+            $this->assertSame($labels, array_values(array_column($groups, 'label')), $role);
+            $this->assertSame(array_keys($groups), array_keys($tabs), $role);
+        }
+    }
+
+    public function test_timeline_memisahkan_catatan_dan_alasan_pengembalian(): void
+    {
+        $this->actingAs($this->userWithRole('Kurator'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_DRAFT);
+
+        $record->moveWorkflowTo(DataKoleksi::WORKFLOW_KURATOR, 'catatan ke kurator');
+        $record->moveWorkflowTo(DataKoleksi::WORKFLOW_VERIFIKATOR, 'catatan ke verifikator');
+        $record->moveWorkflowTo(DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR, 'alasan dikembalikan');
+
+        $steps = collect($record->workflowTimeline()['steps'])->keyBy('label');
+
+        $this->assertSame('catatan ke kurator', $steps['Kurasi']['note']);
+        $this->assertSame('alasan dikembalikan', $steps['Kurasi']['return_note']);
+        $this->assertSame('catatan ke verifikator', $steps['Verifikasi']['note']);
+        $this->assertNull($steps['Verifikasi']['return_note']);
+
+        $html = view('filament.data-koleksi.workflow-timeline', [
+            'record' => $record,
+            'timeline' => $record->workflowTimeline(),
+        ])->render();
+
+        $this->assertStringContainsString('Alasan Pengembalian', $html);
+        $this->assertStringContainsString('catatan ke kurator', $html);
+    }
+
+    public function test_registrar_edit_menerbitkan_nomor_bukan_teruskan_ke_kurator(): void
+    {
+        $this->actingAs($this->seededUser('registrar@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
+
+        $html = view('filament.components.wizard-submit', ['record' => $record])->render();
+        $this->assertStringContainsString('Simpan &amp; Terbitkan Nomor Data', $html);
+        $this->assertStringNotContainsString('Kurator', $html);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+            ->callAction('simpanDanTerbitkanNomor', ['catatan' => 'disetujui']);
+
+        $record->refresh();
+        $this->assertSame(DataKoleksi::WORKFLOW_SELESAI, $record->workflow_status);
+        $this->assertNotNull($record->no_registrasi);
+        $this->assertSame('disetujui', $record->workflow_histories()->get()->last()->catatan);
+    }
+
+    public function test_nup_bmn_terkunci_untuk_data_entry(): void
+    {
+        $this->actingAs($this->seededUser('dataentry@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_DRAFT);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+            ->assertFormFieldIsDisabled('nup_bmn')
+            ->assertFormFieldDoesNotExist('catatan_workflow');
+    }
+}

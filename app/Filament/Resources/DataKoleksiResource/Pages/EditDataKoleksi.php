@@ -2,9 +2,14 @@
 
 namespace App\Filament\Resources\DataKoleksiResource\Pages;
 
+use App\Filament\Actions\WorkflowTimelineAction;
 use App\Filament\Resources\DataKoleksiResource;
+use App\Models\DataKoleksi;
 use Filament\Actions;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Validation\Rules\RequiredIf;
 
 class EditDataKoleksi extends EditRecord
 {
@@ -23,12 +28,11 @@ class EditDataKoleksi extends EditRecord
                 ->label('Teruskan ke Verifikator')
                 ->icon('heroicon-o-paper-airplane')
                 ->color('info')
-                ->visible(fn ($record) =>
-                    (auth()->user()?->isKurator() || auth()->user()?->can('workflow_teruskan_ke_verifikator')) &&
+                ->visible(fn ($record) => (auth()->user()?->isKurator() || auth()->user()?->can('workflow_teruskan_ke_verifikator')) &&
                     in_array($record->workflow_status, [
-                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_DRAFT,
+                        DataKoleksi::WORKFLOW_KURATOR,
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        DataKoleksi::WORKFLOW_DRAFT,
                     ])
                 )
                 ->modalHeading('Teruskan ke Verifikator?')
@@ -37,7 +41,7 @@ class EditDataKoleksi extends EditRecord
                     : 'Data akan diteruskan ke antrian Verifikator.')
                 ->modalSubmitActionLabel('Teruskan')
                 ->form([
-                    \Filament\Forms\Components\Textarea::make('catatan')
+                    Textarea::make('catatan')
                         ->label('Catatan untuk Verifikator (opsional)')
                         ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Verifikator membuka data ini.')
                         ->maxLength(500)
@@ -48,10 +52,10 @@ class EditDataKoleksi extends EditRecord
                         $this->save(shouldRedirect: false);
                     }
                     $this->record->moveWorkflowTo(
-                        \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        DataKoleksi::WORKFLOW_VERIFIKATOR,
                         $data['catatan'] ?? null,
                     );
-                    \Filament\Notifications\Notification::make()
+                    Notification::make()
                         ->success()->title('Data berhasil diteruskan ke Verifikator')->send();
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
@@ -61,18 +65,17 @@ class EditDataKoleksi extends EditRecord
                 ->label('Kembalikan ke Kurator')
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('danger')
-                ->visible(fn ($record) =>
-                    (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_kembalikan_ke_kurator')) &&
+                ->visible(fn ($record) => (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_kembalikan_ke_kurator')) &&
                     in_array($record->workflow_status, [
-                        \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                        \App\Models\DataKoleksi::WORKFLOW_KURATOR,
+                        DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        DataKoleksi::WORKFLOW_KURATOR,
                     ])
                 )
                 ->modalHeading('Kembalikan ke Kurator?')
                 ->modalSubmitActionLabel('Kembalikan')
                 ->form([
-                    \Filament\Forms\Components\Textarea::make('catatan')
+                    Textarea::make('catatan')
                         ->label('Catatan / Alasan Pengembalian ke Kurator')
                         ->helperText('Catatan ini tampil untuk Kurator saat membuka data ini.')
                         ->required()
@@ -81,15 +84,15 @@ class EditDataKoleksi extends EditRecord
                 ])
                 ->action(function ($record, array $data) {
                     $record->moveWorkflowTo(
-                        \App\Models\DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
                         $data['catatan'],
                     );
-                    \Filament\Notifications\Notification::make()
+                    Notification::make()
                         ->warning()->title('Data dikembalikan ke Kurator')->send();
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
-            \App\Filament\Actions\WorkflowTimelineAction::page(),
+            WorkflowTimelineAction::page(),
 
             Actions\ViewAction::make(),
             Actions\DeleteAction::make(),
@@ -110,7 +113,7 @@ class EditDataKoleksi extends EditRecord
             ->modalSubmitActionLabel('Simpan & Teruskan')
             ->modalCancelActionLabel('Batal')
             ->form([
-                \Filament\Forms\Components\Textarea::make('catatan')
+                Textarea::make('catatan')
                     ->label('Catatan untuk Kurator (opsional)')
                     ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Kurator membuka data ini.')
                     ->maxLength(500)
@@ -120,7 +123,7 @@ class EditDataKoleksi extends EditRecord
                 $this->record->workflowCatatan = filled($data['catatan'] ?? null)
                     ? trim($data['catatan'])
                     : null;
-                $this->targetWorkflowStatus = \App\Models\DataKoleksi::WORKFLOW_KURATOR;
+                $this->targetWorkflowStatus = DataKoleksi::WORKFLOW_KURATOR;
                 $this->save();
             });
     }
@@ -135,7 +138,7 @@ class EditDataKoleksi extends EditRecord
             ->modalSubmitActionLabel('Simpan & Teruskan')
             ->modalCancelActionLabel('Batal')
             ->form([
-                \Filament\Forms\Components\Textarea::make('catatan')
+                Textarea::make('catatan')
                     ->label('Catatan untuk Verifikator (opsional)')
                     ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Verifikator membuka data ini.')
                     ->maxLength(500)
@@ -146,10 +149,10 @@ class EditDataKoleksi extends EditRecord
                     $this->save(shouldRedirect: false);
                 }
                 $this->record->moveWorkflowTo(
-                    \App\Models\DataKoleksi::WORKFLOW_VERIFIKATOR,
+                    DataKoleksi::WORKFLOW_VERIFIKATOR,
                     $data['catatan'] ?? null,
                 );
-                \Filament\Notifications\Notification::make()
+                Notification::make()
                     ->success()->title('Data berhasil disimpan dan diteruskan ke Verifikator')->send();
                 $this->redirect(static::getResource()::getUrl('index'));
             });
@@ -165,7 +168,7 @@ class EditDataKoleksi extends EditRecord
             ->modalSubmitActionLabel('Simpan & Teruskan')
             ->modalCancelActionLabel('Batal')
             ->form([
-                \Filament\Forms\Components\Textarea::make('catatan')
+                Textarea::make('catatan')
                     ->label('Catatan untuk Registrar (opsional)')
                     ->helperText('Boleh dikosongkan. Bila diisi, catatan tampil saat Registrar membuka data ini.')
                     ->maxLength(500)
@@ -176,33 +179,67 @@ class EditDataKoleksi extends EditRecord
                     $this->save(shouldRedirect: false);
                 }
                 $this->record->moveWorkflowTo(
-                    \App\Models\DataKoleksi::WORKFLOW_REGISTRAR,
+                    DataKoleksi::WORKFLOW_REGISTRAR,
                     $data['catatan'] ?? null,
                 );
-                \Filament\Notifications\Notification::make()
+                Notification::make()
                     ->success()->title('Data berhasil disimpan dan diteruskan ke Registrar')->send();
                 $this->redirect(static::getResource()::getUrl('index'));
             });
     }
 
+    public function simpanDanTerbitkanNomorAction(): Actions\Action
+    {
+        return Actions\Action::make('simpanDanTerbitkanNomor')
+            ->visible(fn () => auth()->user()?->isRegistrar()
+                && $this->record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR)
+            ->modalHeading('Simpan & Terbitkan Nomor Data?')
+            ->modalDescription(fn () => ($this->isFormDirty()
+                ? 'Perubahan pada form akan ikut disimpan. '
+                : '')
+                .'Nomor Registrasi dan Nomor Inventaris akan diterbitkan otomatis oleh sistem, lalu data ditandai selesai.')
+            ->modalSubmitActionLabel('Simpan & Terbitkan')
+            ->modalCancelActionLabel('Batal')
+            ->form([
+                Textarea::make('catatan')
+                    ->label('Catatan Persetujuan (opsional)')
+                    ->helperText('Boleh dikosongkan. Bila diisi, catatan tersimpan di riwayat data ini.')
+                    ->maxLength(500)
+                    ->rows(3),
+            ])
+            ->action(function (array $data) {
+                if ($this->isFormDirty()) {
+                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+                }
+                $this->record->terbitkanNomor($data['catatan'] ?? null);
+                Notification::make()
+                    ->success()
+                    ->title('Data disimpan & nomor berhasil diterbitkan')
+                    ->body("No. Registrasi: {$this->record->no_registrasi}"
+                        .($this->record->no_inventaris ? " · No. Inventaris: {$this->record->no_inventaris}" : ''))
+                    ->send();
+                $this->redirect(static::getResource()::getUrl('index'));
+            });
+    }
 
     public ?string $targetWorkflowStatus = null;
+
     public bool $isSavingDraft = false;
 
     public function saveWithStatus(string $status): void
     {
         $this->targetWorkflowStatus = $status === 'kurator'
-            ? \App\Models\DataKoleksi::WORKFLOW_KURATOR
-            : \App\Models\DataKoleksi::WORKFLOW_DRAFT;
+            ? DataKoleksi::WORKFLOW_KURATOR
+            : DataKoleksi::WORKFLOW_DRAFT;
 
-        $this->isSavingDraft = ($this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_DRAFT);
+        $this->isSavingDraft = ($this->targetWorkflowStatus === DataKoleksi::WORKFLOW_DRAFT);
 
         $this->save();
     }
 
     public function validate($rules = null, $messages = [], $attributes = []): array
     {
-        if ($this->isSavingDraft || $this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_DRAFT) {
+        if ($this->isSavingDraft || $this->targetWorkflowStatus === DataKoleksi::WORKFLOW_DRAFT) {
             if (is_array($rules)) {
                 $rules = $this->stripRequiredRules($rules);
             }
@@ -213,7 +250,7 @@ class EditDataKoleksi extends EditRecord
 
     public function validateOnly($field, $rules = null, $messages = [], $attributes = [], $dataOverrides = [])
     {
-        if ($this->isSavingDraft || $this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_DRAFT) {
+        if ($this->isSavingDraft || $this->targetWorkflowStatus === DataKoleksi::WORKFLOW_DRAFT) {
             if (is_array($rules)) {
                 $rules = $this->stripRequiredRules($rules);
             }
@@ -236,9 +273,10 @@ class EditDataKoleksi extends EditRecord
                             str_starts_with($rule, 'required_unless')
                         );
                     }
-                    if ($rule instanceof \Illuminate\Validation\Rules\RequiredIf) {
+                    if ($rule instanceof RequiredIf) {
                         return false;
                     }
+
                     return true;
                 });
                 $newRules[$field] = array_values($filtered);
@@ -267,7 +305,6 @@ class EditDataKoleksi extends EditRecord
         return $newRules;
     }
 
-
     protected function getFormActions(): array
     {
         return [];
@@ -275,19 +312,13 @@ class EditDataKoleksi extends EditRecord
 
     protected function getSavedNotificationTitle(): ?string
     {
-        return $this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_KURATOR
+        return $this->targetWorkflowStatus === DataKoleksi::WORKFLOW_KURATOR
             ? 'Data berhasil diperbarui dan diteruskan ke Kurator'
             : 'Draft berhasil diperbarui';
     }
 
     protected function beforeSave(): void
     {
-        // Catatan opsional dari wizard ikut disimpan ke riwayat workflow
-        // ketika data diteruskan ke Kurator.
-        $this->record->workflowCatatan = filled($this->data['catatan_workflow'] ?? null)
-            ? trim($this->data['catatan_workflow'])
-            : null;
-
         $data = $this->data;
 
         if ($data['ruang_penyimpanan'] === 'Non Storage') {
@@ -314,14 +345,14 @@ class EditDataKoleksi extends EditRecord
 
         unset($data['pulau_luar'], $data['propinsi_luar'], $data['kota_luar']);
 
-        $data['umur_geologi'] = \App\Models\DataKoleksi::buildUmurGeologiRingkasan(
+        $data['umur_geologi'] = DataKoleksi::buildUmurGeologiRingkasan(
             $data['umur_geologi_bawah_id'] ?? null,
             $data['umur_geologi_atas_id'] ?? null,
         );
 
         if ($this->targetWorkflowStatus) {
             $data['workflow_status'] = $this->targetWorkflowStatus;
-            if ($this->targetWorkflowStatus === \App\Models\DataKoleksi::WORKFLOW_KURATOR) {
+            if ($this->targetWorkflowStatus === DataKoleksi::WORKFLOW_KURATOR) {
                 $data['catatan_return'] = null;
             }
         }

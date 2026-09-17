@@ -4,7 +4,16 @@
 @endphp
 
 <div class="flex flex-wrap items-center gap-3">
-    @if ($user?->isKurator())
+    @if ($user?->isRegistrar() && $record?->workflow_status === \App\Models\DataKoleksi::WORKFLOW_REGISTRAR)
+        {{-- Registrar: tahap akhir, tidak diteruskan ke mana pun --}}
+        <x-filament::button
+            wire:click="mountAction('simpanDanTerbitkanNomor')"
+            type="button"
+            color="success"
+        >
+            Simpan &amp; Terbitkan Nomor Data
+        </x-filament::button>
+    @elseif ($user?->isKurator())
         {{-- Kurator --}}
         <x-filament::button
             wire:click="mountAction('simpanKeVerifikator')"

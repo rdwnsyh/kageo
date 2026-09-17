@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\Concerns\Blameable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\LogOptions;
@@ -16,30 +16,40 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class DataKoleksi extends Model implements HasMedia
 {
-    use InteractsWithMedia, LogsActivity, Blameable;
+    use Blameable, InteractsWithMedia, LogsActivity;
 
     // ─── Workflow Status Constants ────────────────────────────────────────────
     /** Data baru dientry, belum dikirim ke kurator */
     const WORKFLOW_DRAFT = 'draft';
+
     /** Menunggu review kurator */
     const WORKFLOW_KURATOR = 'kurator';
+
     /** Menunggu verifikasi (verifikator_type sudah ditentukan) */
     const WORKFLOW_VERIFIKATOR = 'verifikator';
+
     /** Menunggu penetapan registrar */
     const WORKFLOW_REGISTRAR = 'registrar';
+
     /** Selesai — nomor registrasi & inventaris sudah diterbitkan */
     const WORKFLOW_SELESAI = 'selesai';
+
     /** Dikembalikan oleh verifikator ke kurator */
     const WORKFLOW_KEMBALI_KE_KURATOR = 'dikembalikan_ke_kurator';
+
     /** Dikembalikan oleh registrar ke verifikator */
     const WORKFLOW_KEMBALI_KE_VERIFIKATOR = 'dikembalikan_ke_verifikator';
 
     // ─── Verifikator Type Constants ───────────────────────────────────────────
-    const VERIF_BATUAN_MINERAL          = 'Verifikator Batuan & Mineral';
-    const VERIF_MANFAAT_BENCANA         = 'Verifikator Manfaat dan Bencana Geologi';
-    const VERIF_VERTEBRATA              = 'Verifikator Vertebrata';
+    const VERIF_BATUAN_MINERAL = 'Verifikator Batuan & Mineral';
+
+    const VERIF_MANFAAT_BENCANA = 'Verifikator Manfaat dan Bencana Geologi';
+
+    const VERIF_VERTEBRATA = 'Verifikator Vertebrata';
+
     const VERIF_INVERTEBRATA_MIKROFOSIL = 'Verifikator Invertebrata & Mikrofosil';
-    const VERIF_PALEOBOTANI             = 'Verifikator Paleobotani';
+
+    const VERIF_PALEOBOTANI = 'Verifikator Paleobotani';
 
     protected $fillable = [
         'kategori_bmn',
@@ -235,7 +245,7 @@ class DataKoleksi extends Model implements HasMedia
 
     protected $casts = [
         'gambar' => 'array',
-        'lembar_peta_geologi' => 'array'
+        'lembar_peta_geologi' => 'array',
     ];
 
     public function getPropinsiAttribute($value)
@@ -246,6 +256,7 @@ class DataKoleksi extends Model implements HasMedia
         if (is_numeric($value)) {
             return null;
         }
+
         return $value;
     }
 
@@ -257,6 +268,7 @@ class DataKoleksi extends Model implements HasMedia
         if (preg_match('/^\d+\.\d+$/', $value) || is_numeric($value)) {
             return null;
         }
+
         return $value;
     }
 
@@ -280,9 +292,10 @@ class DataKoleksi extends Model implements HasMedia
 
         // Try standard formats like DD-MM-YYYY or YYYY-MM-DD
         if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $normalized, $matches)) {
-            $tgl = (int)$matches[3];
-            $bulan = (int)$matches[2];
-            $tahun = (int)$matches[1];
+            $tgl = (int) $matches[3];
+            $bulan = (int) $matches[2];
+            $tahun = (int) $matches[1];
+
             return [
                 'tgl' => $tgl > 0 ? $tgl : null,
                 'bulan' => $bulan > 0 ? $bulan : null,
@@ -290,9 +303,10 @@ class DataKoleksi extends Model implements HasMedia
             ];
         }
         if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $normalized, $matches)) {
-            $tgl = (int)$matches[1];
-            $bulan = (int)$matches[2];
-            $tahun = (int)$matches[3];
+            $tgl = (int) $matches[1];
+            $bulan = (int) $matches[2];
+            $tahun = (int) $matches[3];
+
             return [
                 'tgl' => $tgl > 0 ? $tgl : null,
                 'bulan' => $bulan > 0 ? $bulan : null,
@@ -300,8 +314,9 @@ class DataKoleksi extends Model implements HasMedia
             ];
         }
         if (preg_match('/^(\d{2})-(\d{4})$/', $normalized, $matches)) {
-            $bulan = (int)$matches[1];
-            $tahun = (int)$matches[2];
+            $bulan = (int) $matches[1];
+            $tahun = (int) $matches[2];
+
             return [
                 'tgl' => null,
                 'bulan' => $bulan > 0 ? $bulan : null,
@@ -309,8 +324,9 @@ class DataKoleksi extends Model implements HasMedia
             ];
         }
         if (preg_match('/^(\d{4})-(\d{2})$/', $normalized, $matches)) {
-            $bulan = (int)$matches[2];
-            $tahun = (int)$matches[1];
+            $bulan = (int) $matches[2];
+            $tahun = (int) $matches[1];
+
             return [
                 'tgl' => null,
                 'bulan' => $bulan > 0 ? $bulan : null,
@@ -318,7 +334,7 @@ class DataKoleksi extends Model implements HasMedia
             ];
         }
         if (is_numeric($value)) {
-            return ['tgl' => null, 'bulan' => null, 'tahun' => (int)$value];
+            return ['tgl' => null, 'bulan' => null, 'tahun' => (int) $value];
         }
 
         return ['tgl' => null, 'bulan' => null, 'tahun' => $value];
@@ -327,15 +343,15 @@ class DataKoleksi extends Model implements HasMedia
     public static function formatTahunPerolehan(?string $value): string
     {
         $parsed = self::parseTahunPerolehan($value);
-        
+
         $parts = [];
-        if (!empty($parsed['tgl'])) {
+        if (! empty($parsed['tgl'])) {
             $parts[] = str_pad($parsed['tgl'], 2, '0', STR_PAD_LEFT);
         }
-        if (!empty($parsed['bulan'])) {
+        if (! empty($parsed['bulan'])) {
             $parts[] = str_pad($parsed['bulan'], 2, '0', STR_PAD_LEFT);
         }
-        if (!empty($parsed['tahun'])) {
+        if (! empty($parsed['tahun'])) {
             $parts[] = $parsed['tahun'];
         }
 
@@ -393,11 +409,11 @@ class DataKoleksi extends Model implements HasMedia
             $nextNumber = ((int) $matches[1]) + 1;
         }
 
-        $candidate = 'MGB' . str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+        $candidate = 'MGB'.str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
 
         while (self::where('no_registrasi', $candidate)->exists()) {
             $nextNumber++;
-            $candidate = 'MGB' . str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+            $candidate = 'MGB'.str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
         }
 
         return $candidate;
@@ -412,8 +428,8 @@ class DataKoleksi extends Model implements HasMedia
         $castType = DB::getDriverName() === 'pgsql' ? 'INTEGER' : 'UNSIGNED';
 
         $lastRecord = self::query()
-            ->where('no_inventaris', 'like', $prefix . '%')
-            ->orderByRaw('CAST(SUBSTRING(no_inventaris, ' . (strlen($prefix) + 1) . ") AS {$castType}) DESC")
+            ->where('no_inventaris', 'like', $prefix.'%')
+            ->orderByRaw('CAST(SUBSTRING(no_inventaris, '.(strlen($prefix) + 1).") AS {$castType}) DESC")
             ->first();
 
         $nextNumber = 1;
@@ -424,11 +440,11 @@ class DataKoleksi extends Model implements HasMedia
             }
         }
 
-        $candidate = $prefix . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+        $candidate = $prefix.str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
 
         while (self::where('no_inventaris', $candidate)->exists()) {
             $nextNumber++;
-            $candidate = $prefix . str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+            $candidate = $prefix.str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
         }
 
         return $candidate;
@@ -489,13 +505,13 @@ class DataKoleksi extends Model implements HasMedia
     public static function workflowStatusLabels(): array
     {
         return [
-            self::WORKFLOW_DRAFT                    => 'Draft',
-            self::WORKFLOW_KURATOR                  => 'Menunggu Kurator',
-            self::WORKFLOW_VERIFIKATOR              => 'Menunggu Verifikator',
-            self::WORKFLOW_REGISTRAR                => 'Menunggu Registrar',
-            self::WORKFLOW_SELESAI                  => 'Selesai',
-            self::WORKFLOW_KEMBALI_KE_KURATOR       => 'Dikembalikan ke Kurator',
-            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR   => 'Dikembalikan ke Verifikator',
+            self::WORKFLOW_DRAFT => 'Draft',
+            self::WORKFLOW_KURATOR => 'Menunggu Kurator',
+            self::WORKFLOW_VERIFIKATOR => 'Menunggu Verifikator',
+            self::WORKFLOW_REGISTRAR => 'Menunggu Registrar',
+            self::WORKFLOW_SELESAI => 'Selesai',
+            self::WORKFLOW_KEMBALI_KE_KURATOR => 'Dikembalikan ke Kurator',
+            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR => 'Dikembalikan ke Verifikator',
         ];
     }
 
@@ -505,14 +521,14 @@ class DataKoleksi extends Model implements HasMedia
     public static function workflowStatusColor(string $status): string
     {
         return match ($status) {
-            self::WORKFLOW_DRAFT                    => 'gray',
-            self::WORKFLOW_KURATOR                  => 'warning',
-            self::WORKFLOW_VERIFIKATOR              => 'info',
-            self::WORKFLOW_REGISTRAR                => 'primary',
-            self::WORKFLOW_SELESAI                  => 'success',
+            self::WORKFLOW_DRAFT => 'gray',
+            self::WORKFLOW_KURATOR => 'warning',
+            self::WORKFLOW_VERIFIKATOR => 'info',
+            self::WORKFLOW_REGISTRAR => 'primary',
+            self::WORKFLOW_SELESAI => 'success',
             self::WORKFLOW_KEMBALI_KE_KURATOR,
-            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR   => 'danger',
-            default                                 => 'gray',
+            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR => 'danger',
+            default => 'gray',
         };
     }
 
@@ -569,11 +585,41 @@ class DataKoleksi extends Model implements HasMedia
             $this->update(array_merge([
                 'workflow_status' => $status,
                 // Kolom catatan_return tetap dipakai khusus untuk pengembalian.
-                'catatan_return'  => self::isReturnStatus($status) ? $this->workflowCatatan : null,
+                'catatan_return' => self::isReturnStatus($status) ? $this->workflowCatatan : null,
             ], $attributes));
         } finally {
             $this->workflowCatatan = null;
         }
+    }
+
+    /**
+     * Persetujuan Registrar: terbitkan no. registrasi & inventaris lalu
+     * tandai data selesai. Nomor yang diberikan (mis. yang sudah ditampilkan
+     * di modal) digeser maju bila ternyata sudah dipakai data lain.
+     */
+    public function terbitkanNomor(?string $catatan = null, ?string $noRegistrasi = null, ?string $noInventaris = null): void
+    {
+        $noReg = $noRegistrasi ?: self::generateNextNoRegistrasi();
+        $noInv = $noInventaris ?: self::generateNextNoInventaris($this->kode_koleksi);
+
+        while (self::where('no_registrasi', $noReg)->whereKeyNot($this->getKey())->exists()) {
+            $nextNum = ((int) substr($noReg, 3)) + 1;
+            $noReg = 'MGB'.str_pad($nextNum, 8, '0', STR_PAD_LEFT);
+        }
+
+        if ($this->kode_koleksi && $noInv) {
+            $prefix = $this->kode_koleksi;
+            while (self::where('no_inventaris', $noInv)->whereKeyNot($this->getKey())->exists()) {
+                $numStr = substr($noInv, strlen($prefix));
+                $nextNum = is_numeric($numStr) ? ((int) $numStr + 1) : 1;
+                $noInv = $prefix.str_pad($nextNum, 6, '0', STR_PAD_LEFT);
+            }
+        }
+
+        $this->moveWorkflowTo(self::WORKFLOW_SELESAI, $catatan, [
+            'no_registrasi' => $noReg,
+            'no_inventaris' => $noInv,
+        ]);
     }
 
     public static function isReturnStatus(?string $status): bool
@@ -599,9 +645,9 @@ class DataKoleksi extends Model implements HasMedia
 
         $this->workflow_histories()->create([
             'from_status' => $from,
-            'to_status'   => $to,
-            'user_id'     => Auth::id(),
-            'catatan'     => $catatan ?? (self::isReturnStatus($to) ? $this->catatan_return : null),
+            'to_status' => $to,
+            'user_id' => Auth::id(),
+            'catatan' => $catatan ?? (self::isReturnStatus($to) ? $this->catatan_return : null),
         ]);
     }
 
@@ -625,7 +671,7 @@ class DataKoleksi extends Model implements HasMedia
         if (filled($this->catatan_return) && self::isReturnStatus($this->workflow_status)) {
             return new WorkflowHistory([
                 'to_status' => $this->workflow_status,
-                'catatan'   => $this->catatan_return,
+                'catatan' => $this->catatan_return,
             ]);
         }
 
@@ -642,28 +688,28 @@ class DataKoleksi extends Model implements HasMedia
         return [
             self::WORKFLOW_DRAFT => [
                 'label' => 'Entry Data',
-                'role'  => 'Petugas Data Entry',
-                'icon'  => 'heroicon-o-pencil-square',
+                'role' => 'Petugas Data Entry',
+                'icon' => 'heroicon-o-pencil-square',
             ],
             self::WORKFLOW_KURATOR => [
                 'label' => 'Kurasi',
-                'role'  => 'Kurator',
-                'icon'  => 'heroicon-o-magnifying-glass',
+                'role' => 'Kurator',
+                'icon' => 'heroicon-o-magnifying-glass',
             ],
             self::WORKFLOW_VERIFIKATOR => [
                 'label' => 'Verifikasi',
-                'role'  => 'Verifikator',
-                'icon'  => 'heroicon-o-shield-check',
+                'role' => 'Verifikator',
+                'icon' => 'heroicon-o-shield-check',
             ],
             self::WORKFLOW_REGISTRAR => [
                 'label' => 'Penetapan & Registrasi',
-                'role'  => 'Registrar',
-                'icon'  => 'heroicon-o-clipboard-document-check',
+                'role' => 'Registrar',
+                'icon' => 'heroicon-o-clipboard-document-check',
             ],
             self::WORKFLOW_SELESAI => [
                 'label' => 'Selesai',
-                'role'  => 'Nomor registrasi & inventaris terbit',
-                'icon'  => 'heroicon-o-check-badge',
+                'role' => 'Nomor registrasi & inventaris terbit',
+                'icon' => 'heroicon-o-check-badge',
             ],
         ];
     }
@@ -675,14 +721,14 @@ class DataKoleksi extends Model implements HasMedia
     public static function workflowStageIndex(?string $status): ?int
     {
         return match ($status) {
-            self::WORKFLOW_DRAFT                    => 0,
+            self::WORKFLOW_DRAFT => 0,
             self::WORKFLOW_KURATOR,
-            self::WORKFLOW_KEMBALI_KE_KURATOR       => 1,
+            self::WORKFLOW_KEMBALI_KE_KURATOR => 1,
             self::WORKFLOW_VERIFIKATOR,
-            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR   => 2,
-            self::WORKFLOW_REGISTRAR                => 3,
-            self::WORKFLOW_SELESAI                  => 4,
-            default                                 => null,
+            self::WORKFLOW_KEMBALI_KE_VERIFIKATOR => 2,
+            self::WORKFLOW_REGISTRAR => 3,
+            self::WORKFLOW_SELESAI => 4,
+            default => null,
         };
     }
 
@@ -701,7 +747,7 @@ class DataKoleksi extends Model implements HasMedia
      * Rangkuman timeline untuk ditampilkan di modal:
      * kerangka tahapan + daftar kejadian kronologis.
      *
-     * @return array{steps: array<int, array<string, mixed>>, events: \Illuminate\Support\Collection, progress: int, current: array{status: string, label: string, color: string}}
+     * @return array{steps: array<int, array<string, mixed>>, events: Collection, progress: int, current: array{status: string, label: string, color: string}}
      */
     public function workflowTimeline(): array
     {
@@ -731,32 +777,43 @@ class DataKoleksi extends Model implements HasMedia
                     && ($entered === null || $event->id > $entered->id))
                 ->last();
 
+            // Catatan penerusan dan alasan pengembalian dipisah, masing-masing
+            // diambil yang terbaru, supaya keduanya tetap terlihat.
+            $enteredEvents = $events->filter(
+                fn (WorkflowHistory $event) => self::workflowStageIndex($event->to_status) === $index && filled($event->catatan)
+            );
+            $forwardNote = $enteredEvents->reject(fn (WorkflowHistory $event) => self::isReturnStatus($event->to_status))->last();
+            $returnNote = $enteredEvents->filter(fn (WorkflowHistory $event) => self::isReturnStatus($event->to_status))->last();
+
             $steps[] = [
                 ...$step,
                 'state' => match (true) {
                     $index < $currentIndex, $isSelesai => 'done',
-                    $index === $currentIndex           => 'current',
+                    $index === $currentIndex => 'current',
                     // Tahapan di depan yang pernah dilalui lalu datanya dikembalikan.
-                    $entered !== null                  => 'revisit',
-                    default                            => 'pending',
+                    $entered !== null => 'revisit',
+                    default => 'pending',
                 },
                 'is_last' => $isLastStep,
                 // Tahapan terakhir tidak punya "keluar" — pelakunya adalah yang menyetujui.
-                'at'      => $isLastStep ? null : $entered?->created_at,
+                'at' => $isLastStep ? null : $entered?->created_at,
                 'done_at' => $isLastStep ? $entered?->created_at : $completed?->created_at,
                 'done_by' => $isLastStep ? $entered?->actor : $completed?->actor,
-                'note'    => $entered?->catatan,
+                'note' => $forwardNote?->catatan,
+                'note_by' => $forwardNote?->actor,
+                'return_note' => $returnNote?->catatan,
+                'return_by' => $returnNote?->actor,
             ];
         }
 
         return [
-            'steps'    => $steps,
-            'events'   => $events->reverse()->values(), // relasi sudah urut naik → dibalik jadi terbaru dulu
+            'steps' => $steps,
+            'events' => $events->reverse()->values(), // relasi sudah urut naik → dibalik jadi terbaru dulu
             'progress' => $lastStepIndex > 0 ? (int) round($currentIndex / $lastStepIndex * 100) : 0,
-            'current'  => [
+            'current' => [
                 'status' => $current,
-                'label'  => self::workflowStatusLabels()[$current] ?? $current,
-                'color'  => self::workflowStatusColor($current),
+                'label' => self::workflowStatusLabels()[$current] ?? $current,
+                'color' => self::workflowStatusColor($current),
             ],
         ];
     }

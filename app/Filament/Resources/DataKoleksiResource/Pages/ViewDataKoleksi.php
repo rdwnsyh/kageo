@@ -2,9 +2,13 @@
 
 namespace App\Filament\Resources\DataKoleksiResource\Pages;
 
+use App\Filament\Actions\WorkflowTimelineAction;
 use App\Filament\Resources\DataKoleksiResource;
 use App\Models\DataKoleksi;
 use Filament\Actions;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewDataKoleksi extends ViewRecord
@@ -68,8 +72,7 @@ class ViewDataKoleksi extends ViewRecord
                 ->label('Approve & Terbitkan Nomor')
                 ->icon('heroicon-o-check-badge')
                 ->color('success')
-                ->visible(fn ($record) =>
-                    (auth()->user()?->isRegistrar() || auth()->user()?->can('workflow_approve_registrar')) &&
+                ->visible(fn ($record) => (auth()->user()?->isRegistrar() || auth()->user()?->can('workflow_approve_registrar')) &&
                     $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR
                 )
                 ->modalHeading('🎉 Persetujuan Penerbitan Nomor')
@@ -81,17 +84,17 @@ class ViewDataKoleksi extends ViewRecord
                     $noInv = DataKoleksi::generateNextNoInventaris($record->kode_koleksi);
 
                     return [
-                        \Filament\Forms\Components\TextInput::make('no_registrasi')
+                        TextInput::make('no_registrasi')
                             ->label('No. Registrasi')
                             ->default($noReg)
                             ->readOnly()
                             ->required(),
-                        \Filament\Forms\Components\TextInput::make('no_inventaris')
+                        TextInput::make('no_inventaris')
                             ->label('No. Inventaris')
                             ->default($noInv ?? '-')
                             ->readOnly()
                             ->required(),
-                        \Filament\Forms\Components\Textarea::make('catatan')
+                        Textarea::make('catatan')
                             ->label('Catatan Persetujuan (opsional)')
                             ->helperText('Boleh dikosongkan. Bila diisi, catatan tersimpan di riwayat data ini.')
                             ->maxLength(500)
@@ -99,34 +102,13 @@ class ViewDataKoleksi extends ViewRecord
                     ];
                 })
                 ->action(function ($record, array $data) {
-                    $noReg = $data['no_registrasi'];
-                    $noInv = $data['no_inventaris'] === '-' ? null : $data['no_inventaris'];
-
-                    // Pastikan tidak duplikat dengan record lain di DB
-                    while (DataKoleksi::where('no_registrasi', $noReg)->where('id', '!=', $record->id)->exists()) {
-                        $nextNum = ((int) substr($noReg, 3)) + 1;
-                        $noReg = 'MGB' . str_pad($nextNum, 8, '0', STR_PAD_LEFT);
-                    }
-
-                    if ($record->kode_koleksi && $noInv) {
-                        $prefix = $record->kode_koleksi;
-                        while (DataKoleksi::where('no_inventaris', $noInv)->where('id', '!=', $record->id)->exists()) {
-                            $numStr = substr($noInv, strlen($prefix));
-                            $nextNum = is_numeric($numStr) ? ((int) $numStr + 1) : 1;
-                            $noInv = $prefix . str_pad($nextNum, 6, '0', STR_PAD_LEFT);
-                        }
-                    }
-
-                    $record->moveWorkflowTo(
-                        DataKoleksi::WORKFLOW_SELESAI,
+                    $record->terbitkanNomor(
                         $data['catatan'] ?? null,
-                        [
-                            'no_registrasi' => $noReg,
-                            'no_inventaris' => $noInv,
-                        ],
+                        $data['no_registrasi'],
+                        $data['no_inventaris'] === '-' ? null : $data['no_inventaris'],
                     );
 
-                    \Filament\Notifications\Notification::make()
+                    Notification::make()
                         ->success()
                         ->title('Data disetujui & nomor berhasil diterbitkan!')
                         ->send();
@@ -139,14 +121,13 @@ class ViewDataKoleksi extends ViewRecord
                 ->label('Kembalikan ke Verifikator')
                 ->icon('heroicon-o-arrow-uturn-left')
                 ->color('danger')
-                ->visible(fn ($record) =>
-                    (auth()->user()?->isRegistrar() || auth()->user()?->can('workflow_kembalikan_ke_verifikator')) &&
+                ->visible(fn ($record) => (auth()->user()?->isRegistrar() || auth()->user()?->can('workflow_kembalikan_ke_verifikator')) &&
                     $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR
                 )
                 ->modalHeading('Kembalikan ke Verifikator?')
                 ->modalSubmitActionLabel('Kembalikan')
                 ->form([
-                    \Filament\Forms\Components\Textarea::make('catatan')
+                    Textarea::make('catatan')
                         ->label('Catatan / Alasan Pengembalian ke Verifikator')
                         ->helperText('Catatan ini tampil untuk Verifikator saat membuka data ini.')
                         ->required()
@@ -158,12 +139,12 @@ class ViewDataKoleksi extends ViewRecord
                         DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
                         $data['catatan'],
                     );
-                    \Filament\Notifications\Notification::make()
+                    Notification::make()
                         ->warning()->title('Data dikembalikan ke Verifikator')->send();
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
-            \App\Filament\Actions\WorkflowTimelineAction::page(),
+            WorkflowTimelineAction::page(),
 
             Actions\EditAction::make()
                 ->visible($canEditOrDelete),
