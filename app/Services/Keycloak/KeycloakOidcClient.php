@@ -62,9 +62,12 @@ class KeycloakOidcClient extends OpenIDConnectClient
 
     public static function postLogoutRedirectUri(): string
     {
-        // Default ke halaman login panel admin (bukan /login publik) agar user
-        // langsung melihat form login setelah logout SSO selesai.
-        return config('keycloak.post_logout_redirect_uri') ?: route('filament.admin.auth.login');
+        // Default ke /login (ikut host + APP_BASE_PATH) karena HANYA URL itu
+        // yang terdaftar sebagai Valid Post Logout Redirect URI di Keycloak
+        // (lihat docs/sso-keycloak.md). URL lain, termasuk /admin/login,
+        // ditolak Keycloak dengan "Invalid redirect uri" (HTTP 400) sehingga
+        // user tertahan di halaman error Keycloak setelah logout.
+        return config('keycloak.post_logout_redirect_uri') ?: route('login');
     }
 
     /**
