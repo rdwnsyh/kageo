@@ -111,7 +111,10 @@ class KeycloakOidcClient extends OpenIDConnectClient
     {
         return [
             'url' => $this->lastRequestUrl,
-            'http_code' => $this->getResponseCode(),
+            // Properti, bukan getResponseCode(): getter bawaan bertipe int dan
+            // melempar TypeError kalau autentikasi gagal sebelum ada request
+            // HTTP sama sekali — log error malah berubah jadi HTTP 500.
+            'http_code' => $this->responseCode,
             'content_type' => $this->getResponseContentType(),
             'body' => Str::limit((string) $this->lastResponseBody, 500),
         ];
