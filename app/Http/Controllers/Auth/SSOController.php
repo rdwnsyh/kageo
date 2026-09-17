@@ -46,6 +46,10 @@ class SSOController extends Controller
                 ->with('error', 'Login SSO belum tersedia. Silakan gunakan email dan password.');
         }
 
+        // Dipakai callback untuk mengukur jeda login -> callback (diagnosis
+        // "Code not valid" karena code kedaluwarsa).
+        session(['sso_started_at' => microtime(true)]);
+
         try {
             KeycloakOidcClient::make()->authenticate();
         } catch (OidcRedirectRequired $redirect) {
@@ -82,6 +86,8 @@ class SSOController extends Controller
         }
 
         $oidc = KeycloakOidcClient::make();
+        $startedAt = session()->pull('sso_started_at');
+        $exchangeStart = microtime(true);
 
         try {
             $oidc->authenticate();
@@ -90,13 +96,31 @@ class SSOController extends Controller
             // ikut redirect di sini supaya tidak terjadi loop diam-diam.
             return redirect()->route('login.sso');
         } catch (Throwable $e) {
-            Log::error('SSO: autentikasi gagal', [
+            $context = [
                 'error' => $e->getMessage(),
                 'last_response' => $oidc->lastResponseSummary(),
-            ]);
+                'detik_sejak_login_sso' => $startedAt ? round($exchangeStart - $startedAt, 2) : null,
+                'detik_tukar_code' => round(microtime(true) - $exchangeStart, 2),
+            ];
+
+            // "Code not valid" (invalid_grant): code sudah terpakai/kedaluwarsa.
+            // Sesi Keycloak user biasanya masih hidup, jadi mengulang alur login
+            // sekali akan langsung menghasilkan code baru tanpa isi form lagi.
+            // Flag sesi mencegah loop kalau kegagalannya menetap.
+            if (str_contains($e->getMessage(), 'Code not valid') && ! session()->pull('sso_code_retried')) {
+                Log::warning('SSO: code ditolak, mengulang login sekali', $context);
+                session(['sso_code_retried' => true]);
+
+                return redirect()->route('login.sso');
+            }
+
+            session()->forget('sso_code_retried');
+            Log::error('SSO: autentikasi gagal', $context);
 
             return redirect()->route('login')->with('error', 'Gagal autentikasi SSO.');
         }
+
+        session()->forget('sso_code_retried');
 
         try {
             $userInfo = $oidc->requestUserInfo();
