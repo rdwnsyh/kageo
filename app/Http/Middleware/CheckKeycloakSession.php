@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -82,6 +83,19 @@ class CheckKeycloakSession
             if ($idToken = $response->json('id_token')) {
                 $request->session()->put('keycloak_id_token', $idToken);
             }
+
+            return null;
+        }
+
+        // Hanya invalid_grant (refresh token/sesi pusat sudah mati) yang jadi
+        // alasan logout. 5xx Keycloak atau HTML 403 dari WAF ESDM bukan bukti
+        // sesi pusat berakhir — perlakukan seperti gangguan jaringan.
+        if ($response->json('error') !== 'invalid_grant') {
+            Log::warning('SSO: refresh token gagal tanpa invalid_grant, sesi lokal dipertahankan', [
+                'user_id' => Auth::id(),
+                'status' => $response->status(),
+                'body' => Str::limit($response->body(), 300),
+            ]);
 
             return null;
         }

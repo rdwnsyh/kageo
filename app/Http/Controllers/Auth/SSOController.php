@@ -85,6 +85,27 @@ class SSOController extends Controller
                 ->with('error', 'Login SSO dibatalkan atau ditolak oleh server ESDM.');
         }
 
+        // Jumbojett menukar code ke Keycloak DULU baru mencocokkan state. URL
+        // callback basi (tombol back / refresh / riwayat browser setelah
+        // logout) jadi tetap dikirim ke Keycloak dan berakhir "User session
+        // not found" / "Code not valid". Cocokkan state di sini supaya code
+        // yang bukan milik session ini tidak pernah ditukar.
+        if ($request->filled('code') && ! $this->stateMatches($request)) {
+            if (Auth::check()) {
+                return redirect()->to(static::redirectAfterLoginUrl());
+            }
+
+            Log::info('SSO: callback tanpa state yang cocok (URL basi), code tidak ditukar', [
+                'ada_state_di_session' => filled(session('openid_connect_state')),
+            ]);
+
+            // Sengaja ke halaman login, BUKAN login.sso: kalau cookie session
+            // tidak tersimpan, state tak akan pernah cocok dan redirect ke
+            // login.sso berputar tanpa henti.
+            return redirect()->route('login')
+                ->with('warning', 'Sesi login SSO sudah kedaluwarsa. Silakan klik Login SSO lagi.');
+        }
+
         $oidc = KeycloakOidcClient::make();
         $startedAt = session()->pull('sso_started_at');
         $exchangeStart = microtime(true);
@@ -225,10 +246,16 @@ class SSOController extends Controller
                 return response()->json(['error' => 'Invalid logout token'], 400);
             }
 
-            $keycloakSid = $oidc->getSidFromBackChannel();
+            // Bukan getSidFromBackChannel(): getter itu bertipe string dan
+            // melempar TypeError bila logout token hanya membawa `sub`.
+            $keycloakSid = $oidc->getVerifiedClaims('sid');
 
-            if ($keycloakSid) {
+            if (is_string($keycloakSid) && $keycloakSid !== '') {
                 self::destroyMappedSession($keycloakSid);
+            } else {
+                Log::warning('BACK-CHANNEL: logout token tanpa sid, tidak ada sesi lokal yang dihancurkan.', [
+                    'sub' => $oidc->getVerifiedClaims('sub'),
+                ]);
             }
 
             return response()->json(['status' => 'success'], 200);
@@ -317,6 +344,19 @@ class SSOController extends Controller
         Cache::forget($cacheKey);
 
         Log::info("SUKSES BACK-CHANNEL: Sesi lokal {$localSessionId} (SID: {$keycloakSid}) dihancurkan.");
+    }
+
+    /**
+     * Apakah `state` di callback sama dengan yang disimpan saat login dimulai?
+     * Key-nya mengikuti Jumbojett (lihat KeycloakOidcClient::setSessionKey).
+     */
+    protected function stateMatches(Request $request): bool
+    {
+        $expected = session('openid_connect_state');
+        $given = $request->query('state');
+
+        return is_string($expected) && $expected !== ''
+            && is_string($given) && hash_equals($expected, $given);
     }
 
     /**

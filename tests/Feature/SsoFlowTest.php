@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Auth\SSOController;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+class SsoFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'keycloak.issuer' => 'https://sso.test/realms/dev',
+            'keycloak.client_id' => 'kageo',
+            'keycloak.client_secret' => 'secret',
+        ]);
+
+        // Diawali "login" supaya dilewati FrontendAccessControl.
+        Route::middleware('web')->get('/login-sso-probe', fn () => 'ok');
+    }
+
+    private function internalUser(): User
+    {
+        return User::factory()->create(['type' => 'internal']);
+    }
+
+    private function ssoSession(): array
+    {
+        return [
+            'login_via_sso' => true,
+            'keycloak_refresh_token' => 'refresh-lama',
+            'last_session_check' => 0,
+        ];
+    }
+
+    public function test_callback_basi_tanpa_state_di_session_tidak_menukar_code(): void
+    {
+        $this->get(route('sso.callback', ['code' => 'code-lama', 'state' => 'state-lama']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('warning');
+    }
+
+    public function test_callback_dengan_state_berbeda_tidak_menukar_code(): void
+    {
+        $this->withSession(['openid_connect_state' => 'state-aktif'])
+            ->get(route('sso.callback', ['code' => 'code-lama', 'state' => 'state-lama']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('warning');
+    }
+
+    public function test_callback_basi_saat_sudah_login_diarahkan_ke_tujuan_login(): void
+    {
+        $this->actingAs($this->internalUser())
+            ->get(route('sso.callback', ['code' => 'code-lama', 'state' => 'state-lama']))
+            ->assertRedirect(SSOController::redirectAfterLoginUrl());
+    }
+
+    public function test_refresh_invalid_grant_membersihkan_sesi_lokal(): void
+    {
+        Http::fake(['*' => Http::response([
+            'error' => 'invalid_grant',
+            'error_description' => 'Session not active',
+        ], 400)]);
+
+        $this->actingAs($this->internalUser())
+            ->withSession($this->ssoSession())
+            ->get('/login-sso-probe')
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertGuest();
+    }
+
+    public function test_refresh_gagal_karena_server_error_tidak_melogout_user(): void
+    {
+        Http::fake(['*' => Http::response('Service Unavailable', 503)]);
+
+        $this->actingAs($this->internalUser())
+            ->withSession($this->ssoSession())
+            ->get('/login-sso-probe')
+            ->assertOk();
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_refresh_diblok_waf_tidak_melogout_user(): void
+    {
+        Http::fake(['*' => Http::response('<html>Request Rejected</html>', 403, ['Content-Type' => 'text/html'])]);
+
+        $this->actingAs($this->internalUser())
+            ->withSession($this->ssoSession())
+            ->get('/login-sso-probe')
+            ->assertOk();
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_refresh_berhasil_menyimpan_refresh_token_baru(): void
+    {
+        Http::fake(['*' => Http::response([
+            'access_token' => 'access-baru',
+            'refresh_token' => 'refresh-baru',
+            'id_token' => 'id-baru',
+        ])]);
+
+        $this->actingAs($this->internalUser())
+            ->withSession($this->ssoSession())
+            ->get('/login-sso-probe')
+            ->assertOk()
+            ->assertSessionHas('keycloak_refresh_token', 'refresh-baru')
+            ->assertSessionHas('keycloak_id_token', 'id-baru');
+    }
+}
