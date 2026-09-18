@@ -75,6 +75,15 @@ class SSOController extends Controller
      */
     public function callback(Request $request)
     {
+        // response_mode=fragment: code/state ada di "#..." yang tidak sampai
+        // ke server. Kirim halaman kecil yang memindahkannya ke query string
+        // (tanpa `iss`), lalu request berikutnya diproses seperti biasa.
+        if (! $request->hasAny(['code', 'error'])) {
+            return response()->view('auth.sso-callback', [
+                'retryUrl' => route('login.sso'),
+            ])->header('Cache-Control', 'no-store');
+        }
+
         if ($request->filled('error')) {
             Log::warning('SSO: Keycloak mengembalikan error', [
                 'error' => $request->input('error'),

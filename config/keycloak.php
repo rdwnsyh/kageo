@@ -60,4 +60,15 @@ return [
     | PKCE. Keycloak (RHBK) mendukung S256. Kosongkan untuk menonaktifkan.
     */
     'code_challenge_method' => env('KEYCLOAK_CODE_CHALLENGE_METHOD', 'S256'),
+
+    /*
+    | Cara Keycloak mengembalikan code ke callback. 'fragment' menaruh
+    | code/state/iss di "#..." yang tak pernah dikirim browser ke server;
+    | halaman jembatan (auth.sso-callback) meneruskannya TANPA `iss`.
+    | Perlu karena WAF ESDM menahan berapa menit request /kageo/* yang
+    | query-nya berisi "https://" — dan Keycloak selalu mengirim
+    | iss=https://... (lihat docs/sso-keycloak.md). Isi 'query' untuk
+    | kembali ke perilaku standar.
+    */
+    'response_mode' => env('KEYCLOAK_RESPONSE_MODE', 'fragment'),
 ];

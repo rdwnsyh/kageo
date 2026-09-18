@@ -61,6 +61,7 @@ KEYCLOAK_SESSION_CHECK_INTERVAL=5400   # detik; 5400 = 1,5 jam
 KEYCLOAK_SCOPES=profile,email
 KEYCLOAK_REDIRECT_AFTER_LOGIN=/admin    # tanpa prefix /kageo (ditambah otomatis)
 KEYCLOAK_VERIFY_SSL=true               # JANGAN dimatikan di production
+KEYCLOAK_RESPONSE_MODE=fragment        # lihat catatan WAF di bawah; 'query' = standar
 ```
 
 Selama `KEYCLOAK_ISSUER`/`CLIENT_ID`/`CLIENT_SECRET` masih kosong, panel admin
@@ -120,6 +121,19 @@ terdaftar". Saat ketemu, `keycloak_id` dan `nip` di-backfill.
   `http://127.0.0.1:PORT/...`, karena `redirect_uri` diturunkan dari host request.
   Respons mentah gateway ikut dicatat di log (`SSO: autentikasi gagal` →
   `last_response`) supaya kasus ini mudah dikenali.
+
+- **WAF menahan callback yang query-nya berisi `https://`.** Keycloak selalu
+  menambahkan `iss=https://<issuer>` ke URL callback (RFC 9207). WAF di depan
+  `ngembangin.esdm.go.id` menahan request ke `/kageo/*` yang parameternya memuat
+  `https://` selama ±4–5 menit (tidak konsisten; kadang lolos), sehingga login
+  menggantung, nginx mencatat 499, dan code sudah kedaluwarsa (*"Code not
+  valid"*) saat akhirnya tiba. Karena itu KaGeo meminta
+  **`response_mode=fragment`** (`KEYCLOAK_RESPONSE_MODE`, default `fragment`):
+  hasil login dikirim di `#...` yang tidak pernah sampai ke server, lalu halaman
+  jembatan `resources/views/auth/sso-callback.blade.php` memindahkannya ke query
+  string **tanpa `iss`**. Issuer tetap diverifikasi dari ID Token. Isi
+  `KEYCLOAK_RESPONSE_MODE=query` untuk kembali ke perilaku standar bila WAF sudah
+  diperbaiki. Uji perilaku WAF dengan `scripts/tes-waf-sso.sh`.
 
 ## Menyiapkan pengujian dari mesin lokal
 

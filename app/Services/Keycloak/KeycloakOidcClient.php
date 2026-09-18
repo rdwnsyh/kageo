@@ -60,6 +60,10 @@ class KeycloakOidcClient extends OpenIDConnectClient
             $client->setCodeChallengeMethod($method);
         }
 
+        if (($mode = config('keycloak.response_mode')) && $mode !== 'query') {
+            $client->addAuthParam(['response_mode' => $mode]);
+        }
+
         return $client;
     }
 
