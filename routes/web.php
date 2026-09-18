@@ -22,6 +22,7 @@ use App\Livewire\MyLoanPage;
 use App\Livewire\SearchPage;
 use App\Livewire\SuccessPage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // Public Routes
@@ -67,6 +68,18 @@ Route::post('/auth/backchannel-logout', [SSOController::class, 'backchannelLogou
 Route::get('/login/sso', [SSOController::class, 'login'])->name('login.sso');
 Route::get('/auth/callback', [SSOController::class, 'callback'])->name('sso.callback');
 Route::match(['get', 'post'], '/logout/sso', [SSOController::class, 'logout'])->name('sso.logout');
+
+// Filament hanya mendaftarkan POST /admin/logout. GET ke URL itu (reload,
+// tombol back, bookmark, atau diketik manual) sebelumnya berakhir 405.
+// User yang masih login di-logout lewat jalur SSO yang sama; tamu cukup
+// dikembalikan ke halaman login admin.
+Route::get('/admin/logout', function (Request $request) {
+    if (! Auth::check()) {
+        return redirect()->route('filament.admin.auth.login');
+    }
+
+    return app(SSOController::class)->logout($request);
+})->name('admin.logout.get');
 
 // Admin route - redirect to SSO login
 // Route::get('/admin/login', [SSOController::class, 'login'])->name('filament.admin.auth.login');
