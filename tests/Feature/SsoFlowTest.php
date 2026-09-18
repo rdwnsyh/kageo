@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Auth\SSOController;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -61,6 +62,24 @@ class SsoFlowTest extends TestCase
         $this->actingAs($this->internalUser())
             ->get(route('sso.callback', ['code' => 'code-lama', 'state' => 'state-lama']))
             ->assertRedirect(SSOController::redirectAfterLoginUrl());
+    }
+
+    public function test_login_sso_memakai_discovery_dari_cache(): void
+    {
+        // Host sso.test tidak bisa di-resolve: kalau discovery tidak diambil
+        // dari cache, curl gagal dan login berakhir di halaman login.
+        Cache::put('keycloak_discovery_'.md5('https://sso.test/realms/dev'), json_encode([
+            'issuer' => 'https://sso.test/realms/dev',
+            'authorization_endpoint' => 'https://sso.test/realms/dev/protocol/openid-connect/auth',
+        ]), 60);
+
+        $response = $this->get(route('login.sso'));
+
+        $response->assertRedirect();
+        $this->assertStringStartsWith(
+            'https://sso.test/realms/dev/protocol/openid-connect/auth?',
+            $response->headers->get('Location'),
+        );
     }
 
     public function test_refresh_invalid_grant_membersihkan_sesi_lokal(): void

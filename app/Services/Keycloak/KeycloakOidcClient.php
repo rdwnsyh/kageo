@@ -2,14 +2,17 @@
 
 namespace App\Services\Keycloak;
 
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Jumbojett\OpenIDConnectClient;
+use Jumbojett\OpenIDConnectClientException;
 
 /**
  * Client OIDC untuk I AM ESDM (Keycloak).
  *
- * Dua penyesuaian terhadap Jumbojett bawaan:
+ * Tiga penyesuaian terhadap Jumbojett bawaan:
  *
  *  1. State / nonce / PKCE code_verifier disimpan di SESSION LARAVEL, bukan
  *     $_SESSION native. Laravel tidak pernah memanggil session_start(), jadi
@@ -18,9 +21,18 @@ use Jumbojett\OpenIDConnectClient;
  *  2. redirect() melempar OidcRedirectRequired alih-alih exit, supaya response
  *     tetap melewati middleware Laravel (session tersimpan, prefix subpath
  *     terjaga).
+ *  3. Discovery (.well-known) dan JWKS di-cache. Bawaannya mengambil keduanya
+ *     ulang di setiap request dengan koneksi baru (DNS + TLS dari nol).
  */
 class KeycloakOidcClient extends OpenIDConnectClient
 {
+    /** Detik. */
+    protected const DISCOVERY_CACHE_TTL = 86400;
+
+    protected const JWKS_CACHE_TTL = 3600;
+
+    protected const SLOW_REQUEST_SECONDS = 2.0;
+
     protected ?string $lastRequestUrl = null;
 
     protected mixed $lastResponseBody = null;
@@ -123,9 +135,94 @@ class KeycloakOidcClient extends OpenIDConnectClient
     protected function fetchURL(string $url, ?string $post_body = null, array $headers = [])
     {
         $this->lastRequestUrl = $url;
-        $this->lastResponseBody = parent::fetchURL($url, $post_body, $headers);
+        [$cacheKey, $ttl] = $post_body === null ? $this->cacheEntryFor($url) : [null, null];
+
+        // Discovery & JWKS nyaris tak pernah berubah, tapi Jumbojett
+        // mengambilnya ulang di SETIAP request (tanpa reuse koneksi) —
+        // 2 dari 4 round-trip ke Keycloak saat callback, dan satu-satunya
+        // round-trip saat /login/sso.
+        if ($cacheKey && is_string($cached = Cache::get($cacheKey))) {
+            $this->responseCode = 200;
+
+            return $this->lastResponseBody = $cached;
+        }
+
+        $start = microtime(true);
+
+        try {
+            $this->lastResponseBody = parent::fetchURL($url, $post_body, $headers);
+        } finally {
+            $this->logIfSlow($url, microtime(true) - $start);
+        }
+
+        if ($cacheKey && $this->responseCode === 200 && json_decode((string) $this->lastResponseBody) !== null) {
+            Cache::put($cacheKey, $this->lastResponseBody, $ttl);
+        }
 
         return $this->lastResponseBody;
+    }
+
+    /**
+     * JWKS dari cache bisa basi kalau Keycloak merotasi key: kosongkan cache
+     * lalu verifikasi ulang sekali dengan JWKS segar.
+     */
+    public function verifySignatures(string $jwt)
+    {
+        try {
+            parent::verifySignatures($jwt);
+        } catch (OpenIDConnectClientException $e) {
+            if (! Cache::has(static::jwksCacheKey())) {
+                throw $e;
+            }
+
+            Cache::forget(static::jwksCacheKey());
+            parent::verifySignatures($jwt);
+        }
+    }
+
+    /**
+     * Cache key diikat ke issuer supaya pindah realm (dev -> production)
+     * tidak memakai discovery/JWKS realm lama.
+     *
+     * @return array{0: ?string, 1: ?int} [cache key, TTL detik]
+     */
+    protected function cacheEntryFor(string $url): array
+    {
+        $issuer = static::issuer();
+
+        return match ($url) {
+            $issuer.'/.well-known/openid-configuration' => ['keycloak_discovery_'.md5($issuer), static::DISCOVERY_CACHE_TTL],
+            $issuer.'/protocol/openid-connect/certs' => [static::jwksCacheKey(), static::JWKS_CACHE_TTL],
+            default => [null, null],
+        };
+    }
+
+    public static function jwksCacheKey(): string
+    {
+        return 'keycloak_jwks_'.md5(static::issuer());
+    }
+
+    protected static function issuer(): string
+    {
+        return rtrim((string) config('keycloak.issuer'), '/');
+    }
+
+    /**
+     * Production memakai LOG_LEVEL=error, jadi round-trip lambat dicatat di
+     * level error supaya benar-benar tersimpan (diagnosis DNS server yang
+     * flaky, lihat docs/sso-keycloak.md).
+     */
+    protected function logIfSlow(string $url, float $seconds): void
+    {
+        if ($seconds < static::SLOW_REQUEST_SECONDS) {
+            return;
+        }
+
+        Log::error('SSO: request ke Keycloak lambat', [
+            'url' => strtok($url, '?'),
+            'detik' => round($seconds, 2),
+            'http_code' => $this->responseCode,
+        ]);
     }
 
     protected function startSession()
