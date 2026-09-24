@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\LogUser;
 use App\Models\User;
 use App\Services\Keycloak\KeycloakOidcClient;
 use App\Services\Keycloak\OidcRedirectRequired;
@@ -200,9 +199,7 @@ class SSOController extends Controller
 
         $this->rememberSession($keycloakSid, $oidc);
 
-        $user->forceFill(['last_login_at' => now()])->saveQuietly();
         $this->ensureRole($user);
-        $this->addLog('sso_login', 'Login via SSO I AM ESDM');
 
         Log::info('SSO: login berhasil', [
             'user_id' => $user->id,
@@ -224,10 +221,6 @@ class SSOController extends Controller
         $user = Auth::user();
         $viaSso = (bool) $request->session()->get('login_via_sso');
         $isAdminOrSimilar = $user && ! $user->hasAnyRole(['Pengunjung', 'Peminjam']);
-
-        if ($user) {
-            $this->addLog('logout', "User {$user->name} logout (type: {$user->type})");
-        }
 
         $logoutUrl = self::terminateSession($request, $viaSso, $isAdminOrSimilar);
 
@@ -493,28 +486,6 @@ class SSOController extends Controller
             Log::info('SSO: role default diberikan', ['user_id' => $user->id]);
         } catch (Throwable $e) {
             Log::error('SSO: gagal memberi role default', ['error' => $e->getMessage()]);
-        }
-    }
-
-    protected function addLog(string $action, string $description = ''): void
-    {
-        try {
-            if (! class_exists(LogUser::class)) {
-                Log::info('User Activity', ['user_id' => auth()->id(), 'action' => $action, 'description' => $description]);
-
-                return;
-            }
-
-            LogUser::create([
-                'user_id' => auth()->id(),
-                'type' => 'auth',
-                'action' => $action,
-                'description' => $description,
-                'ip_address' => request()->ip(),
-                'user_agent' => request()->userAgent(),
-            ]);
-        } catch (Throwable $e) {
-            Log::error('SSO: gagal menulis log aktivitas', ['error' => $e->getMessage()]);
         }
     }
 }

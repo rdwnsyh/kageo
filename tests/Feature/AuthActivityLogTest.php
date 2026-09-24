@@ -1,0 +1,69 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Auth\LoginPage;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class AuthActivityLogTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function internalUser(): User
+    {
+        Permission::firstOrCreate(['name' => 'view_any_data::koleksi', 'guard_name' => 'web']);
+        $role = Role::firstOrCreate(['name' => 'Kurator', 'guard_name' => 'web']);
+        $role->givePermissionTo('view_any_data::koleksi');
+
+        $user = User::factory()->create(['type' => 'internal']);
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    public function test_login_form_mencatat_login_terakhir_dan_activity_log(): void
+    {
+        $user = $this->internalUser();
+        $this->assertNull($user->last_login_at);
+
+        Livewire::test(LoginPage::class)
+            ->set('email', $user->email)
+            ->set('password', 'password')
+            ->call('save')
+            ->assertRedirect(url('/admin'));
+
+        $this->assertNotNull($user->fresh()->last_login_at);
+
+        $activity = Activity::where('log_name', 'auth')->where('event', 'login')->sole();
+        $this->assertTrue($activity->causer->is($user));
+        $this->assertSame('Login via email & password', $activity->description);
+    }
+
+    public function test_logout_tercatat_di_activity_log(): void
+    {
+        $user = $this->internalUser();
+
+        Auth::login($user);
+        Auth::logout();
+
+        $activity = Activity::where('log_name', 'auth')->where('event', 'logout')->sole();
+        $this->assertTrue($activity->causer->is($user));
+    }
+
+    public function test_update_login_terakhir_tidak_membuat_log_updated_user(): void
+    {
+        $user = $this->internalUser();
+        Activity::query()->delete();
+
+        Auth::login($user);
+
+        $this->assertSame(['login'], Activity::pluck('event')->all());
+    }
+}
