@@ -232,6 +232,9 @@ class LoanResource extends Resource
         return $table
             ->query(fn () => Loan::query()->with(['user', 'items']))
             ->columns([
+                Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => LoanStatusEnum::color($state)),
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%")

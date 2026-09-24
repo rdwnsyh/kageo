@@ -104,11 +104,15 @@ class LoanStatusLockTest extends TestCase
             ->assertRedirect(LoanResource::getUrl('index'));
     }
 
-    public function test_kolom_status_tidak_tampil_di_tabel(): void
+    public function test_kolom_status_tampil_tanpa_aksi_ubah_status(): void
     {
         $this->actingAsAdmin();
+        $loan = $this->makeLoan('Baru');
 
-        Livewire::test(ListLoans::class)->assertTableColumnDoesNotExist('status');
+        Livewire::test(ListLoans::class)
+            ->assertTableColumnExists('status')
+            ->assertTableColumnStateSet('status', 'Baru', $loan)
+            ->assertTableActionDoesNotExist('changeStatus');
     }
 
     public function test_tab_status_memfilter_daftar_peminjaman(): void
