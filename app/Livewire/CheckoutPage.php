@@ -151,7 +151,6 @@ class CheckoutPage extends Component
                 $loan->ktp = $ktpPath;
                 $loan->surat = $suratPath;
                 $loan->status = 'Baru';
-                $loan->notes = 'Peminjaman sedang diproses';
                 $loan->save();
 
                 foreach ($cart_items as $item) {

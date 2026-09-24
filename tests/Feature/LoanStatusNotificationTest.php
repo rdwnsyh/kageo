@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Loan;
 use App\Models\LoanItem;
+use App\Models\Pengembalian;
 use App\Models\User;
 use App\Notifications\LoanStatusNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,5 +101,31 @@ class LoanStatusNotificationTest extends TestCase
         // Dikembalikan: hanya koleksi yang benar-benar dipinjam yang ditampilkan.
         $this->assertSame(['Dikembalikan'], $statusItem('Dikembalikan'));
         $this->assertSame(['Ditolak', 'Ditolak'], $statusItem('Ditolak'));
+    }
+
+    public function test_email_dikembalikan_memakai_catatan_pengembalian(): void
+    {
+        $borrower = User::factory()->create();
+        $loan = $this->makeLoan($borrower, 'Disetujui');
+        $loan->update(['notes' => 'Peminjaman sedang diproses']);
+
+        $pengembalian = Pengembalian::create([
+            'number' => 'RE-123456',
+            'loan_id' => $loan->id,
+            'user_id' => $borrower->id,
+            'loan_date' => now(),
+            'return_date' => now(),
+            'surat' => 'surat/b.pdf',
+            'notes' => 'Satu spesimen retak',
+        ]);
+
+        $content = (new LoanStatusNotification($loan->fresh()))->toEsdmMail($borrower)['content'];
+        $this->assertStringContainsString('Satu spesimen retak', $content);
+        $this->assertStringNotContainsString('Peminjaman sedang diproses', $content);
+
+        // Tanpa catatan pengembalian, catatan peminjaman lama tidak ikut muncul.
+        $pengembalian->update(['notes' => null]);
+        $content = (new LoanStatusNotification($loan->fresh()))->toEsdmMail($borrower)['content'];
+        $this->assertStringNotContainsString('Catatan petugas', $content);
     }
 }

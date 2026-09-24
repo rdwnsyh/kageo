@@ -98,6 +98,19 @@ class LoanStatusNotification extends Notification implements ShouldQueue
             : $items;
     }
 
+    /**
+     * Email Dikembalikan memakai catatan dari form pengembalian; catatan
+     * peminjaman (loans.notes) milik tahap pengajuan dan tidak relevan lagi.
+     */
+    protected function notes(): ?string
+    {
+        $notes = $this->status === 'Dikembalikan'
+            ? $this->loan->pengembalian()->first()?->notes
+            : $this->loan->notes;
+
+        return filled($notes) ? (string) $notes : null;
+    }
+
     public function toMail(mixed $notifiable): MailMessage
     {
         $mail = (new MailMessage)
@@ -111,8 +124,8 @@ class LoanStatusNotification extends Notification implements ShouldQueue
             $mail->line("- {$item->nama_koleksi} ({$item->jumlah}) — {$this->itemStatus($item)}");
         }
 
-        if (filled($this->loan->notes)) {
-            $mail->line("Catatan: {$this->loan->notes}");
+        if ($notes = $this->notes()) {
+            $mail->line("Catatan: {$notes}");
         }
 
         return $mail->action('Lihat Detail Peminjaman', route('my-loans.show', $this->loan->id));
@@ -169,8 +182,9 @@ class LoanStatusNotification extends Notification implements ShouldQueue
         </table>
 HTML;
 
-        $catatan = filled($loan->notes)
-            ? '<div style="background-color: #f8fafc; border-left: 4px solid #94a3b8; padding: 12px 16px; margin-bottom: 24px; border-radius: 0 6px 6px 0;"><p style="margin: 0; font-size: 13px; color: #334155;"><strong>Catatan petugas:</strong> '.e($loan->notes).'</p></div>'
+        $notes = $this->notes();
+        $catatan = $notes !== null
+            ? '<div style="background-color: #f8fafc; border-left: 4px solid #94a3b8; padding: 12px 16px; margin-bottom: 24px; border-radius: 0 6px 6px 0;"><p style="margin: 0; font-size: 13px; color: #334155;"><strong>Catatan petugas:</strong> '.e($notes).'</p></div>'
             : '';
 
         $content = <<<HTML
