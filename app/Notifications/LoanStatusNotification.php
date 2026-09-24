@@ -85,14 +85,15 @@ class LoanStatusNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * Email Disetujui/Dikembalikan hanya memuat koleksi yang benar-benar dipinjam;
+     * Email Dikembalikan hanya memuat koleksi yang benar-benar dipinjam;
      * item yang ditolak tidak pernah dipinjamkan (lihat LoanItem::scopeReturnable()).
+     * Email Disetujui tetap menampilkan item yang ditolak dengan status Ditolak.
      */
     protected function items(): Collection
     {
         $items = $this->loan->loadMissing('items')->items;
 
-        return in_array($this->status, ['Disetujui', 'Dikembalikan'], true)
+        return $this->status === 'Dikembalikan'
             ? $items->reject(fn (LoanItem $item) => $item->status === 'Ditolak')->values()
             : $items;
     }

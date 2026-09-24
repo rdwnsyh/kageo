@@ -95,8 +95,9 @@ class LoanStatusNotificationTest extends TestCase
         };
 
         $this->assertSame(['Diproses', 'Ditolak'], $statusItem('Diproses'));
-        // Disetujui/Dikembalikan: hanya koleksi yang disetujui yang ditampilkan.
-        $this->assertSame(['Disetujui'], $statusItem('Disetujui'));
+        // Disetujui: item yang ditolak tetap tampil dengan status Ditolak.
+        $this->assertSame(['Disetujui', 'Ditolak'], $statusItem('Disetujui'));
+        // Dikembalikan: hanya koleksi yang benar-benar dipinjam yang ditampilkan.
         $this->assertSame(['Dikembalikan'], $statusItem('Dikembalikan'));
         $this->assertSame(['Ditolak', 'Ditolak'], $statusItem('Ditolak'));
     }
