@@ -108,6 +108,23 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->assertStringContainsString('catatan ke kurator', $html);
     }
 
+    public function test_timeline_entry_data_menampilkan_pembuat_saat_langsung_diteruskan(): void
+    {
+        $dataEntry = $this->userWithRole('Petugas Data Entry');
+        $this->actingAs($dataEntry);
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_KURATOR);
+
+        $this->actingAs($this->userWithRole('Kurator'));
+        $record->moveWorkflowTo(DataKoleksi::WORKFLOW_VERIFIKATOR);
+
+        $steps = collect($record->workflowTimeline()['steps'])->keyBy('label');
+
+        $this->assertSame('done', $steps['Entry Data']['state']);
+        $this->assertNotNull($steps['Entry Data']['done_at']);
+        $this->assertStringContainsString($dataEntry->name, $steps['Entry Data']['done_by']);
+        $this->assertNotNull($steps['Kurasi']['at']);
+    }
+
     public function test_registrar_edit_menerbitkan_nomor_bukan_teruskan_ke_kurator(): void
     {
         $this->actingAs($this->seededUser('registrar@kageo.id'));
