@@ -58,27 +58,6 @@ class LoginPage extends Component
         RateLimiter::clear($throttleKey);
         $user = User::where('email', $this->email)->first();
 
-        // User eksternal: akun aktif setelah email diverifikasi, dan login
-        // baru sukses setelah kode OTP dari email dimasukkan.
-        if (LoginOtpService::requiresOtp($user)) {
-            if (! $user->hasVerifiedEmail()) {
-                $this->needsEmailVerification = true;
-                $this->addError('email', 'Email Anda belum diverifikasi. Silakan klik tautan verifikasi yang kami kirim ke email Anda.');
-
-                return;
-            }
-
-            try {
-                app(LoginOtpService::class)->start($user, static::redirectPathFor($user));
-            } catch (\RuntimeException $e) {
-                $this->addError('email', $e->getMessage());
-
-                return;
-            }
-
-            return redirect()->route('login.otp');
-        }
-
         $redirect = static::redirectPathFor($user);
 
         if ($redirect === null) {
@@ -87,21 +66,25 @@ class LoginPage extends Component
             return;
         }
 
-        Auth::login($user);
-        session()->regenerate();
+        // User eksternal: akun aktif setelah email diverifikasi.
+        if (LoginOtpService::requiresEmailVerification($user)) {
+            $this->needsEmailVerification = true;
+            $this->addError('email', 'Email Anda belum diverifikasi. Silakan klik tautan verifikasi yang kami kirim ke email Anda.');
 
-        // Login via password: JANGAN tandai sebagai sesi SSO. Bersihkan sisa
-        // state SSO kalau browser ini sebelumnya dipakai login lewat Keycloak,
-        // supaya logout nanti tidak salah dialihkan ke end-session endpoint.
-        session()->forget([
-            'login_via_sso',
-            'keycloak_session_sid',
-            'keycloak_id_token',
-            'keycloak_refresh_token',
-            'last_session_check',
-        ]);
+            return;
+        }
 
-        return redirect()->to($redirect);
+        // Semua login email/password (internal maupun eksternal) baru sukses
+        // setelah kode OTP dari email dimasukkan. Auth::login ada di LoginOtpPage.
+        try {
+            app(LoginOtpService::class)->start($user, $redirect);
+        } catch (\RuntimeException $e) {
+            $this->addError('email', $e->getMessage());
+
+            return;
+        }
+
+        return redirect()->route('login.otp');
     }
 
     /**

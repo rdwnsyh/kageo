@@ -207,23 +207,45 @@ class ExternalUserAuthTest extends TestCase
         $this->get(route('login.otp'))->assertRedirect(route('login'));
     }
 
-    public function test_user_internal_tidak_perlu_otp(): void
+    public function test_user_internal_juga_wajib_otp(): void
     {
         Permission::firstOrCreate(['name' => 'view_any_data::koleksi', 'guard_name' => 'web']);
-        $role = Role::firstOrCreate(['name' => 'Kurator', 'guard_name' => 'web']);
+        $role = Role::firstOrCreate(['name' => 'Auditor', 'guard_name' => 'web']);
+        $role->givePermissionTo('view_any_data::koleksi');
+
+        // Akun internal dibuat Admin, tidak lewat tautan verifikasi email.
+        $user = User::factory()->create(['type' => 'internal', 'email_verified_at' => null]);
+        $user->assignRole($role);
+
+        $code = $this->loginAndGetOtp($user);
+        $this->assertGuest();
+
+        Livewire::test(LoginOtpPage::class)
+            ->set('code', $code)
+            ->call('verify')
+            ->assertRedirect(url('/admin'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_admin_filament_untuk_user_internal_wajib_otp(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Permission::firstOrCreate(['name' => 'view_any_data::koleksi', 'guard_name' => 'web']);
+        $role = Role::firstOrCreate(['name' => 'Auditor', 'guard_name' => 'web']);
         $role->givePermissionTo('view_any_data::koleksi');
 
         $user = User::factory()->create(['type' => 'internal']);
         $user->assignRole($role);
 
-        Livewire::test(LoginPage::class)
-            ->set('email', $user->email)
-            ->set('password', self::PASSWORD)
-            ->call('save')
-            ->assertRedirect(url('/admin'));
+        Livewire::test(FilamentLogin::class)
+            ->fillForm(['email' => $user->email, 'password' => self::PASSWORD])
+            ->call('authenticate')
+            ->assertRedirect(route('login.otp'));
 
-        $this->assertAuthenticatedAs($user);
-        Notification::assertNotSentTo($user, LoginOtpNotification::class);
+        $this->assertGuest();
+        Notification::assertSentTo($user, LoginOtpNotification::class);
     }
 
     public function test_login_admin_filament_untuk_user_eksternal_wajib_otp(): void

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Auth\LoginOtpPage;
 use App\Livewire\Auth\LoginPage;
 use App\Models\User;
+use App\Notifications\LoginOtpNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
@@ -30,6 +33,7 @@ class AuthActivityLogTest extends TestCase
 
     public function test_login_form_mencatat_login_terakhir_dan_activity_log(): void
     {
+        Notification::fake();
         $user = $this->internalUser();
         $this->assertNull($user->last_login_at);
 
@@ -37,6 +41,18 @@ class AuthActivityLogTest extends TestCase
             ->set('email', $user->email)
             ->set('password', 'password')
             ->call('save')
+            ->assertRedirect(route('login.otp'));
+
+        $code = null;
+        Notification::assertSentTo($user, LoginOtpNotification::class, function (LoginOtpNotification $n) use (&$code) {
+            $code = $n->code;
+
+            return true;
+        });
+
+        Livewire::test(LoginOtpPage::class)
+            ->set('code', $code)
+            ->call('verify')
             ->assertRedirect(url('/admin'));
 
         $this->assertNotNull($user->fresh()->last_login_at);

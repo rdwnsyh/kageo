@@ -39,9 +39,14 @@ class LoginOtpService
 
     public const RESULT_LOCKED = 'locked';
 
-    public static function requiresOtp(User $user): bool
+    /**
+     * Akun eksternal hasil registrasi baru aktif setelah email diverifikasi.
+     * Akun internal dibuat Admin, jadi tidak lewat tautan verifikasi — OTP
+     * ke emailnya sudah cukup membuktikan kepemilikan.
+     */
+    public static function requiresEmailVerification(User $user): bool
     {
-        return $user->isExternal();
+        return $user->isExternal() && ! $user->hasVerifiedEmail();
     }
 
     /**

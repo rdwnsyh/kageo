@@ -47,7 +47,7 @@ class LoginOtpPage extends Component
 
         $user = $otp->pendingUser();
 
-        if (! $user || ! $user->hasVerifiedEmail()) {
+        if (! $user || LoginOtpService::requiresEmailVerification($user)) {
             $otp->cancel();
             session()->flash('error', 'Sesi verifikasi berakhir. Silakan login kembali.');
 

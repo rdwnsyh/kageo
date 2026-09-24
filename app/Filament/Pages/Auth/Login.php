@@ -30,15 +30,15 @@ class Login extends BaseLogin
     }
 
     /**
-     * User eksternal wajib verifikasi email & OTP juga saat masuk lewat
-     * /admin/login, supaya langkah OTP tidak bisa dilewati dari sini.
+     * Semua user wajib OTP juga saat masuk lewat /admin/login, supaya
+     * langkah OTP tidak bisa dilewati dari sini.
      */
     public function authenticate(): ?LoginResponse
     {
         $data = $this->form->getState();
         $user = User::where('email', $data['email'] ?? null)->first();
 
-        if (! $user || ! LoginOtpService::requiresOtp($user)) {
+        if (! $user) {
             return parent::authenticate();
         }
 
@@ -58,7 +58,7 @@ class Login extends BaseLogin
             $this->throwFailureValidationException();
         }
 
-        if (! $user->hasVerifiedEmail()) {
+        if (LoginOtpService::requiresEmailVerification($user)) {
             throw ValidationException::withMessages([
                 'data.email' => 'Email Anda belum diverifikasi. Silakan klik tautan verifikasi di email Anda.',
             ]);
