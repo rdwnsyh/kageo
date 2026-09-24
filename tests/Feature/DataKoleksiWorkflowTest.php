@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\DataKoleksiResource;
 use App\Filament\Resources\DataKoleksiResource\Pages\EditDataKoleksi;
+use App\Filament\Resources\DataKoleksiResource\Pages\ListDataKoleksis;
+use App\Filament\Resources\DataKoleksiResource\Pages\ViewDataKoleksi;
 use App\Models\DataKoleksi;
 use App\Models\KelompokKoleksi;
 use App\Models\User;
@@ -76,7 +78,7 @@ class DataKoleksiWorkflowTest extends TestCase
             $this->actingAs($user);
 
             $groups = DataKoleksiResource::workflowStatusGroups($user);
-            $tabs = (new DataKoleksiResource\Pages\ListDataKoleksis)->getTabs();
+            $tabs = (new ListDataKoleksis)->getTabs();
 
             $this->assertSame($labels, array_values(array_column($groups, 'label')), $role);
             $this->assertSame(array_keys($groups), array_keys($tabs), $role);
@@ -123,6 +125,97 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->assertNotNull($steps['Entry Data']['done_at']);
         $this->assertStringContainsString($dataEntry->name, $steps['Entry Data']['done_by']);
         $this->assertNotNull($steps['Kurasi']['at']);
+    }
+
+    public function test_tombol_kembalikan_tidak_ada_di_tabel(): void
+    {
+        foreach ([
+            'verifikator@kageo.id' => DataKoleksi::WORKFLOW_VERIFIKATOR,
+            'registrar@kageo.id' => DataKoleksi::WORKFLOW_REGISTRAR,
+            'superadmin@kageo.id' => DataKoleksi::WORKFLOW_VERIFIKATOR,
+        ] as $email => $status) {
+            $this->actingAs($this->seededUser($email));
+            DataKoleksi::query()->delete();
+            $this->koleksi($status);
+
+            // assertTableActionDoesNotExist() milik Filament tidak menegaskan apa pun
+            // bila aksinya ada, jadi dicek langsung ke tabelnya.
+            $table = Livewire::test(ListDataKoleksis::class)->instance()->getTable();
+
+            $this->assertNull($table->getAction('kembalikan_ke_kurator'), $email);
+            $this->assertNull($table->getAction('kembalikan_ke_verifikator'), $email);
+        }
+    }
+
+    public function test_verifikator_bisa_kembalikan_ke_kurator_dari_view_dan_edit(): void
+    {
+        $this->actingAs($this->seededUser('verifikator@kageo.id'));
+
+        foreach ([ViewDataKoleksi::class, EditDataKoleksi::class] as $page) {
+            $record = $this->koleksi(DataKoleksi::WORKFLOW_VERIFIKATOR);
+
+            Livewire::test($page, ['record' => $record->getKey()])
+                ->assertActionVisible('kembalikan_ke_kurator')
+                ->assertActionHidden('kembalikan_ke_verifikator')
+                ->callAction('kembalikan_ke_kurator', ['catatan' => 'ukuran salah'])
+                ->assertHasNoActionErrors();
+
+            $record->refresh();
+            $this->assertSame(DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR, $record->workflow_status, $page);
+            $this->assertSame('ukuran salah', $record->workflow_histories()->get()->last()->catatan, $page);
+
+            $record->delete();
+        }
+    }
+
+    public function test_registrar_bisa_kembalikan_ke_verifikator_dari_view_dan_edit(): void
+    {
+        $this->actingAs($this->seededUser('registrar@kageo.id'));
+
+        foreach ([ViewDataKoleksi::class, EditDataKoleksi::class] as $page) {
+            $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
+
+            Livewire::test($page, ['record' => $record->getKey()])
+                ->assertActionVisible('kembalikan_ke_verifikator')
+                ->assertActionHidden('kembalikan_ke_kurator')
+                ->callAction('kembalikan_ke_verifikator', ['catatan' => 'foto buram'])
+                ->assertHasNoActionErrors();
+
+            $record->refresh();
+            $this->assertSame(DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR, $record->workflow_status, $page);
+            $this->assertSame('foto buram', $record->workflow_histories()->get()->last()->catatan, $page);
+
+            $record->delete();
+        }
+    }
+
+    public function test_kembalikan_wajib_isi_alasan(): void
+    {
+        $this->actingAs($this->seededUser('verifikator@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_VERIFIKATOR);
+
+        Livewire::test(ViewDataKoleksi::class, ['record' => $record->getKey()])
+            ->callAction('kembalikan_ke_kurator', ['catatan' => ''])
+            ->assertHasActionErrors(['catatan' => 'required']);
+
+        $this->assertSame(DataKoleksi::WORKFLOW_VERIFIKATOR, $record->refresh()->workflow_status);
+    }
+
+    public function test_tombol_kembalikan_tersembunyi_di_luar_antrian_role(): void
+    {
+        $this->actingAs($this->seededUser('verifikator@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
+
+        Livewire::test(ViewDataKoleksi::class, ['record' => $record->getKey()])
+            ->assertActionHidden('kembalikan_ke_kurator')
+            ->assertActionHidden('kembalikan_ke_verifikator');
+
+        $this->actingAs($this->seededUser('kurator@kageo.id'));
+        $record->update(['workflow_status' => DataKoleksi::WORKFLOW_KURATOR]);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+            ->assertActionHidden('kembalikan_ke_kurator')
+            ->assertActionHidden('kembalikan_ke_verifikator');
     }
 
     public function test_registrar_edit_menerbitkan_nomor_bukan_teruskan_ke_kurator(): void

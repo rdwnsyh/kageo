@@ -116,6 +116,37 @@ class ViewDataKoleksi extends ViewRecord
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
+            // Verifikator: kembalikan ke kurator
+            Actions\Action::make('kembalikan_ke_kurator')
+                ->label('Kembalikan ke Kurator')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('danger')
+                ->visible(fn ($record) => (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_kembalikan_ke_kurator')) &&
+                    in_array($record->workflow_status, [
+                        DataKoleksi::WORKFLOW_VERIFIKATOR,
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                    ])
+                )
+                ->modalHeading('Kembalikan ke Kurator?')
+                ->modalSubmitActionLabel('Kembalikan')
+                ->form([
+                    Textarea::make('catatan')
+                        ->label('Catatan / Alasan Pengembalian ke Kurator')
+                        ->helperText('Catatan ini tampil untuk Kurator saat membuka data ini.')
+                        ->required()
+                        ->maxLength(500)
+                        ->rows(3),
+                ])
+                ->action(function ($record, array $data) {
+                    $record->moveWorkflowTo(
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
+                        $data['catatan'],
+                    );
+                    Notification::make()
+                        ->warning()->title('Data dikembalikan ke Kurator')->send();
+                    $this->redirect(static::getResource()::getUrl('index'));
+                }),
+
             // Registrar: kembalikan ke verifikator
             Actions\Action::make('kembalikan_ke_verifikator')
                 ->label('Kembalikan ke Verifikator')

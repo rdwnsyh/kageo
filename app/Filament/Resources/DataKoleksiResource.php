@@ -1399,36 +1399,6 @@ class DataKoleksiResource extends Resource
                             ->success()->title('Data diteruskan ke Registrar')->send();
                     }),
 
-                // Verifikator: kembalikan ke kurator
-                Tables\Actions\Action::make('kembalikan_ke_kurator')
-                    ->label('Kembalikan ke Kurator')
-                    ->icon('heroicon-o-arrow-uturn-left')
-                    ->color('danger')
-                    ->visible(fn ($record) => (auth()->user()?->isVerifikator() || auth()->user()?->can('workflow_kembalikan_ke_kurator')) &&
-                        in_array($record->workflow_status, [
-                            DataKoleksi::WORKFLOW_VERIFIKATOR,
-                            DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                        ])
-                    )
-                    ->modalHeading('Kembalikan ke Kurator?')
-                    ->modalSubmitActionLabel('Kembalikan')
-                    ->form([
-                        Textarea::make('catatan')
-                            ->label('Catatan / Alasan Pengembalian ke Kurator')
-                            ->helperText('Catatan ini tampil untuk Kurator saat membuka data ini.')
-                            ->required()
-                            ->maxLength(500)
-                            ->rows(3),
-                    ])
-                    ->action(function ($record, array $data) {
-                        $record->moveWorkflowTo(
-                            DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR,
-                            $data['catatan'],
-                        );
-                        Notification::make()
-                            ->warning()->title('Data dikembalikan ke Kurator')->send();
-                    }),
-
                 // Registrar: approve → generate no. registrasi & inventaris
                 Tables\Actions\Action::make('approve_registrar')
                     ->label('Approve & Terbitkan Nomor')
@@ -1469,28 +1439,7 @@ class DataKoleksiResource extends Resource
                         }
                     }),
 
-                // Registrar: kembalikan ke verifikator (bukan ke kurator)
-                Tables\Actions\Action::make('kembalikan_ke_verifikator')
-                    ->label('Kembalikan ke Verifikator')
-                    ->icon('heroicon-o-arrow-uturn-left')
-                    ->color('danger')
-                    ->visible(fn ($record) => auth()->user()?->can('workflow_kembalikan_ke_verifikator') &&
-                        $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR
-                    )
-                    ->form([
-                        Textarea::make('catatan')
-                            ->label('Catatan / Alasan Pengembalian ke Verifikator')
-                            ->required()
-                            ->maxLength(500),
-                    ])
-                    ->action(function ($record, array $data) {
-                        $record->moveWorkflowTo(
-                            DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                            $data['catatan'],
-                        );
-                        Notification::make()
-                            ->warning()->title('Data dikembalikan ke Verifikator')->send();
-                    }),
+                // Tombol pengembalian sengaja tidak ada di tabel — hanya di halaman View/Edit.
 
                 // ─── Timeline progres (semua role bisa lihat) ─────────────────
                 WorkflowTimelineAction::table(),

@@ -92,6 +92,34 @@ class EditDataKoleksi extends EditRecord
                     $this->redirect(static::getResource()::getUrl('index'));
                 }),
 
+            // Registrar: kembalikan ke verifikator
+            Actions\Action::make('kembalikan_ke_verifikator')
+                ->label('Kembalikan ke Verifikator')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('danger')
+                ->visible(fn ($record) => (auth()->user()?->isRegistrar() || auth()->user()?->can('workflow_kembalikan_ke_verifikator')) &&
+                    $record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR
+                )
+                ->modalHeading('Kembalikan ke Verifikator?')
+                ->modalSubmitActionLabel('Kembalikan')
+                ->form([
+                    Textarea::make('catatan')
+                        ->label('Catatan / Alasan Pengembalian ke Verifikator')
+                        ->helperText('Catatan ini tampil untuk Verifikator saat membuka data ini.')
+                        ->required()
+                        ->maxLength(500)
+                        ->rows(3),
+                ])
+                ->action(function ($record, array $data) {
+                    $record->moveWorkflowTo(
+                        DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
+                        $data['catatan'],
+                    );
+                    Notification::make()
+                        ->warning()->title('Data dikembalikan ke Verifikator')->send();
+                    $this->redirect(static::getResource()::getUrl('index'));
+                }),
+
             WorkflowTimelineAction::page(),
 
             Actions\ViewAction::make(),
