@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,7 +17,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class DataKoleksi extends Model implements HasMedia
 {
-    use Blameable, InteractsWithMedia, LogsActivity;
+    use Blameable, HasPublicUuid, InteractsWithMedia, LogsActivity;
 
     // ─── Workflow Status Constants ────────────────────────────────────────────
     /** Data baru dientry, belum dikirim ke kurator */

@@ -3,15 +3,17 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\HasPublicUuid;
 use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class UmurGeologi extends Model
 {
-    use HasFactory, SoftDeletes, Blameable, SyncsPostgresSequence;
+    use Blameable, HasFactory, HasPublicUuid, SoftDeletes, SyncsPostgresSequence;
 
     protected $table = 'umur_geologis';
 
@@ -49,9 +51,9 @@ class UmurGeologi extends Model
     /**
      * Cache seluruh Kala (31 baris) untuk pemetaan saat impor.
      */
-    protected static ?\Illuminate\Support\Collection $cache = null;
+    protected static ?Collection $cache = null;
 
-    public static function cached(): \Illuminate\Support\Collection
+    public static function cached(): Collection
     {
         return static::$cache ??= static::query()->orderBy('urutan')->get();
     }
@@ -213,7 +215,7 @@ class UmurGeologi extends Model
      * Cari grup epoch (mis. semua "Pleistosen ...") dari kata pertama token,
      * toleran salah ketik ringan.
      */
-    private static function matchEpoch(string $needle): ?\Illuminate\Support\Collection
+    private static function matchEpoch(string $needle): ?Collection
     {
         $firstWord = explode(' ', $needle)[0] ?? '';
 

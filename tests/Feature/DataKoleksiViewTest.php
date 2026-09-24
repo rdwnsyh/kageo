@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Filament\Resources\DataKoleksiResource\Pages\ListDataKoleksis;
 use App\Models\DataKoleksi;
 use App\Models\KelompokKoleksi;
+use App\Models\Role;
+use App\Models\User;
 use App\Models\UserCollectionScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class DataKoleksiViewTest extends TestCase
@@ -67,7 +68,7 @@ class DataKoleksiViewTest extends TestCase
 
         $this->actingAs($user);
 
-        $page = new \App\Filament\Resources\DataKoleksiResource\Pages\ListDataKoleksis();
+        $page = new ListDataKoleksis;
         $tabs = $page->getTabs();
 
         $this->assertArrayHasKey('menunggu_kurator', $tabs);

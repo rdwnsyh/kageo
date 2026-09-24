@@ -3,15 +3,15 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\HasPublicUuid;
 use App\Models\Concerns\SyncsPostgresSequence;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Storage extends Model
 {
-    use SoftDeletes, Blameable, SyncsPostgresSequence;
+    use Blameable, HasPublicUuid, SoftDeletes, SyncsPostgresSequence;
 
     protected $fillable = [
         'nama',

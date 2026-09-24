@@ -30,7 +30,7 @@
                     <div class="w-full flex flex-col justify-between border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition duration-200">
                         <div>
                             <div class="relative bg-gray-200 aspect-[4/3] overflow-hidden">
-                                <a href="{{ route('koleksi.show', array_merge(['id' => $koleksi->id], request()->query())) }}" class="block w-full h-full">
+                                <a href="{{ route('koleksi.show', array_merge(['uuid' => $koleksi->uuid], request()->query())) }}" class="block w-full h-full">
                                     @php
                                         $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
                                         $firstGambar = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg';

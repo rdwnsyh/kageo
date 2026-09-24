@@ -4,20 +4,21 @@ namespace App\Providers;
 
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
+use App\Models\Activity;
+use App\Models\Role;
+use App\Policies\ActivityPolicy;
+use App\Policies\RolePolicy;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse as LoginResponseContract;
 use Filament\Http\Responses\Auth\Contracts\LogoutResponse as LogoutResponseContract;
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Facades\Route;
-use Livewire\Livewire;
-use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
-
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
-use Spatie\Activitylog\Models\Activity;
-use App\Policies\ActivityPolicy;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\ServiceProvider;
+use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
+use Livewire\Features\SupportFileUploads\GenerateSignedUploadUrl;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Role as SpatieRole;
-use App\Models\Role;
-use App\Policies\RolePolicy;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -51,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
         // APP_URL + base_path supaya URL di console/queue ikut prefix (mis. /kageo).
         $consoleBasePath = (string) config('app.base_path', '');
         if ($consoleBasePath !== '' && $this->app->runningInConsole()) {
-            URL::forceRootUrl(rtrim((string) config('app.url'), '/') . $consoleBasePath);
+            URL::forceRootUrl(rtrim((string) config('app.url'), '/').$consoleBasePath);
         }
 
         // Grant all permissions to super_admin and Administrator roles
@@ -98,18 +99,19 @@ class AppServiceProvider extends ServiceProvider
         // base path. Tahan multi-host (domain/IP), proxy, dan beda http/https.
         // Berpasangan dengan App\Http\Controllers\LivewireUploadController.
         \Facades\Livewire\Features\SupportFileUploads\GenerateSignedUploadUrl::swap(
-            new class extends \Livewire\Features\SupportFileUploads\GenerateSignedUploadUrl {
+            new class extends GenerateSignedUploadUrl
+            {
                 public function forLocal()
                 {
                     $basePath = (string) config('app.base_path', '');
 
                     $expiration = now()->addMinutes(
-                        \Livewire\Features\SupportFileUploads\FileUploadConfiguration::maxUploadTime()
+                        FileUploadConfiguration::maxUploadTime()
                     );
 
                     // Deploy di root domain: pakai perilaku standar Laravel (relatif).
                     if ($basePath === '') {
-                        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+                        return URL::temporarySignedRoute(
                             'livewire.upload-file', $expiration, [], absolute: false,
                         );
                     }
@@ -128,14 +130,14 @@ class AppServiceProvider extends ServiceProvider
                     // prefix untuk browser. Scheme/host tidak masuk hitungan (relatif),
                     // jadi tahan proxy/multi-host, TANPA memutasi state URL global
                     // (aman untuk console/queue/test yang tidak melewati ForceBasePath).
-                    $relative = '/livewire/upload-file?expires=' . $expiration->getTimestamp();
+                    $relative = '/livewire/upload-file?expires='.$expiration->getTimestamp();
 
-                    $key = \Illuminate\Support\Facades\Config::get('app.key');
+                    $key = Config::get('app.key');
                     $key = is_array($key) ? ($key[0] ?? '') : $key;
 
                     $signature = hash_hmac('sha256', $relative, $key);
 
-                    return $basePath . $relative . '&signature=' . $signature;
+                    return $basePath.$relative.'&signature='.$signature;
                 }
             }
         );

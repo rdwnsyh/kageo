@@ -2,14 +2,14 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use App\Models\KelompokKoleksi;
 use App\Models\JenisKoleksi;
+use App\Models\KelompokKoleksi;
+use App\Models\Role;
+use App\Models\User;
 use App\Models\UserCollectionScope;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -290,6 +290,7 @@ class UserSeeder extends Seeder
                     'jenis_koleksi_id' => null,
                 ]);
             }
+
             return;
         }
 
@@ -300,6 +301,7 @@ class UserSeeder extends Seeder
                 'kelompok_koleksi_id' => $bencana->id,
                 'jenis_koleksi_id' => null,
             ]);
+
             return;
         }
 

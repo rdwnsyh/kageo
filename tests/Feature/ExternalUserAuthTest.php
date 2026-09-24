@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login as FilamentLogin;
 use App\Livewire\Auth\LoginOtpPage;
 use App\Livewire\Auth\LoginPage;
 use App\Livewire\Auth\RegisterPage;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\LoginOtpNotification;
 use App\Notifications\VerifyEmailNotification;
@@ -16,7 +17,6 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class ExternalUserAuthTest extends TestCase
@@ -87,7 +87,7 @@ class ExternalUserAuthTest extends TestCase
         $user = $this->externalUser(verified: false);
 
         $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
             'hash' => sha1($user->email),
         ]);
 
@@ -104,7 +104,7 @@ class ExternalUserAuthTest extends TestCase
         $user->assignRole($role);
 
         $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
             'hash' => sha1($user->email),
         ]);
 
@@ -122,7 +122,7 @@ class ExternalUserAuthTest extends TestCase
         URL::forceRootUrl($root.'/kageo');
 
         $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
             'hash' => sha1($user->email),
         ]);
         $this->assertStringContainsString('/kageo/email/verify/', $url);
@@ -136,7 +136,7 @@ class ExternalUserAuthTest extends TestCase
         $user = $this->externalUser(verified: false);
 
         $url = URL::temporarySignedRoute('verification.verify', now()->addHour(), [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
             'hash' => sha1($user->email),
         ]);
 

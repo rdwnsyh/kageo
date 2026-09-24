@@ -2,15 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Exports\DataKoleksiExporter;
+use App\Filament\Imports\DataKoleksiImporter;
 use App\Filament\Resources\DataKoleksiResource;
 use App\Livewire\ImportStatusModal;
+use App\Models\Role;
 use App\Models\User;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Actions\Imports\Models\Import;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class ImportStatusModalAccessTest extends TestCase
@@ -35,7 +37,7 @@ class ImportStatusModalAccessTest extends TestCase
             'user_id' => $user->id,
             'file_name' => $fileName,
             'file_path' => 'imports/'.$fileName,
-            'importer' => \App\Filament\Imports\DataKoleksiImporter::class,
+            'importer' => DataKoleksiImporter::class,
             'total_rows' => 1,
         ]);
     }
@@ -46,7 +48,7 @@ class ImportStatusModalAccessTest extends TestCase
             'user_id' => $user->id,
             'file_name' => $fileName,
             'file_disk' => 'local',
-            'exporter' => \App\Filament\Exports\DataKoleksiExporter::class,
+            'exporter' => DataKoleksiExporter::class,
             'total_rows' => 1,
         ]);
     }

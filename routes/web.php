@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomePage::class)->name('home');
 Route::get('/categories', CategoriesPage::class)->name('categories');
 Route::get('/koleksi', KoleksiPage::class)->name('koleksi');
-Route::get('/koleksi/{id}', KoleksiDetailPage::class)->name('koleksi.show');
+Route::get('/koleksi/{uuid}', KoleksiDetailPage::class)->name('koleksi.show');
 Route::get('/search', SearchPage::class)->name('search');
 Route::get('/cart', CartPage::class)->name('cart');
 
@@ -88,7 +88,7 @@ Route::get('/admin/logout', function (Request $request) {
 Route::middleware(['auth'])->group(function () {
     Route::get('/checkout', CheckoutPage::class)->name('checkout');
     Route::get('/my-loans', MyLoanPage::class)->name('my-loans');
-    Route::get('/my-loans/{loan_id}', LoanDetailPage::class)->name('my-loans.show');
+    Route::get('/my-loans/{uuid}', LoanDetailPage::class)->name('my-loans.show');
     Route::get('/success', SuccessPage::class)->name('success');
     Route::get('/cancel', CancelPage::class)->name('cancel');
 
@@ -114,6 +114,6 @@ Route::get('/livewire/preview-file/{filename}', [LivewirePreviewController::clas
 
 // Email Verification Route — tautan dari email pendaftaran. Setelah terverifikasi
 // akun eksternal langsung aktif. Signature divalidasi di controller (aman untuk subpath).
-Route::get('/email/verify/{id}/{hash}', VerifyEmailController::class)
+Route::get('/email/verify/{uuid}/{hash}', VerifyEmailController::class)
     ->middleware(['throttle:6,1'])
     ->name('verification.verify');

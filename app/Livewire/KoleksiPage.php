@@ -5,15 +5,11 @@ namespace App\Livewire;
 use App\Helpers\CartManagement;
 use App\Livewire\Partials\Navbar;
 use App\Models\DataKoleksi;
-use App\Models\JenisKoleksi;
 use App\Models\KelompokKoleksi;
-use Illuminate\Container\Attributes\Log as AttributesLog;
-use Illuminate\Support\Facades\Log;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
-use phpDocumentor\Reflection\Types\Null_;
 
 class KoleksiPage extends Component
 {
@@ -65,18 +61,18 @@ class KoleksiPage extends Component
     public function render()
     {
         $koleksiQuery = DataKoleksi::query();
-        //dd($koleksi);
+        // dd($koleksi);
 
-        if (!empty($this->selected_kelompok_koleksi)) {
-            $koleksiQuery->whereIn('kelompok_koleksi_id', $this->selected_kelompok_koleksi);
+        if (! empty($this->selected_kelompok_koleksi)) {
+            $koleksiQuery->whereIn('kelompok_koleksi_id', KelompokKoleksi::whereUuid($this->selected_kelompok_koleksi)->select('id'));
         }
 
-        if (!empty($this->search)) {
-            $koleksiQuery->where(function($query) {
-                $query->whereLike('nama_koleksi', '%' . $this->search . '%')
-                      ->orWhereLike('no_registrasi', '%' . $this->search . '%')
-                      ->orWhereLike('no_inventaris', '%' . $this->search . '%')
-                      ->orWhereLike('deskripsi_koleksi', '%' . $this->search . '%');
+        if (! empty($this->search)) {
+            $koleksiQuery->where(function ($query) {
+                $query->whereLike('nama_koleksi', '%'.$this->search.'%')
+                    ->orWhereLike('no_registrasi', '%'.$this->search.'%')
+                    ->orWhereLike('no_inventaris', '%'.$this->search.'%')
+                    ->orWhereLike('deskripsi_koleksi', '%'.$this->search.'%');
             });
         }
 
@@ -84,7 +80,7 @@ class KoleksiPage extends Component
 
         return view('livewire.koleksi-page', [
             'data_koleksi' => $koleksiQuery->paginate($perPageValue),
-            'kelompok_koleksis' => KelompokKoleksi::all(['id', 'name']),
+            'kelompok_koleksis' => KelompokKoleksi::all(['id', 'uuid', 'name']),
         ]);
     }
 }

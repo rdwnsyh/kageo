@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\URL;
  */
 class VerifyEmailController extends Controller
 {
-    public function __invoke(Request $request, string $id, string $hash): RedirectResponse
+    public function __invoke(Request $request, string $uuid, string $hash): RedirectResponse
     {
         $signedUrl = rtrim(url('/'), '/').$request->getPathInfo();
         $queryString = (string) $request->server->get('QUERY_STRING');
@@ -32,7 +32,7 @@ class VerifyEmailController extends Controller
                 ->with('error', 'Tautan verifikasi tidak valid atau sudah kedaluwarsa. Silakan login untuk meminta tautan baru.');
         }
 
-        $user = User::find($id);
+        $user = User::whereUuid($uuid)->first();
 
         if (! $user || ! hash_equals($hash, sha1($user->getEmailForVerification()))) {
             return redirect()->route('login')

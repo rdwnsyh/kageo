@@ -16,7 +16,7 @@ it('generates email verification signed url without route not found exception', 
         'verification.verify',
         now()->addMinutes(60),
         [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
             'hash' => sha1($user->getEmailForVerification()),
         ]
     );

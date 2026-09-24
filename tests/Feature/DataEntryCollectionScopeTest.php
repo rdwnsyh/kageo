@@ -1,14 +1,13 @@
 <?php
 
-use App\Filament\Resources\DataKoleksiResource;
 use App\Filament\Resources\UserResource;
-use App\Models\KelompokKoleksi;
 use App\Models\JenisKoleksi;
+use App\Models\KelompokKoleksi;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserCollectionScope;
 use Filament\Facades\Filament;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
@@ -18,7 +17,7 @@ it('menampilkan section Scope Koleksi di UserResource untuk role Data Entry', fu
     $role = Role::firstOrCreate(['name' => 'Data Entry', 'guard_name' => 'web']);
     $perm = Permission::firstOrCreate(['name' => 'view_any_user', 'guard_name' => 'web']);
     $role->givePermissionTo($perm);
-    
+
     $user = User::factory()->create([
         'type' => 'internal',
     ]);

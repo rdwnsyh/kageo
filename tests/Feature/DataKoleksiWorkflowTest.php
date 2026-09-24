@@ -6,13 +6,13 @@ use App\Filament\Resources\DataKoleksiResource;
 use App\Filament\Resources\DataKoleksiResource\Pages\EditDataKoleksi;
 use App\Models\DataKoleksi;
 use App\Models\KelompokKoleksi;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\ShieldSeeder;
 use Database\Seeders\TestingUserSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class DataKoleksiWorkflowTest extends TestCase
@@ -117,7 +117,7 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->assertStringContainsString('Simpan &amp; Terbitkan Nomor Data', $html);
         $this->assertStringNotContainsString('Kurator', $html);
 
-        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->callAction('simpanDanTerbitkanNomor', ['catatan' => 'disetujui']);
 
         $record->refresh();
@@ -131,7 +131,7 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->actingAs($this->seededUser('dataentry@kageo.id'));
         $record = $this->koleksi(DataKoleksi::WORKFLOW_DRAFT);
 
-        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->assertFormFieldIsDisabled('nup_bmn')
             ->assertFormFieldDoesNotExist('catatan_workflow');
     }
