@@ -254,8 +254,20 @@ class EditDataKoleksi extends EditRecord
 
     public bool $isSavingDraft = false;
 
+    /**
+     * Tombol "Update Draft" hanya untuk Data Entry, dan hanya selama data
+     * masih berstatus draft.
+     */
+    public function canUpdateDraft(): bool
+    {
+        return (bool) auth()->user()?->isDataEntry()
+            && $this->record->workflow_status === DataKoleksi::WORKFLOW_DRAFT;
+    }
+
     public function saveWithStatus(string $status): void
     {
+        abort_if($status !== 'kurator' && ! $this->canUpdateDraft(), 403);
+
         $this->targetWorkflowStatus = $status === 'kurator'
             ? DataKoleksi::WORKFLOW_KURATOR
             : DataKoleksi::WORKFLOW_DRAFT;

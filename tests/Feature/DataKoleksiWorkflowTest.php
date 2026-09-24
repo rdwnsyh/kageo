@@ -218,6 +218,60 @@ class DataKoleksiWorkflowTest extends TestCase
             ->assertActionHidden('kembalikan_ke_verifikator');
     }
 
+    public function test_update_draft_hanya_untuk_data_entry_saat_status_draft(): void
+    {
+        $cases = [
+            ['dataentry@kageo.id', DataKoleksi::WORKFLOW_DRAFT, true],
+            ['superadmin@kageo.id', DataKoleksi::WORKFLOW_DRAFT, false],
+            ['admin@kageo.id', DataKoleksi::WORKFLOW_DRAFT, false],
+            ['kurator@kageo.id', DataKoleksi::WORKFLOW_KURATOR, false],
+            ['verifikator@kageo.id', DataKoleksi::WORKFLOW_VERIFIKATOR, false],
+            ['registrar@kageo.id', DataKoleksi::WORKFLOW_REGISTRAR, false],
+            ['superadmin@kageo.id', DataKoleksi::WORKFLOW_KURATOR, false],
+        ];
+
+        foreach ($cases as [$email, $status, $visible]) {
+            $this->actingAs($this->seededUser($email));
+            $record = $this->koleksi($status);
+
+            $page = Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()]);
+
+            $this->assertSame($visible, $page->instance()->canUpdateDraft(), "{$email} / {$status}");
+            $visible
+                ? $page->assertSee('Update Draft')
+                : $page->assertDontSee('Update Draft');
+
+            $record->forceDelete();
+        }
+    }
+
+    public function test_update_draft_ditolak_di_server_bila_tidak_berhak(): void
+    {
+        $this->actingAs($this->seededUser('registrar@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+            ->call('saveWithStatus', 'draft')
+            ->assertForbidden();
+
+        $this->assertSame(DataKoleksi::WORKFLOW_REGISTRAR, $record->refresh()->workflow_status);
+    }
+
+    public function test_data_entry_bisa_update_draft(): void
+    {
+        $this->actingAs($this->seededUser('dataentry@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_DRAFT);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+            ->set('data.nama_koleksi', 'Fosil Diperbarui')
+            ->call('saveWithStatus', 'draft')
+            ->assertStatus(200);
+
+        $record->refresh();
+        $this->assertSame('Fosil Diperbarui', $record->nama_koleksi);
+        $this->assertSame(DataKoleksi::WORKFLOW_DRAFT, $record->workflow_status);
+    }
+
     public function test_registrar_edit_menerbitkan_nomor_bukan_teruskan_ke_kurator(): void
     {
         $this->actingAs($this->seededUser('registrar@kageo.id'));
