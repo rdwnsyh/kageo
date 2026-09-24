@@ -4,10 +4,11 @@ namespace App\Filament\Resources\PenetapanNupBmnResource\Pages;
 
 use App\Filament\Resources\PenetapanNupBmnResource;
 use App\Models\DataKoleksi;
-use Filament\Actions;
+use Filament\Notifications\Notification;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Validator;
 
 class ListPenetapanNupBmn extends ListRecords
 {
@@ -18,7 +19,42 @@ class ListPenetapanNupBmn extends ListRecords
         return [];
     }
 
-    public function getDefaultActiveTab(): string | int | null
+    /**
+     * Dipanggil dari tombol Simpan pada edit inline kolom NUP BMN.
+     * Mengembalikan true bila tersimpan agar input di baris ditutup.
+     */
+    public function simpanNupBmn(string $recordKey, ?string $nup): bool
+    {
+        $record = $this->getTableRecord($recordKey);
+
+        if (! $record || ! PenetapanNupBmnResource::canEdit($record)) {
+            Notification::make()->danger()->title('Tidak diizinkan mengubah NUP BMN')->send();
+
+            return false;
+        }
+
+        $nup = filled($nup) ? trim($nup) : null;
+
+        $validator = Validator::make(['nup_bmn' => $nup], ['nup_bmn' => ['nullable', 'string', 'max:50']]);
+
+        if ($validator->fails()) {
+            Notification::make()->danger()->title('NUP BMN tidak valid')->body($validator->errors()->first('nup_bmn'))->send();
+
+            return false;
+        }
+
+        $record->update(['nup_bmn' => $nup]);
+
+        Notification::make()
+            ->success()
+            ->title('NUP BMN Berhasil Diperbarui')
+            ->body("Data: {$record->nama_koleksi} | NUP BMN: ".($nup ?? '-'))
+            ->send();
+
+        return true;
+    }
+
+    public function getDefaultActiveTab(): string|int|null
     {
         return 'belum_ditetapkan';
     }

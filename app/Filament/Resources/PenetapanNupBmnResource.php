@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources;
 
+use App\Filament\Actions\WorkflowTimelineAction;
+use App\Filament\Resources\PenetapanNupBmnResource\Pages;
 use App\Models\DataKoleksi;
-use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use App\Filament\Resources\PenetapanNupBmnResource\Pages;
 
 /**
  * Resource khusus untuk role Admin BMN.
@@ -109,23 +109,14 @@ class PenetapanNupBmnResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextInputColumn::make('nup_bmn')
+                // Edit inline: klik pensil -> input + Simpan; baru tersimpan saat Simpan
+                // ditekan (lihat ListPenetapanNupBmn::simpanNupBmn()).
+                Tables\Columns\ViewColumn::make('nup_bmn')
                     ->label('NUP BMN')
-                    ->placeholder('Isi NUP di sini...')
+                    ->view('filament.tables.columns.nup-bmn-inline')
+                    ->disabledClick()
                     ->searchable()
-                    ->sortable()
-                    ->rules(['nullable', 'string', 'max:50'])
-                    ->afterStateUpdated(function ($record, $state, $livewire) {
-                        \Filament\Notifications\Notification::make()
-                            ->success()
-                            ->title('NUP BMN Berhasil Diperbarui')
-                            ->body("Data: {$record->nama_koleksi} | NUP BMN: {$state}")
-                            ->send();
-
-                        if (method_exists($livewire, 'resetTable')) {
-                            $livewire->resetTable();
-                        }
-                    }),
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('kategori_bmn')
                     ->label('Nomor Kategori BMN')
                     ->searchable()
@@ -155,27 +146,26 @@ class PenetapanNupBmnResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             // Hanya tampilkan koleksi yang sudah selesai proses registrasi
-            ->modifyQueryUsing(fn ($query) =>
-                $query->where('workflow_status', DataKoleksi::WORKFLOW_SELESAI)
-                      ->whereNotNull('no_registrasi')
-                      ->with(['kelompok_koleksi:id,name', 'jenis_koleksi:id,nama_jenis_koleksi'])
+            ->modifyQueryUsing(fn ($query) => $query->where('workflow_status', DataKoleksi::WORKFLOW_SELESAI)
+                ->whereNotNull('no_registrasi')
+                ->with(['kelompok_koleksi:id,name', 'jenis_koleksi:id,nama_jenis_koleksi'])
             )
             ->defaultSort('no_registrasi', 'asc')
             ->filters([
                 Tables\Filters\SelectFilter::make('kategori_bmn')
                     ->label('Kategori BMN')
-                    ->options(fn () =>
-                        DataKoleksi::whereNotNull('kategori_bmn')
-                            ->distinct()
-                            ->pluck('kategori_bmn', 'kategori_bmn')
-                            ->toArray()
+                    ->options(fn () => DataKoleksi::whereNotNull('kategori_bmn')
+                        ->distinct()
+                        ->pluck('kategori_bmn', 'kategori_bmn')
+                        ->toArray()
                     ),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),
-                \App\Filament\Actions\WorkflowTimelineAction::table(),
+                WorkflowTimelineAction::table(),
             ])
             ->recordAction('view')
+            ->recordClasses('group')
             ->bulkActions([])
             ->emptyStateHeading('Belum ada koleksi yang selesai diregistrasi')
             ->emptyStateDescription('Koleksi akan muncul di sini setelah Registrar menyetujui data.');
@@ -185,7 +175,7 @@ class PenetapanNupBmnResource extends Resource
     {
         return [
             'index' => Pages\ListPenetapanNupBmn::route('/'),
-            'view'  => Pages\ViewPenetapanNupBmn::route('/{record}'),
+            'view' => Pages\ViewPenetapanNupBmn::route('/{record}'),
         ];
     }
 }
