@@ -4,10 +4,10 @@ namespace App\Livewire;
 
 use App\Helpers\CartManagement;
 use App\Models\Loan;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -137,31 +137,33 @@ class CheckoutPage extends Component
             $ktpPath = $this->ktp->store('ktp', 'public');
             $suratPath = $this->surat->store('surat', 'public');
 
-            // Buat loan baru
-            $loan = new Loan;
-            $loan->user_id = $userId;
-            $loan->number = $this->nomorPeminjaman;
-            $loan->deskripsi = 'Peminjaman dilakukan akan di proses';
-            $loan->loan_date = $this->tanggalPeminjaman;
-            $loan->start_date = $this->tanggalMulai;
-            $loan->end_date = $this->tanggalSelesai;
-            $loan->lokasi_peminjaman = trim($this->lokasiPeminjaman);
-            $loan->ktp = $ktpPath;
-            $loan->surat = $suratPath;
-            $loan->status = 'Baru';
-            $loan->notes = 'Peminjaman sedang diproses';
-            $loan->save();
+            // Loan dan item-nya disimpan dalam satu transaksi agar kegagalan
+            // menyimpan item tidak meninggalkan loan tanpa item (dan nomor terpakai).
+            DB::transaction(function () use ($userId, $ktpPath, $suratPath, $cart_items) {
+                $loan = new Loan;
+                $loan->user_id = $userId;
+                $loan->number = $this->nomorPeminjaman;
+                $loan->deskripsi = 'Peminjaman dilakukan akan di proses';
+                $loan->loan_date = $this->tanggalPeminjaman;
+                $loan->start_date = $this->tanggalMulai;
+                $loan->end_date = $this->tanggalSelesai;
+                $loan->lokasi_peminjaman = trim($this->lokasiPeminjaman);
+                $loan->ktp = $ktpPath;
+                $loan->surat = $suratPath;
+                $loan->status = 'Baru';
+                $loan->notes = 'Peminjaman sedang diproses';
+                $loan->save();
 
-            // Simpan loan items
-            foreach ($cart_items as $item) {
-                $loan->items()->create([
-                    'koleksi_id' => $item['koleksi_id'],
-                    'nama_koleksi' => $item['nama_koleksi'],
-                    'gambar' => $item['gambar'],
-                    'jumlah' => $item['jumlah'],
-                    'status' => 'Diproses',
-                ]);
-            }
+                foreach ($cart_items as $item) {
+                    $loan->items()->create([
+                        'koleksi_id' => $item['koleksi_id'],
+                        'nama_koleksi' => $item['nama_koleksi'],
+                        'gambar' => $item['gambar'],
+                        'jumlah' => $item['jumlah'],
+                        'status' => 'Diproses',
+                    ]);
+                }
+            });
 
             // Clear cart dan reset form
             CartManagement::clearCartItems();
@@ -171,7 +173,7 @@ class CheckoutPage extends Component
             session()->flash('success', 'Peminjaman berhasil diajukan dengan nomor: '.$this->nomorPeminjaman);
 
             return redirect()->route('success');
-        } catch (UniqueConstraintViolationException|QueryException $e) {
+        } catch (UniqueConstraintViolationException $e) {
             Log::warning('Checkout Duplicate Error: '.$e->getMessage());
             // Re-generate nomor peminjaman baru
             $this->nomorPeminjaman = Loan::generateLoanNumber($userId);
