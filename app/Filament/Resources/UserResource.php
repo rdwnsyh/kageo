@@ -19,6 +19,7 @@ use Filament\Tables;
 use Filament\Tables\Actions\ExportAction;
 use Filament\Tables\Actions\ExportBulkAction;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -666,11 +667,15 @@ class UserResource extends Resource
                         'eksternal' => 'Eksternal',
                     ]),
 
+                // Nilai filter = UUID role (tampil di URL), bukan ID.
                 Tables\Filters\SelectFilter::make('roles')
-                    ->relationship('roles', 'name')
+                    ->options(fn () => Role::query()->orderBy('name')->pluck('name', 'uuid'))
                     ->label('Role')
                     ->multiple()
-                    ->preload(),
+                    ->preload()
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['values'] ?? null)
+                        ? $query->whereHas('roles', fn (Builder $roles) => $roles->whereUuid($data['values']))
+                        : $query),
 
                 Tables\Filters\TernaryFilter::make('email_verified_at')
                     ->label('Email Verified')

@@ -2,18 +2,30 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Concerns\InteractsWithLaporanFilters;
+use App\Filament\Exports\UserExporter;
+use App\Filament\Imports\DataKoleksiImporter;
+use App\Filament\Pages\LaporanKoleksi;
 use App\Filament\Resources\CustomActivitylogResource;
 use App\Filament\Resources\DataKoleksiResource;
+use App\Filament\Resources\DataKoleksiResource\Pages\ListDataKoleksis;
 use App\Filament\Resources\KelompokKoleksiResource;
 use App\Filament\Resources\LoanResource;
 use App\Filament\Resources\Shield\RoleResource;
 use App\Filament\Resources\UserResource;
+use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Filament\Resources\ViewStorageResource\Pages\ListViewStorages;
 use App\Livewire\KoleksiPage;
 use App\Models\Activity;
 use App\Models\DataKoleksi;
+use App\Models\Export;
+use App\Models\Import;
+use App\Models\JenisKoleksi;
 use App\Models\KelompokKoleksi;
+use App\Models\Lantai;
 use App\Models\Loan;
 use App\Models\Role;
+use App\Models\Storage;
 use App\Models\User;
 use App\Notifications\VerifyEmailNotification;
 use Database\Seeders\ShieldSeeder;
@@ -305,5 +317,148 @@ class UuidRouteKeyTest extends TestCase
         $url = CustomActivitylogResource::customGetResourceUrl($activity);
         $this->assertStringContainsString($koleksi->uuid, $url);
         $this->assertStringNotContainsString('/'.$koleksi->id, parse_url($url, PHP_URL_PATH));
+    }
+
+    public function test_filter_tabel_data_koleksi_memakai_uuid_kelompok_dan_jenis(): void
+    {
+        $this->loginSuperAdmin();
+
+        $batuan = $this->kelompok('Batuan');
+        $fosil = $this->kelompok('Fosil');
+        $granit = $this->koleksi($batuan, 'Granit Merapi');
+        $trilobit = $this->koleksi($fosil, 'Trilobit Papua');
+
+        $jenis = JenisKoleksi::create(['nama_jenis_koleksi' => 'Beku', 'kelompok_koleksi_id' => $batuan->id]);
+        $granit->update(['jenis_koleksi_id' => $jenis->id]);
+
+        $page = Livewire::test(ListDataKoleksis::class);
+
+        $this->assertArrayHasKey(
+            $batuan->uuid,
+            $page->instance()->getTable()->getFilter('kelompok_koleksi_id')->getOptions(),
+        );
+
+        $page->filterTable('kelompok_koleksi_id', $batuan->uuid)
+            ->assertCanSeeTableRecords([$granit])
+            ->assertCanNotSeeTableRecords([$trilobit])
+            ->assertSet('tableFilters.kelompok_koleksi_id.value', $batuan->uuid);
+
+        Livewire::test(ListDataKoleksis::class)
+            ->filterTable('jenis_koleksi_id', $jenis->uuid)
+            ->assertCanSeeTableRecords([$granit])
+            ->assertCanNotSeeTableRecords([$trilobit]);
+
+        // ID numerik lama di URL tidak lagi cocok dengan apa pun (dan tidak error).
+        Livewire::test(ListDataKoleksis::class)
+            ->filterTable('kelompok_koleksi_id', (string) $batuan->id)
+            ->assertCanNotSeeTableRecords([$granit, $trilobit]);
+    }
+
+    public function test_filter_role_di_tabel_user_memakai_uuid(): void
+    {
+        $this->loginSuperAdmin();
+
+        $kurator = Role::where('name', 'Kurator')->firstOrFail();
+        $userKurator = User::factory()->create()->assignRole($kurator);
+        $userLain = User::factory()->create();
+
+        Livewire::test(ListUsers::class)
+            ->filterTable('roles', [$kurator->uuid])
+            ->assertCanSeeTableRecords([$userKurator])
+            ->assertCanNotSeeTableRecords([$userLain]);
+    }
+
+    public function test_filter_storage_dan_lantai_memakai_uuid(): void
+    {
+        $this->loginSuperAdmin();
+
+        $storageA = Storage::create(['nama' => '1']);
+        $storageB = Storage::create(['nama' => '2']);
+        $lantaiA = Lantai::create(['storage_id' => $storageA->id, 'nama' => 'Lantai 1']);
+
+        $diA = $this->koleksi(nama: 'Di Storage A');
+        $diA->update(['ruang_penyimpanan' => 'Storage', 'storage_id' => $storageA->id, 'lantai_id' => $lantaiA->id]);
+        $diB = $this->koleksi(nama: 'Di Storage B');
+        $diB->update(['ruang_penyimpanan' => 'Storage', 'storage_id' => $storageB->id]);
+
+        Livewire::test(ListViewStorages::class)
+            ->filterTable('storage_filter', [
+                'ruang_penyimpanan' => 'Storage',
+                'storage_id' => $storageA->uuid,
+                'lantai_id' => $lantaiA->uuid,
+            ])
+            ->assertCanSeeTableRecords([$diA])
+            ->assertCanNotSeeTableRecords([$diB]);
+    }
+
+    public function test_filter_laporan_memakai_uuid_kelompok_dan_petugas(): void
+    {
+        $admin = $this->loginSuperAdmin();
+
+        $batuan = $this->kelompok('Batuan');
+        $fosil = $this->kelompok('Fosil');
+        $this->koleksi($batuan);
+        $this->koleksi($fosil)->forceFill(['created_by' => User::factory()->create()->id])->save();
+
+        $laporan = fn (array $filters) => new class($filters)
+        {
+            use InteractsWithLaporanFilters;
+
+            public function __construct(public ?array $filters) {}
+
+            public function count(): int
+            {
+                return $this->laporanKoleksiQuery()->count();
+            }
+        };
+
+        $this->assertSame(2, $laporan([])->count());
+        $this->assertSame(1, $laporan(['kelompokKoleksiId' => $batuan->uuid])->count());
+        $this->assertSame(1, $laporan(['userId' => $admin->uuid])->count());
+        // Nilai yang tidak dikenal (mis. ID lama) tidak boleh diam-diam menampilkan semua data.
+        $this->assertSame(0, $laporan(['kelompokKoleksiId' => (string) $batuan->id])->count());
+
+        $options = Livewire::test(LaporanKoleksi::class)->instance()
+            ->getFiltersForm()->getComponent('filters.kelompokKoleksiId')->getOptions();
+        $this->assertArrayHasKey($batuan->uuid, $options);
+    }
+
+    public function test_link_unduh_ekspor_dan_impor_memakai_uuid(): void
+    {
+        $admin = $this->loginSuperAdmin();
+
+        $export = app(\Filament\Actions\Exports\Models\Export::class);
+        $this->assertInstanceOf(Export::class, $export);
+
+        $export->forceFill([
+            'user_id' => $admin->id,
+            'exporter' => UserExporter::class,
+            'file_disk' => 'local',
+            'total_rows' => 0,
+        ])->save();
+
+        $import = app(\Filament\Actions\Imports\Models\Import::class);
+        $this->assertInstanceOf(Import::class, $import);
+
+        $import->forceFill([
+            'user_id' => $admin->id,
+            'importer' => DataKoleksiImporter::class,
+            'file_name' => 'a.csv',
+            'file_path' => 'a.csv',
+            'total_rows' => 0,
+        ])->save();
+
+        $this->assertTrue(Str::isUuid($export->uuid));
+        $this->assertStringContainsString(
+            '/exports/'.$export->uuid.'/download',
+            route('filament.exports.download', ['export' => $export, 'format' => 'csv']),
+        );
+        $this->assertStringContainsString(
+            '/imports/'.$import->uuid.'/failed-rows/download',
+            route('filament.imports.failed-rows.download', ['import' => $import]),
+        );
+
+        $this->get(route('filament.imports.failed-rows.download', ['import' => $import]))->assertOk();
+        $this->get('/filament/imports/'.$import->id.'/failed-rows/download')->assertNotFound();
     }
 }

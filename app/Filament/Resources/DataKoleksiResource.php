@@ -1233,8 +1233,12 @@ class DataKoleksiResource extends Resource
                             }
                         }
 
-                        return $query->pluck('name', 'id');
-                    }),
+                        return $query->pluck('name', 'uuid');
+                    })
+                    // Nilai filter = UUID (tampil di URL), bukan ID.
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereIn('kelompok_koleksi_id', KelompokKoleksi::whereUuid($data['value'])->select('id'))
+                        : $query),
 
                 Tables\Filters\SelectFilter::make('jenis_koleksi_id')
                     ->label('Jenis Koleksi')
@@ -1256,8 +1260,11 @@ class DataKoleksiResource extends Resource
                             }
                         }
 
-                        return $query->pluck('nama_jenis_koleksi', 'id');
-                    }),
+                        return $query->pluck('nama_jenis_koleksi', 'uuid');
+                    })
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereIn('jenis_koleksi_id', JenisKoleksi::whereUuid($data['value'])->select('id'))
+                        : $query),
             ])
             ->headerActions([
                 Tables\Actions\Action::make('downloadTemplate')

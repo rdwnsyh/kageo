@@ -45,4 +45,13 @@ trait HasPublicUuid
 
         return $query->whereIn($query->qualifyColumn('uuid'), $valid);
     }
+
+    /**
+     * ID internal untuk UUID dari input pengguna (mis. nilai filter di URL),
+     * atau null kalau UUID tidak valid / tidak ditemukan.
+     */
+    public static function idForUuid(mixed $uuid): ?int
+    {
+        return static::query()->whereUuid($uuid)->value('id');
+    }
 }

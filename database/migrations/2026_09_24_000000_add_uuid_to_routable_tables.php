@@ -28,6 +28,8 @@ return new class extends Migration
             'loans',
             'pengembalians',
             'users',
+            'exports',
+            'imports',
             config('permission.table_names.roles', 'roles'),
             config('activitylog.table_name', 'activity_log'),
         ];

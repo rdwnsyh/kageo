@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
 use App\Models\Activity;
+use App\Models\Export;
+use App\Models\Import;
 use App\Models\Role;
 use App\Policies\ActivityPolicy;
 use App\Policies\RolePolicy;
@@ -35,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(LoginResponseContract::class, LoginResponse::class);
         $this->app->bind(LogoutResponseContract::class, LogoutResponse::class);
+
+        // Model export/import Filament ber-UUID: Filament membuatnya lewat
+        // app(Export::class) dan route unduhan me-resolve parameter lewat container.
+        $this->app->bind(\Filament\Actions\Exports\Models\Export::class, Export::class);
+        $this->app->bind(\Filament\Actions\Imports\Models\Import::class, Import::class);
     }
 
     /**

@@ -2,47 +2,46 @@
 
 namespace App\Filament\Resources;
 
-use Livewire\Component;
 use App\Filament\Resources\ViewStorageResource\Pages;
-use App\Filament\Resources\ViewStorageResource\Pages\CreateViewStorage;
-use App\Filament\Resources\ViewStorageResource\RelationManagers;
-use App\Filament\Resources\StorageResource\Pages\ViewStorage;
 use App\Models\DataKoleksi;
 use App\Models\JenisKoleksi;
-use App\Models\KategoriBmn;
 use App\Models\KelompokKoleksi;
 use App\Models\Lantai;
 use App\Models\Storage;
 use App\Models\SubJenisKoleksi;
+use App\Services\WilayahApiService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Resources\Resource;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Tables;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Filament\Tables\Enums\FiltersLayout;
-use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Collection;
-use Filament\Tables\Filters\Filter;
-use App\Services\WilayahApiService;
-
+use Livewire\WithFileUploads;
 
 class ViewStorageResource extends Resource
 {
-    use \Livewire\WithFileUploads;
+    use WithFileUploads;
 
     protected static ?string $model = DataKoleksi::class;
+
     protected static ?string $modelLabel = 'Lihat Data Storage';
-    //protected static bool $shouldRegisterNavigation = false;
+
+    // protected static bool $shouldRegisterNavigation = false;
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
     protected static ?string $navigationLabel = 'Lihat Data Storage';
+
     protected static ?string $navigationGroup = 'Master Data';
+
     protected static ?string $pluralModelLabel = 'Lihat Data Storage';
+
     protected static ?int $navigationSort = 2;
+
     protected static ?string $slug = 'lihat-data-storage';
 
     /**
@@ -53,6 +52,7 @@ class ViewStorageResource extends Resource
         return collect(range(1, $max))
             ->mapWithKeys(function (int $n) {
                 $padded = str_pad((string) $n, 2, '0', STR_PAD_LEFT);
+
                 return [$padded => $padded];
             })
             ->all();
@@ -78,7 +78,7 @@ class ViewStorageResource extends Resource
                                     }
                                 })
                                 ->reactive()
-                                ->afterStateUpdated(fn(Set $set) => $set('jenis_koleksi_id', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('jenis_koleksi_id', null))
                                 ->columnSpanFull(),
                             Forms\Components\TextInput::make('kategori_bmn')
                                 ->readOnly()
@@ -100,17 +100,17 @@ class ViewStorageResource extends Resource
                                 ]),
                             Forms\Components\Select::make('jenis_koleksi_id')
                                 ->label('Jenis Koleksi')
-                                ->options(fn(Get $get): Collection => JenisKoleksi::query()
+                                ->options(fn (Get $get): Collection => JenisKoleksi::query()
                                     ->where('kelompok_koleksi_id', $get('kelompok_koleksi_id'))
                                     ->pluck('nama_jenis_koleksi', 'id'))
                                 ->preload()
                                 ->reactive()
-                                ->afterStateUpdated(fn(Set $set) => $set('sub_jenis_koleksi_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('kode_koleksi', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('sub_jenis_koleksi_id', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('kode_koleksi', null))
                                 ->required(false),
                             Forms\Components\Select::make('sub_jenis_koleksi_id')
                                 ->label('Sub Jenis Koleksi')
-                                ->options(fn(Get $get): Collection => SubJenisKoleksi::query()
+                                ->options(fn (Get $get): Collection => SubJenisKoleksi::query()
                                     ->where('jenis_koleksi_id', $get('jenis_koleksi_id'))
                                     ->pluck('nama_subjenis_koleksi', 'id'))
                                 ->preload()
@@ -137,7 +137,7 @@ class ViewStorageResource extends Resource
                                         ->where('jenis_koleksi_id', $jenisId)
                                         ->exists();
 
-                                    if (!$hasSub) {
+                                    if (! $hasSub) {
                                         return '⚠️ Jenis Koleksi ini belum memiliki Sub Jenis yang di-setup di Master Data.';
                                     }
 
@@ -176,32 +176,32 @@ class ViewStorageResource extends Resource
                                 ])
                                 ->preload()
                                 ->live()
-                                ->afterStateUpdated(fn(Set $set) => $set('storage_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('lantai_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null)),
+                                ->afterStateUpdated(fn (Set $set) => $set('storage_id', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('lantai_id', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_lajur', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_lemari', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_laci', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_slot', null)),
                             Forms\Components\Select::make('storage_id')
                                 ->label('No. Storage')
                                 ->preload()
                                 ->options(Storage::query()->pluck(column: 'nama', key: 'id'))
-                                ->afterStateUpdated(fn(Set $set) => $set('lantai_id', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('lantai_id', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_lajur', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_lemari', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_laci', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_slot', null))
                                 ->live(),
                             Forms\Components\Select::make('lantai_id')
                                 ->label('No. Lantai')
-                                ->options(fn(Get $get): Collection => Lantai::query()
+                                ->options(fn (Get $get): Collection => Lantai::query()
                                     ->where('storage_id', $get('storage_id'))
                                     ->pluck('nama', 'id'))
                                 ->preload()
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lajur', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_lemari', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_laci', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('no_slot', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_lajur', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_lemari', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_laci', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('no_slot', null))
                                 ->live()
                                 ->columnSpan(2),
                             Forms\Components\TextInput::make('no_lajur'),
@@ -219,12 +219,12 @@ class ViewStorageResource extends Resource
                                 ])
                                 ->preload()
                                 ->live()
-                                ->afterStateUpdated(fn(Set $set) => $set('pulau', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('propinsi', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('kota', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('pulau', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('propinsi', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('kota', null))
                                 ->required(false),
                             Forms\Components\Select::make('pulau')
-                                ->options(fn(Get $get): array => match ($get('ditemukan')) {
+                                ->options(fn (Get $get): array => match ($get('ditemukan')) {
                                     'Dalam Negeri' => [
                                         'BALI dan NUSA TENGGARA' => 'BALI dan NUSA TENGGARA',
                                         'JAWA' => 'JAWA',
@@ -237,8 +237,8 @@ class ViewStorageResource extends Resource
                                 })
                                 ->preload()
                                 ->live()
-                                ->afterStateUpdated(fn(Set $set) => $set('propinsi', null))
-                                ->afterStateUpdated(fn(Set $set) => $set('kota', null)),
+                                ->afterStateUpdated(fn (Set $set) => $set('propinsi', null))
+                                ->afterStateUpdated(fn (Set $set) => $set('kota', null)),
                             Forms\Components\Select::make('propinsi')
                                 ->label('Provinsi')
                                 ->options(function (Get $get) {
@@ -247,7 +247,7 @@ class ViewStorageResource extends Resource
                                     }
 
                                     $pulau = $get('pulau');
-                                    if (!$pulau) {
+                                    if (! $pulau) {
                                         return [];
                                     }
 
@@ -268,12 +268,12 @@ class ViewStorageResource extends Resource
                                         ->filter(function ($nama, $kode) use ($provinsiPrefixes) {
                                             return in_array($kode, $provinsiPrefixes);
                                         })
-                                        ->mapWithKeys(fn($name) => [$name => $name])
+                                        ->mapWithKeys(fn ($name) => [$name => $name])
                                         ->toArray();
                                 })
                                 ->searchable()
                                 ->live()
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
+                                ->visible(fn (Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
                                 ->afterStateHydrated(function ($state, $record, Set $set) {
                                     $raw = $record ? $record->getRawOriginal('propinsi') : $state;
                                     if ($raw && is_numeric($raw)) {
@@ -293,7 +293,7 @@ class ViewStorageResource extends Resource
                                         return [];
                                     }
                                     $provinsiName = $get('propinsi');
-                                    if (!$provinsiName) {
+                                    if (! $provinsiName) {
                                         return [];
                                     }
 
@@ -301,26 +301,27 @@ class ViewStorageResource extends Resource
                                     $allProvinsi = $wilayahService->getProvinsi();
 
                                     $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
-                                    if (!$provinsiId) {
+                                    if (! $provinsiId) {
                                         $provinsiId = $provinsiName;
                                     }
 
                                     $cities = $wilayahService->getKotaByProvinsi($provinsiId);
+
                                     return collect($cities)
-                                        ->mapWithKeys(fn($name) => [$name => $name])
+                                        ->mapWithKeys(fn ($name) => [$name => $name])
                                         ->toArray();
                                 })
                                 ->searchable()
                                 ->live()
-                                ->visible(fn(Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
+                                ->visible(fn (Get $get): bool => $get('ditemukan') === 'Dalam Negeri')
                                 ->afterStateHydrated(function ($state, $record, Get $get, Set $set) {
                                     $raw = $record ? $record->getRawOriginal('kota') : $state;
                                     if ($raw && (preg_match('/^\d+\.\d+$/', $raw) || is_numeric($raw))) {
                                         $provinsiName = $get('propinsi');
-                                        
+
                                         $provinsiId = null;
                                         $allProvinsi = app(WilayahApiService::class)->getProvinsi();
-                                        if ($provinsiName && !is_numeric($provinsiName)) {
+                                        if ($provinsiName && ! is_numeric($provinsiName)) {
                                             $provinsiId = array_search(strtoupper($provinsiName), $allProvinsi);
                                         } else {
                                             $provinsiId = $provinsiName;
@@ -368,9 +369,9 @@ class ViewStorageResource extends Resource
                                         ->nullable()
                                         ->placeholder('HH')
                                         ->dehydrated(false)
-                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                                        ->afterStateHydrated(function ($state, $record, Set $set) {
                                             if ($record && $record->tahun_perolehan) {
-                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                                $parsed = DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
                                                 $set('tgl_perolehan', $parsed['tgl']);
                                             }
                                         }),
@@ -379,9 +380,9 @@ class ViewStorageResource extends Resource
                                         ->nullable()
                                         ->placeholder('BB')
                                         ->dehydrated(false)
-                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                                        ->afterStateHydrated(function ($state, $record, Set $set) {
                                             if ($record && $record->tahun_perolehan) {
-                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                                $parsed = DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
                                                 $set('bulan_perolehan', $parsed['bulan']);
                                             }
                                         }),
@@ -390,26 +391,27 @@ class ViewStorageResource extends Resource
                                         ->nullable()
                                         ->placeholder('TTTT')
                                         ->dehydrated(false)
-                                        ->afterStateHydrated(function ($state, $record, Forms\Set $set) {
+                                        ->afterStateHydrated(function ($state, $record, Set $set) {
                                             if ($record && $record->tahun_perolehan) {
-                                                $parsed = \App\Models\DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
+                                                $parsed = DataKoleksi::parseTahunPerolehan($record->tahun_perolehan);
                                                 $set('tahun_perolehan_input', $parsed['tahun']);
                                             }
                                         }),
                                     Forms\Components\Hidden::make('tahun_perolehan')
                                         ->dehydrated(true)
-                                        ->dehydrateStateUsing(function ($state, Forms\Get $get) {
+                                        ->dehydrateStateUsing(function ($state, Get $get) {
                                             $tgl = $get('tgl_perolehan');
                                             $bulan = $get('bulan_perolehan');
                                             $tahun = $get('tahun_perolehan_input');
 
                                             if (($tgl !== null && $tgl !== '') || ($bulan !== null && $bulan !== '') || ($tahun !== null && $tahun !== '')) {
                                                 return json_encode([
-                                                    'tgl' => $tgl !== null && $tgl !== '' ? (int)$tgl : null,
-                                                    'bulan' => $bulan !== null && $bulan !== '' ? (int)$bulan : null,
-                                                    'tahun' => $tahun !== null && $tahun !== '' ? (int)$tahun : null,
+                                                    'tgl' => $tgl !== null && $tgl !== '' ? (int) $tgl : null,
+                                                    'bulan' => $bulan !== null && $bulan !== '' ? (int) $bulan : null,
+                                                    'tahun' => $tahun !== null && $tahun !== '' ? (int) $tahun : null,
                                                 ]);
                                             }
+
                                             return null;
                                         }),
                                 ])
@@ -519,7 +521,7 @@ class ViewStorageResource extends Resource
                 Tables\Columns\TextColumn::make('kategori_bmn')
                     ->searchable()
                     ->sortable(),
-                //Tables\Columns\TextColumn::make('nup_bmn')
+                // Tables\Columns\TextColumn::make('nup_bmn')
                 //    ->numeric(),
                 Tables\Columns\TextColumn::make('no_registrasi')
                     ->searchable()
@@ -542,21 +544,21 @@ class ViewStorageResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('kode_koleksi'),
                 Tables\Columns\TextColumn::make('storage.nama')
-                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
+                    ->formatStateUsing(fn ($state) => DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('lantai.nama')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_lajur')
-                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
+                    ->formatStateUsing(fn ($state) => DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_lemari')
-                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
+                    ->formatStateUsing(fn ($state) => DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_laci')
-                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
+                    ->formatStateUsing(fn ($state) => DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('no_slot')
-                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::padStorageNumber($state))
+                    ->formatStateUsing(fn ($state) => DataKoleksi::padStorageNumber($state))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('ruang_penyimpanan')
                     ->searchable()
@@ -593,7 +595,7 @@ class ViewStorageResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('cara_perolehan'),
                 Tables\Columns\TextColumn::make('tahun_perolehan')
-                    ->formatStateUsing(fn ($state) => \App\Models\DataKoleksi::formatTahunPerolehan($state))
+                    ->formatStateUsing(fn ($state) => DataKoleksi::formatTahunPerolehan($state))
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('kolektor')
@@ -620,7 +622,7 @@ class ViewStorageResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->with([
+            ->modifyQueryUsing(fn (Builder $query) => $query->with([
                 'kelompok_koleksi:id,name',
                 'jenis_koleksi:id,nama_jenis_koleksi',
                 'sub_jenis_koleksi:id,nama_subjenis_koleksi',
@@ -640,8 +642,9 @@ class ViewStorageResource extends Resource
                             ->live()
                             ->columns(1),
 
+                        // Nilai storage_id & lantai_id = UUID (tampil di URL), bukan ID.
                         Forms\Components\Select::make('storage_id')
-                            ->relationship('storage', 'nama')
+                            ->options(fn () => Storage::query()->orderBy('nama')->pluck('nama', 'uuid'))
                             ->preload()
                             ->label('Storage')
                             ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
@@ -650,9 +653,12 @@ class ViewStorageResource extends Resource
                         Forms\Components\Select::make('lantai_id')
                             ->label('Lantai')
                             ->options(function (Get $get) {
-                                $storageId = $get('storage_id');
-                                if (!$storageId) return [];
-                                return \App\Models\Lantai::where('storage_id', $storageId)->pluck('nama', 'id');
+                                $storageId = Storage::idForUuid($get('storage_id'));
+                                if (! $storageId) {
+                                    return [];
+                                }
+
+                                return Lantai::where('storage_id', $storageId)->pluck('nama', 'uuid');
                             })
                             ->preload()
                             ->visible(fn (Get $get): bool => $get('ruang_penyimpanan') === 'Storage')
@@ -694,11 +700,11 @@ class ViewStorageResource extends Resource
                             ->when($data['ruang_penyimpanan'] ?? null, function (Builder $query, $ruang) {
                                 return $query->where('ruang_penyimpanan', $ruang);
                             })
-                            ->when($data['storage_id'] ?? null, function (Builder $query, $storageId) {
-                                return $query->where('storage_id', $storageId);
+                            ->when($data['storage_id'] ?? null, function (Builder $query, $storageUuid) {
+                                return $query->whereIn('storage_id', Storage::whereUuid($storageUuid)->select('id'));
                             })
-                            ->when($data['lantai_id'] ?? null, function (Builder $query, $lantaiId) {
-                                return $query->where('lantai_id', $lantaiId);
+                            ->when($data['lantai_id'] ?? null, function (Builder $query, $lantaiUuid) {
+                                return $query->whereIn('lantai_id', Lantai::whereUuid($lantaiUuid)->select('id'));
                             })
                             ->when($data['no_lajur'] ?? null, function (Builder $query, $noLajur) {
                                 return $query->where('no_lajur', $noLajur);
@@ -721,37 +727,47 @@ class ViewStorageResource extends Resource
                         if (! empty($data['ruang_penyimpanan'])) {
                             if ($data['ruang_penyimpanan'] === 'Storage') {
                                 $label = 'Storage';
-                                if (!empty($data['storage_id'])) {
-                                    $storage = \App\Models\Storage::find($data['storage_id']);
-                                    $label .= ' - ' . \App\Models\DataKoleksi::padStorageNumber($storage?->nama ?? '');
+                                if (! empty($data['storage_id'])) {
+                                    $storage = Storage::whereUuid($data['storage_id'])->first();
+                                    $label .= ' - '.DataKoleksi::padStorageNumber($storage?->nama ?? '');
                                 }
-                                if (!empty($data['lantai_id'])) {
-                                    $lantai = \App\Models\Lantai::find($data['lantai_id']);
-                                    $label .= ' / Lantai: ' . ($lantai?->nama ?? '');
+                                if (! empty($data['lantai_id'])) {
+                                    $lantai = Lantai::whereUuid($data['lantai_id'])->first();
+                                    $label .= ' / Lantai: '.($lantai?->nama ?? '');
                                 }
-                                if (!empty($data['no_lajur'])) $label .= ' / Lajur: ' . \App\Models\DataKoleksi::padStorageNumber($data['no_lajur']);
-                                if (!empty($data['no_lemari'])) $label .= ' / Lemari: ' . \App\Models\DataKoleksi::padStorageNumber($data['no_lemari']);
-                                if (!empty($data['no_laci'])) $label .= ' / Laci: ' . \App\Models\DataKoleksi::padStorageNumber($data['no_laci']);
-                                if (!empty($data['no_slot'])) $label .= ' / Slot: ' . \App\Models\DataKoleksi::padStorageNumber($data['no_slot']);
+                                if (! empty($data['no_lajur'])) {
+                                    $label .= ' / Lajur: '.DataKoleksi::padStorageNumber($data['no_lajur']);
+                                }
+                                if (! empty($data['no_lemari'])) {
+                                    $label .= ' / Lemari: '.DataKoleksi::padStorageNumber($data['no_lemari']);
+                                }
+                                if (! empty($data['no_laci'])) {
+                                    $label .= ' / Laci: '.DataKoleksi::padStorageNumber($data['no_laci']);
+                                }
+                                if (! empty($data['no_slot'])) {
+                                    $label .= ' / Slot: '.DataKoleksi::padStorageNumber($data['no_slot']);
+                                }
+
                                 return $label;
                             }
-                            if ($data['ruang_penyimpanan'] === 'Non Storage' && !empty($data['lokasi_search'])) {
-                                return 'Lokasi mengandung: ' . $data['lokasi_search'];
+                            if ($data['ruang_penyimpanan'] === 'Non Storage' && ! empty($data['lokasi_search'])) {
+                                return 'Lokasi mengandung: '.$data['lokasi_search'];
                             }
-                            return 'Ruang: ' . $data['ruang_penyimpanan'];
+
+                            return 'Ruang: '.$data['ruang_penyimpanan'];
                         }
+
                         return null;
                     })->columns(6),
-                    
-                ], layout: FiltersLayout::AboveContent)
-                ->filtersFormColumns(1)
-                
-                ->actions([
-                    Tables\Actions\ViewAction::make(),
-                    Tables\Actions\DeleteAction::make(),
-                ])
+
+            ], layout: FiltersLayout::AboveContent)
+            ->filtersFormColumns(1)
+            ->actions([
+                Tables\Actions\ViewAction::make(),
+                Tables\Actions\DeleteAction::make(),
+            ])
             ->bulkActions([
-                /*Tables\Actions\BulkActionGroup::make([
+            /*Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),*/]);
     }
@@ -767,9 +783,9 @@ class ViewStorageResource extends Resource
     {
         return [
             'index' => Pages\ListViewStorages::route('/'),
-            //'create' => Pages\CreateViewStorage::route('/create'),
-            //'view' => Pages\ViewViewStorage::route('/{record}'),
-            //'edit' => Pages\EditViewStorage::route('/{record}/edit'),
+            // 'create' => Pages\CreateViewStorage::route('/create'),
+            // 'view' => Pages\ViewViewStorage::route('/{record}'),
+            // 'edit' => Pages\EditViewStorage::route('/{record}/edit'),
         ];
     }
 
@@ -833,4 +849,3 @@ class ViewStorageResource extends Resource
         return false;
     }
 }
-
