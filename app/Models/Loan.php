@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Notifications\LoanStatusNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,6 +64,20 @@ class Loan extends Model
         return in_array($this->getOriginal('status') ?? $this->status, self::LOCKED_STATUSES, true);
     }
 
+    /**
+     * Kirim email status peminjaman ke peminjam (di-queue, setelah commit).
+     */
+    public function notifyBorrower(): void
+    {
+        $borrower = $this->user()->first();
+
+        if (blank($borrower?->email)) {
+            return;
+        }
+
+        $borrower->notify(new LoanStatusNotification($this));
+    }
+
     public static function generateLoanNumber($userId): string
     {
         if (! $userId) {
@@ -115,7 +130,15 @@ class Loan extends Model
             throw new \LogicException("Status peminjaman {$loan->number} sudah {$from} dan tidak dapat diubah.");
         });
 
+        static::updated(function (Loan $loan) {
+            if ($loan->wasChanged('status')) {
+                $loan->notifyBorrower();
+            }
+        });
+
         static::created(function ($loan) {
+            $loan->notifyBorrower();
+
             $loan->refresh();
 
             foreach ($loan->items as $item) {
