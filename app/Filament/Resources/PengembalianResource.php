@@ -2,31 +2,37 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\KondisiPengembalianEnum;
+// use App\Filament\Resources\PengembalianResource\RelationManagers;
 use App\Filament\Resources\PengembalianResource\Pages;
-//use App\Filament\Resources\PengembalianResource\RelationManagers;
-use App\Models\Pengembalian;
 use App\Models\DataKoleksi;
 use App\Models\Loan;
 use App\Models\LoanItem;
+use App\Models\Pengembalian;
 use Filament\Forms;
-use Filament\Forms\Get;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
+// use Illuminate\Database\Eloquent\Builder;
+// use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Filament\Tables\Table;
-//use Illuminate\Database\Eloquent\Builder;
-//use Illuminate\Database\Eloquent\SoftDeletingScope;
-use App\Enums\KondisiPengembalianEnum;
+use Illuminate\Database\Eloquent\Builder;
 
 class PengembalianResource extends Resource
 {
     protected static ?string $model = Pengembalian::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
     protected static ?string $navigationLabel = 'Pengembalian';
+
     protected static ?string $navigationGroup = 'Transaksi';
+
     protected static ?string $pluralModelLabel = 'Data Pengembalian';
+
     protected static ?int $navigationSort = 3;
+
     protected static ?string $slug = 'data-pengembalian';
 
     public static function form(Form $form): Form
@@ -38,46 +44,47 @@ class PengembalianResource extends Resource
                         ->schema([
                             Forms\Components\TextInput::make('number')
                                 ->label('Nomor Pengembalian')
-                                ->default('RE-' . random_int(100000, 9999999))
+                                ->default('RE-'.random_int(100000, 9999999))
                                 ->disabled()
                                 ->dehydrated()
                                 ->unique(ignoreRecord: true)
                                 ->required(),
                             Forms\Components\Select::make('loan_id')
-                            ->label('No. Peminjaman')
-                            ->options(Loan::where('status', 'Disetujui')->pluck('number', 'id'))
-                            ->reactive()
-                            ->searchable()
-                            ->getOptionLabelUsing(function ($value) {
-                                return Loan::find($value)?->number ?? 'Data Tidak Ditemukan';
-                            })
-                            ->afterStateUpdated(function ($state, callable $set) {
-                                if ($state) {
-                                    $loan = Loan::find($state);
-                                    if ($loan) {
-                                        // Pastikan nilai end_date di-set dengan benar
-                                        $set('user_id', $loan->user_id);
-                                        $set('loan_date', $loan->loan_date);
-                                        $set('end_date', $loan->end_date); // Mengatur tanggal selesai peminjaman dengan nama field end_date
-                                        
-                                        // Ambil item dari LoanItem berdasarkan loan_id yang dipilih
-                                        $items = LoanItem::where('loan_id', $state)->get();
-                                        $set('items', $items->map(function ($item) {
-                                            return [
-                                                'loan_item_id' => $item->id,
-                                                'koleksi_id' => $item->koleksi_id,
-                                                'jumlah' => $item->jumlah,
-                                                'kondisi' => 'Baik', // Mengatur kondisi default bisa disesuaikan
-                                            ];
-                                        })->toArray());
+                                ->label('No. Peminjaman')
+                                ->options(Loan::where('status', 'Disetujui')->pluck('number', 'id'))
+                                ->reactive()
+                                ->searchable()
+                                ->getOptionLabelUsing(function ($value) {
+                                    return Loan::find($value)?->number ?? 'Data Tidak Ditemukan';
+                                })
+                                ->afterStateUpdated(function ($state, callable $set) {
+                                    if ($state) {
+                                        $loan = Loan::find($state);
+                                        if ($loan) {
+                                            // Pastikan nilai end_date di-set dengan benar
+                                            $set('user_id', $loan->user_id);
+                                            $set('loan_date', $loan->loan_date);
+                                            $set('end_date', $loan->end_date); // Mengatur tanggal selesai peminjaman dengan nama field end_date
+
+                                            // Ambil item dari LoanItem berdasarkan loan_id yang dipilih
+                                            // Item yang ditolak tidak ikut dikembalikan
+                                            $items = LoanItem::where('loan_id', $state)->returnable()->get();
+                                            $set('items', $items->map(function ($item) {
+                                                return [
+                                                    'loan_item_id' => $item->id,
+                                                    'koleksi_id' => $item->koleksi_id,
+                                                    'jumlah' => $item->jumlah,
+                                                    'kondisi' => 'Baik', // Mengatur kondisi default bisa disesuaikan
+                                                ];
+                                            })->toArray());
+                                        }
+                                    } else {
+                                        // Reset items jika tidak ada loan yang dipilih
+                                        $set('items', []);
                                     }
-                                } else {
-                                    // Reset items jika tidak ada loan yang dipilih
-                                    $set('items', []);
-                                }
-                            })
-                            ->required(),
-                        
+                                })
+                                ->required(),
+
                             Forms\Components\DatePicker::make('end_date')
                                 ->label('Tanggal Selesai')
                                 ->readOnly()
@@ -85,7 +92,7 @@ class PengembalianResource extends Resource
                             Forms\Components\Select::make('user_id')
                                 ->label('Nama Peminjam')
                                 ->relationship('user', 'name')
-                                //->readOnly()
+                                // ->readOnly()
                                 ->disabled()
                                 ->dehydrated()
                                 ->required(),
@@ -97,9 +104,9 @@ class PengembalianResource extends Resource
                             Forms\Components\DatePicker::make('return_date')
                                 ->label('Tanggal Pengembalian')
                                 ->required()
-                                ->minDate(fn (Forms\Get $get) => $get('loan_date') ?: now()->subYears(10))
+                                ->minDate(fn (Get $get) => $get('loan_date') ?: now()->subYears(10))
                                 ->default(now()),
-                             Forms\Components\FileUpload::make('surat')
+                            Forms\Components\FileUpload::make('surat')
                                 ->acceptedFileTypes(['application/pdf', '.pdf'])
                                 ->rules(['required', 'file', 'mimes:pdf'])
                                 ->live()
@@ -122,7 +129,7 @@ class PengembalianResource extends Resource
                         ->schema([
                             Forms\Components\Repeater::make('items')
                                 ->relationship('items')
-                                ->schema(fn(Get $get): array => [
+                                ->schema(fn (Get $get): array => [
                                     Forms\Components\Select::make('loan_item_id')
                                         ->label('Nama Koleksi')
                                         ->options(function () use ($get) {
@@ -132,6 +139,7 @@ class PengembalianResource extends Resource
                                                     ->where('loan_id', $get('loan_id'));
                                             })
                                                 ->pluck('nama_koleksi', 'id');
+
                                             return $data;
                                         })
                                         ->reactive()
@@ -154,7 +162,7 @@ class PengembalianResource extends Resource
                                             ->mapWithKeys(fn ($koleksi) => [
                                                 $koleksi->id => $koleksi->no_inventaris ?? '(Tanpa No. Inventaris)',
                                             ]))
-                                        //->numeric()
+                                        // ->numeric()
                                         ->live()
                                         ->disabled()
                                         ->dehydrated()
@@ -170,12 +178,12 @@ class PengembalianResource extends Resource
                                 ])
                                 ->columns(4)
                                 ->addable(false)
-                                ->deletable(false)
-                        ])
+                                ->deletable(false),
+                        ]),
                 ])
-                ->skippable(fn (string $operation): bool => $operation === 'view')
-                ->submitAction(view('filament.components.pengembalian-wizard-submit'))
-                ->columnSpanFull()
+                    ->skippable(fn (string $operation): bool => $operation === 'view')
+                    ->submitAction(view('filament.components.pengembalian-wizard-submit'))
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -192,12 +200,10 @@ class PengembalianResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
-                    ->searchable(query: fn (\Illuminate\Database\Eloquent\Builder $query, string $search) => 
-                        $query->whereHas('user', fn ($q) => 
-                            $q->where('name', 'like', "%{$search}%")
-                              ->orWhere('nip', 'like', "%{$search}%")
-                              ->orWhere('email', 'like', "%{$search}%")
-                        )
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('nip', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                    )
                     )
                     ->sortable(),
                 Tables\Columns\TextColumn::make('loan_date')
@@ -208,7 +214,7 @@ class PengembalianResource extends Resource
                     ->label('Tanggal Pengembalian')
                     ->date()
                     ->sortable(),
-                //Tables\Columns\TextColumn::make('surat'),
+                // Tables\Columns\TextColumn::make('surat'),
                 Tables\Columns\TextColumn::make('deleted_at')
                     ->dateTime()
                     ->sortable()
