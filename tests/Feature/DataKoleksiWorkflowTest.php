@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\DataKoleksiResource;
 use App\Filament\Resources\DataKoleksiResource\Pages\EditDataKoleksi;
+use App\Filament\Resources\DataKoleksiResource\Pages\ListDataKoleksis;
+use App\Filament\Resources\DataKoleksiResource\Pages\ViewDataKoleksi;
 use App\Models\DataKoleksi;
 use App\Models\KelompokKoleksi;
 use App\Models\Role;
@@ -76,7 +78,7 @@ class DataKoleksiWorkflowTest extends TestCase
             $this->actingAs($user);
 
             $groups = DataKoleksiResource::workflowStatusGroups($user);
-            $tabs = (new DataKoleksiResource\Pages\ListDataKoleksis)->getTabs();
+            $tabs = (new ListDataKoleksis)->getTabs();
 
             $this->assertSame($labels, array_values(array_column($groups, 'label')), $role);
             $this->assertSame(array_keys($groups), array_keys($tabs), $role);
@@ -106,6 +108,168 @@ class DataKoleksiWorkflowTest extends TestCase
 
         $this->assertStringContainsString('Alasan Pengembalian', $html);
         $this->assertStringContainsString('catatan ke kurator', $html);
+    }
+
+    public function test_timeline_entry_data_menampilkan_pembuat_saat_langsung_diteruskan(): void
+    {
+        $dataEntry = $this->userWithRole('Petugas Data Entry');
+        $this->actingAs($dataEntry);
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_KURATOR);
+
+        $this->actingAs($this->userWithRole('Kurator'));
+        $record->moveWorkflowTo(DataKoleksi::WORKFLOW_VERIFIKATOR);
+
+        $steps = collect($record->workflowTimeline()['steps'])->keyBy('label');
+
+        $this->assertSame('done', $steps['Entry Data']['state']);
+        $this->assertNotNull($steps['Entry Data']['done_at']);
+        $this->assertStringContainsString($dataEntry->name, $steps['Entry Data']['done_by']);
+        $this->assertNotNull($steps['Kurasi']['at']);
+    }
+
+    public function test_tombol_kembalikan_tidak_ada_di_tabel(): void
+    {
+        foreach ([
+            'verifikator@kageo.id' => DataKoleksi::WORKFLOW_VERIFIKATOR,
+            'registrar@kageo.id' => DataKoleksi::WORKFLOW_REGISTRAR,
+            'superadmin@kageo.id' => DataKoleksi::WORKFLOW_VERIFIKATOR,
+        ] as $email => $status) {
+            $this->actingAs($this->seededUser($email));
+            DataKoleksi::query()->delete();
+            $this->koleksi($status);
+
+            // assertTableActionDoesNotExist() milik Filament tidak menegaskan apa pun
+            // bila aksinya ada, jadi dicek langsung ke tabelnya.
+            $table = Livewire::test(ListDataKoleksis::class)->instance()->getTable();
+
+            $this->assertNull($table->getAction('kembalikan_ke_kurator'), $email);
+            $this->assertNull($table->getAction('kembalikan_ke_verifikator'), $email);
+        }
+    }
+
+    public function test_verifikator_bisa_kembalikan_ke_kurator_dari_view_dan_edit(): void
+    {
+        $this->actingAs($this->seededUser('verifikator@kageo.id'));
+
+        foreach ([ViewDataKoleksi::class, EditDataKoleksi::class] as $page) {
+            $record = $this->koleksi(DataKoleksi::WORKFLOW_VERIFIKATOR);
+
+            Livewire::test($page, ['record' => $record->getKey()])
+                ->assertActionVisible('kembalikan_ke_kurator')
+                ->assertActionHidden('kembalikan_ke_verifikator')
+                ->callAction('kembalikan_ke_kurator', ['catatan' => 'ukuran salah'])
+                ->assertHasNoActionErrors();
+
+            $record->refresh();
+            $this->assertSame(DataKoleksi::WORKFLOW_KEMBALI_KE_KURATOR, $record->workflow_status, $page);
+            $this->assertSame('ukuran salah', $record->workflow_histories()->get()->last()->catatan, $page);
+
+            $record->delete();
+        }
+    }
+
+    public function test_registrar_bisa_kembalikan_ke_verifikator_dari_view_dan_edit(): void
+    {
+        $this->actingAs($this->seededUser('registrar@kageo.id'));
+
+        foreach ([ViewDataKoleksi::class, EditDataKoleksi::class] as $page) {
+            $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
+
+            Livewire::test($page, ['record' => $record->getKey()])
+                ->assertActionVisible('kembalikan_ke_verifikator')
+                ->assertActionHidden('kembalikan_ke_kurator')
+                ->callAction('kembalikan_ke_verifikator', ['catatan' => 'foto buram'])
+                ->assertHasNoActionErrors();
+
+            $record->refresh();
+            $this->assertSame(DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR, $record->workflow_status, $page);
+            $this->assertSame('foto buram', $record->workflow_histories()->get()->last()->catatan, $page);
+
+            $record->delete();
+        }
+    }
+
+    public function test_kembalikan_wajib_isi_alasan(): void
+    {
+        $this->actingAs($this->seededUser('verifikator@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_VERIFIKATOR);
+
+        Livewire::test(ViewDataKoleksi::class, ['record' => $record->getKey()])
+            ->callAction('kembalikan_ke_kurator', ['catatan' => ''])
+            ->assertHasActionErrors(['catatan' => 'required']);
+
+        $this->assertSame(DataKoleksi::WORKFLOW_VERIFIKATOR, $record->refresh()->workflow_status);
+    }
+
+    public function test_tombol_kembalikan_tersembunyi_di_luar_antrian_role(): void
+    {
+        $this->actingAs($this->seededUser('verifikator@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
+
+        Livewire::test(ViewDataKoleksi::class, ['record' => $record->getKey()])
+            ->assertActionHidden('kembalikan_ke_kurator')
+            ->assertActionHidden('kembalikan_ke_verifikator');
+
+        $this->actingAs($this->seededUser('kurator@kageo.id'));
+        $record->update(['workflow_status' => DataKoleksi::WORKFLOW_KURATOR]);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+            ->assertActionHidden('kembalikan_ke_kurator')
+            ->assertActionHidden('kembalikan_ke_verifikator');
+    }
+
+    public function test_update_draft_hanya_untuk_data_entry_saat_status_draft(): void
+    {
+        $cases = [
+            ['dataentry@kageo.id', DataKoleksi::WORKFLOW_DRAFT, true],
+            ['superadmin@kageo.id', DataKoleksi::WORKFLOW_DRAFT, false],
+            ['admin@kageo.id', DataKoleksi::WORKFLOW_DRAFT, false],
+            ['kurator@kageo.id', DataKoleksi::WORKFLOW_KURATOR, false],
+            ['verifikator@kageo.id', DataKoleksi::WORKFLOW_VERIFIKATOR, false],
+            ['registrar@kageo.id', DataKoleksi::WORKFLOW_REGISTRAR, false],
+            ['superadmin@kageo.id', DataKoleksi::WORKFLOW_KURATOR, false],
+        ];
+
+        foreach ($cases as [$email, $status, $visible]) {
+            $this->actingAs($this->seededUser($email));
+            $record = $this->koleksi($status);
+
+            $page = Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()]);
+
+            $this->assertSame($visible, $page->instance()->canUpdateDraft(), "{$email} / {$status}");
+            $visible
+                ? $page->assertSee('Update Draft')
+                : $page->assertDontSee('Update Draft');
+
+            $record->forceDelete();
+        }
+    }
+
+    public function test_update_draft_ditolak_di_server_bila_tidak_berhak(): void
+    {
+        $this->actingAs($this->seededUser('registrar@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+            ->call('saveWithStatus', 'draft')
+            ->assertForbidden();
+
+        $this->assertSame(DataKoleksi::WORKFLOW_REGISTRAR, $record->refresh()->workflow_status);
+    }
+
+    public function test_data_entry_bisa_update_draft(): void
+    {
+        $this->actingAs($this->seededUser('dataentry@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_DRAFT);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+            ->set('data.nama_koleksi', 'Fosil Diperbarui')
+            ->call('saveWithStatus', 'draft')
+            ->assertStatus(200);
+
+        $record->refresh();
+        $this->assertSame('Fosil Diperbarui', $record->nama_koleksi);
+        $this->assertSame(DataKoleksi::WORKFLOW_DRAFT, $record->workflow_status);
     }
 
     public function test_registrar_edit_menerbitkan_nomor_bukan_teruskan_ke_kurator(): void

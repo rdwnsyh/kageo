@@ -282,7 +282,7 @@
         </span>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-            @if (! auth()->user()?->isKurator() && ! auth()->user()?->isVerifikator())
+            @if (method_exists($this, 'canUpdateDraft') ? $this->canUpdateDraft() : (! auth()->user()?->isKurator() && ! auth()->user()?->isVerifikator()))
                 <x-filament::button
                     wire:click="saveWithStatus('draft')"
                     type="button"

@@ -761,21 +761,30 @@ class DataKoleksi extends Model implements HasMedia
         $steps = [];
         $lastStepIndex = count(self::workflowSteps()) - 1;
 
+        // Data yang langsung disimpan & diteruskan saat dibuat hanya punya satu
+        // kejadian (null → kurator). Kejadian pembuatan itu dianggap melewati
+        // tahapan Entry Data, supaya pembuatnya tetap tampil di tahapan tersebut.
+        $fromIndex = fn (WorkflowHistory $event) => $event->from_status === null
+            ? 0
+            : self::workflowStageIndex($event->from_status);
+
         foreach (array_values(self::workflowSteps()) as $index => $step) {
             $isLastStep = $index === $lastStepIndex;
 
             // Kejadian terakhir yang memasukkan data ke tahapan ini ...
             $entered = $events
-                ->filter(fn (WorkflowHistory $event) => self::workflowStageIndex($event->to_status) === $index)
+                ->filter(fn (WorkflowHistory $event) => self::workflowStageIndex($event->to_status) === $index
+                    || ($index === 0 && $event->from_status === null))
                 ->last();
 
             // ... dan kejadian yang membawanya keluar dari tahapan ini (pelaku sebenarnya).
-            // Hanya dihitung yang terjadi SETELAH data masuk terakhir kali, supaya
+            // Hanya dihitung yang terjadi sejak data masuk terakhir kali, supaya
             // tahapan yang baru dikembalikan tidak memakai jejak putaran sebelumnya.
+            // (Sama dengan kejadian masuk hanya untuk kejadian pembuatan di atas.)
             $completed = $events
-                ->filter(fn (WorkflowHistory $event) => self::workflowStageIndex($event->from_status) === $index
+                ->filter(fn (WorkflowHistory $event) => $fromIndex($event) === $index
                     && self::workflowStageIndex($event->to_status) !== $index
-                    && ($entered === null || $event->id > $entered->id))
+                    && ($entered === null || $event->id >= $entered->id))
                 ->last();
 
             // Catatan penerusan dan alasan pengembalian dipisah, masing-masing
