@@ -52,6 +52,17 @@ class Loan extends Model
         return $this->belongsTo(DataKoleksi::class, 'koleksi_id');
     }
 
+    /**
+     * Status final: setelah Disetujui/Ditolak (atau Dikembalikan) status tidak boleh diubah manual.
+     * Satu-satunya transisi yang diizinkan adalah Disetujui → Dikembalikan lewat proses pengembalian.
+     */
+    public const LOCKED_STATUSES = ['Disetujui', 'Ditolak', 'Dikembalikan'];
+
+    public function isStatusLocked(): bool
+    {
+        return in_array($this->getOriginal('status') ?? $this->status, self::LOCKED_STATUSES, true);
+    }
+
     public static function generateLoanNumber($userId): string
     {
         if (! $userId) {
@@ -89,6 +100,19 @@ class Loan extends Model
             if (empty($loan->number) && ! empty($loan->user_id)) {
                 $loan->number = static::generateLoanNumber($loan->user_id);
             }
+        });
+
+        static::updating(function (Loan $loan) {
+            if (! $loan->isDirty('status') || ! $loan->isStatusLocked()) {
+                return;
+            }
+
+            $from = $loan->getOriginal('status');
+            if ($from === 'Disetujui' && $loan->status === 'Dikembalikan') {
+                return;
+            }
+
+            throw new \LogicException("Status peminjaman {$loan->number} sudah {$from} dan tidak dapat diubah.");
         });
 
         static::created(function ($loan) {

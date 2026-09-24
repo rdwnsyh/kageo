@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\LoanResource\Pages\ListLoans;
+use App\Models\Loan;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class LoanStatusLockTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function makeLoan(string $status): Loan
+    {
+        return Loan::create([
+            'user_id' => User::factory()->create()->id,
+            'loan_date' => now(),
+            'start_date' => now()->addDay(),
+            'end_date' => now()->addDays(8),
+            'lokasi_peminjaman' => 'Lab ITB',
+            'ktp' => 'ktp/a.jpg',
+            'surat' => 'surat/a.pdf',
+            'status' => $status,
+        ]);
+    }
+
+    protected function actingAsAdmin(): void
+    {
+        Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
+        foreach (['view_any_loan', 'update_loan'] as $permission) {
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
+        }
+
+        $user = User::factory()->create();
+        $user->assignRole('Admin');
+        $user->givePermissionTo(['view_any_loan', 'update_loan']);
+
+        $this->actingAs($user);
+    }
+
+    public static function lockedStatuses(): array
+    {
+        return [['Disetujui'], ['Ditolak'], ['Dikembalikan']];
+    }
+
+    #[DataProvider('lockedStatuses')]
+    public function test_status_final_tidak_dapat_diubah(string $status): void
+    {
+        $loan = $this->makeLoan($status);
+
+        $this->expectException(\LogicException::class);
+        $loan->update(['status' => 'Baru']);
+    }
+
+    public function test_pengembalian_tetap_bisa_mengubah_disetujui_ke_dikembalikan(): void
+    {
+        $loan = $this->makeLoan('Disetujui');
+
+        $loan->update(['status' => 'Dikembalikan']);
+
+        $this->assertSame('Dikembalikan', $loan->fresh()->status);
+    }
+
+    public function test_field_lain_pada_loan_final_tetap_bisa_diubah(): void
+    {
+        $loan = $this->makeLoan('Ditolak');
+
+        $loan->update(['notes' => 'Surat tidak lengkap']);
+
+        $this->assertSame('Surat tidak lengkap', $loan->fresh()->notes);
+    }
+
+    public function test_status_belum_final_bisa_diubah_lewat_modal_tabel(): void
+    {
+        $this->actingAsAdmin();
+        $loan = $this->makeLoan('Baru');
+
+        Livewire::test(ListLoans::class)
+            ->callTableAction('changeStatus', $loan, data: ['status' => 'Disetujui'])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame('Disetujui', $loan->fresh()->status);
+    }
+
+    public function test_modal_ubah_status_tidak_tersedia_untuk_status_final(): void
+    {
+        $this->actingAsAdmin();
+        $loan = $this->makeLoan('Disetujui');
+
+        Livewire::test(ListLoans::class)
+            ->assertTableActionDisabled('changeStatus', $loan)
+            ->callTableAction('changeStatus', $loan, data: ['status' => 'Baru']);
+
+        $this->assertSame('Disetujui', $loan->fresh()->status);
+    }
+
+    public function test_tab_status_memfilter_daftar_peminjaman(): void
+    {
+        $this->actingAsAdmin();
+        $baru = $this->makeLoan('Baru');
+        $disetujui = $this->makeLoan('Disetujui');
+        $ditolak = $this->makeLoan('Ditolak');
+
+        Livewire::test(ListLoans::class)
+            ->assertCanSeeTableRecords([$baru, $disetujui, $ditolak])
+            ->set('activeTab', 'disetujui')
+            ->assertCanSeeTableRecords([$disetujui])
+            ->assertCanNotSeeTableRecords([$baru, $ditolak])
+            ->set('activeTab', 'ditolak')
+            ->assertCanSeeTableRecords([$ditolak])
+            ->assertCanNotSeeTableRecords([$baru, $disetujui]);
+    }
+}

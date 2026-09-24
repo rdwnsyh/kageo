@@ -142,6 +142,10 @@ class LoanResource extends Resource
                                 ])
                                 ->default('Baru')
                                 ->selectablePlaceholder(false)
+                                ->disabled(fn (?Loan $record): bool => $record?->isStatusLocked() ?? false)
+                                ->helperText(fn (?Loan $record): ?string => $record?->isStatusLocked()
+                                    ? 'Status yang sudah Disetujui/Ditolak tidak dapat diubah.'
+                                    : null)
                                 ->required(),
                             Forms\Components\Textarea::make('notes')
                                 ->nullable()
@@ -256,9 +260,14 @@ class LoanResource extends Resource
                     ->disk('public')
                     ->circular(),
                 // Tables\Columns\IconColumn::make('surat'),
-                Tables\Columns\SelectColumn::make('status')
-                    ->options(LoanStatusEnum::options())
-                    ->selectablePlaceholder(false),
+                Tables\Columns\TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (string $state): string => LoanStatusEnum::color($state))
+                    ->icon(fn (Loan $record): ?string => $record->isStatusLocked() ? 'heroicon-m-lock-closed' : 'heroicon-m-pencil-square')
+                    ->tooltip(fn (Loan $record): string => $record->isStatusLocked()
+                        ? 'Status sudah final dan tidak dapat diubah.'
+                        : 'Klik untuk mengubah status.')
+                    ->action(static::changeStatusAction()),
                 Tables\Columns\TextColumn::make('deleted_at')
                     ->dateTime()
                     ->sortable()
@@ -333,6 +342,48 @@ class LoanResource extends Resource
                         }),
                 ]),
             ]);
+    }
+
+    public static function changeStatusAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('changeStatus')
+            ->modalHeading(fn (?Loan $record): string => trim('Ubah Status Peminjaman '.($record?->number ?? '')))
+            ->modalDescription('Perhatian: status Disetujui atau Ditolak bersifat final. Setelah disimpan, status tidak dapat diubah lagi.')
+            ->modalIcon('heroicon-o-exclamation-triangle')
+            ->modalIconColor('warning')
+            ->modalSubmitActionLabel('Ya, Simpan Status')
+            ->disabled(fn (?Loan $record): bool => $record?->isStatusLocked() ?? false)
+            ->fillForm(fn (?Loan $record): array => ['status' => $record?->status])
+            ->form([
+                Forms\Components\Select::make('status')
+                    ->label('Status')
+                    ->options(collect(LoanStatusEnum::options())->except('Dikembalikan')->all())
+                    ->selectablePlaceholder(false)
+                    ->required()
+                    ->live()
+                    ->helperText(fn (Forms\Get $get): ?string => in_array($get('status'), ['Disetujui', 'Ditolak'], true)
+                        ? "Status akan dikunci sebagai {$get('status')} dan tidak dapat diubah kembali."
+                        : null),
+            ])
+            ->action(function (Loan $record, array $data): void {
+                if ($record->isStatusLocked()) {
+                    Notification::make()
+                        ->danger()
+                        ->title('Status tidak dapat diubah')
+                        ->body("Peminjaman ini sudah berstatus {$record->status}.")
+                        ->send();
+
+                    return;
+                }
+
+                $record->update(['status' => $data['status']]);
+
+                Notification::make()
+                    ->success()
+                    ->title('Status berhasil diubah')
+                    ->body("Status peminjaman {$record->number} sekarang {$data['status']}.")
+                    ->send();
+            });
     }
 
     public static function getGloballySearchableAttributes(): array
