@@ -151,7 +151,13 @@ class PengembalianResource extends Resource
                                         ->label('Jumlah Barang')
                                         ->numeric()
                                         ->live()
-                                        ->readOnly()
+                                        // Jumlah hanya bisa diubah kalau barang kembali berkurang
+                                        ->readOnly(fn (Get $get): bool => $get('kondisi') !== KondisiPengembalianEnum::Berkurang->value)
+                                        ->minValue(fn (Get $get): int => $get('kondisi') === KondisiPengembalianEnum::Hilang->value ? 0 : 1)
+                                        ->maxValue(fn (Get $get): ?int => LoanItem::find($get('loan_item_id'))?->jumlah)
+                                        ->helperText(fn (Get $get): ?string => $get('kondisi') === KondisiPengembalianEnum::Berkurang->value
+                                            ? 'Isi jumlah barang yang dikembalikan (dipinjam: '.(LoanItem::find($get('loan_item_id'))?->jumlah ?? '-').').'
+                                            : null)
                                         ->dehydrated()
                                         ->default(1)
                                         ->required(),
@@ -168,12 +174,17 @@ class PengembalianResource extends Resource
                                         ->dehydrated()
                                         ->required(),
                                     Forms\Components\Select::make('kondisi')
-                                        ->options([
-                                            'Baik' => KondisiPengembalianEnum::Baik->value,
-                                            'Rusak Ringan' => KondisiPengembalianEnum::Rusak_Ringan->value,
-                                            'Rusak Berat' => KondisiPengembalianEnum::Rusak_Berat->value,
-                                        ])
+                                        ->options(collect(KondisiPengembalianEnum::values())->mapWithKeys(fn ($value) => [$value => $value])->all())
                                         ->default('Baik')
+                                        ->live()
+                                        ->afterStateUpdated(function ($state, Get $get, callable $set) {
+                                            // Hilang = tidak ada yang kembali; selain Berkurang, jumlah kembali penuh
+                                            $set('jumlah', match ($state) {
+                                                KondisiPengembalianEnum::Hilang->value => 0,
+                                                KondisiPengembalianEnum::Berkurang->value => $get('jumlah'),
+                                                default => LoanItem::find($get('loan_item_id'))?->jumlah ?? $get('jumlah'),
+                                            });
+                                        })
                                         ->required(),
                                 ])
                                 ->columns(4)
