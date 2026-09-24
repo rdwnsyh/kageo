@@ -132,21 +132,6 @@ class LoanResource extends Resource
                                 ->required()
                                 ->maxSize(2048)
                                 ->helperText('Format: PDF. Maksimal: 2MB.'),
-                            Forms\Components\Select::make('status')
-                                ->options([
-                                    'Baru' => LoanStatusEnum::Baru->value,
-                                    'Diproses' => LoanStatusEnum::Diproses->value,
-                                    'Disetujui' => LoanStatusEnum::Disetujui->value,
-                                    'Ditolak' => LoanStatusEnum::Ditolak->value,
-                                    'Dikembalikan' => LoanStatusEnum::Dikembalikan->value,
-                                ])
-                                ->default('Baru')
-                                ->selectablePlaceholder(false)
-                                ->disabled(fn (?Loan $record): bool => $record?->isStatusLocked() ?? false)
-                                ->helperText(fn (?Loan $record): ?string => $record?->isStatusLocked()
-                                    ? 'Status yang sudah Disetujui/Ditolak tidak dapat diubah.'
-                                    : null)
-                                ->required(),
                             Forms\Components\Textarea::make('notes')
                                 ->nullable()
                                 ->columnSpanFull(),
@@ -213,8 +198,24 @@ class LoanResource extends Resource
                                                 ->selectablePlaceholder(false)
                                                 ->columnSpan(1),
                                         ]),
-                                ])->columns(4),
-                        ]),
+                                ])->columns(4)
+                                ->columnSpanFull(),
+                            Forms\Components\Select::make('status')
+                                ->options([
+                                    'Baru' => LoanStatusEnum::Baru->value,
+                                    'Diproses' => LoanStatusEnum::Diproses->value,
+                                    'Disetujui' => LoanStatusEnum::Disetujui->value,
+                                    'Ditolak' => LoanStatusEnum::Ditolak->value,
+                                    'Dikembalikan' => LoanStatusEnum::Dikembalikan->value,
+                                ])
+                                ->default('Baru')
+                                ->selectablePlaceholder(false)
+                                ->disabled(fn (?Loan $record): bool => $record?->isStatusLocked() ?? false)
+                                ->helperText(fn (?Loan $record): ?string => $record?->isStatusLocked()
+                                    ? 'Status yang sudah Disetujui/Ditolak tidak dapat diubah.'
+                                    : null)
+                                ->required(),
+                        ])->columns(2),
                 ])
                     ->skippable(fn (string $operation): bool => $operation === 'view')
                     ->submitAction(view('filament.components.loan-wizard-submit'))
