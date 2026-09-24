@@ -558,6 +558,12 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // Kolom scope kelompok/jenis membaca relasi ini per baris; tanpa eager
+            // load, tiap user memicu query sendiri (N+1).
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'collectionScopes.kelompokKoleksi:id,name',
+                'collectionScopes.jenisKoleksi:id,nama_jenis_koleksi',
+            ]))
             ->columns([
                 Tables\Columns\ImageColumn::make('foto')
                     ->label('Foto')
