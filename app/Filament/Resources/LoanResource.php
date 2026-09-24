@@ -210,10 +210,12 @@ class LoanResource extends Resource
                                 ])
                                 ->default('Baru')
                                 ->selectablePlaceholder(false)
-                                ->disabled(fn (?Loan $record): bool => $record?->isStatusLocked() ?? false)
-                                ->helperText(fn (?Loan $record): ?string => $record?->isStatusLocked()
-                                    ? 'Status yang sudah Disetujui/Ditolak tidak dapat diubah.'
-                                    : null)
+                                ->disabled(fn (?Loan $record): bool => ($record?->isStatusLocked() ?? false) || ! static::canChangeStatus($record))
+                                ->helperText(fn (?Loan $record): ?string => match (true) {
+                                    $record?->isStatusLocked() ?? false => 'Status yang sudah Disetujui/Ditolak tidak dapat diubah.',
+                                    ! static::canChangeStatus($record) => 'Anda tidak memiliki akses untuk mengubah status peminjaman.',
+                                    default => null,
+                                })
                                 ->required(),
                         ])->columns(2),
                 ])
@@ -264,10 +266,16 @@ class LoanResource extends Resource
                 Tables\Columns\TextColumn::make('status')
                     ->badge()
                     ->color(fn (string $state): string => LoanStatusEnum::color($state))
-                    ->icon(fn (Loan $record): ?string => $record->isStatusLocked() ? 'heroicon-m-lock-closed' : 'heroicon-m-pencil-square')
-                    ->tooltip(fn (Loan $record): string => $record->isStatusLocked()
-                        ? 'Status sudah final dan tidak dapat diubah.'
-                        : 'Klik untuk mengubah status.')
+                    ->icon(fn (Loan $record): ?string => match (true) {
+                        ! static::canChangeStatus($record) => null,
+                        $record->isStatusLocked() => 'heroicon-m-lock-closed',
+                        default => 'heroicon-m-pencil-square',
+                    })
+                    ->tooltip(fn (Loan $record): ?string => match (true) {
+                        ! static::canChangeStatus($record) => null,
+                        $record->isStatusLocked() => 'Status sudah final dan tidak dapat diubah.',
+                        default => 'Klik untuk mengubah status.',
+                    })
                     ->action(static::changeStatusAction()),
                 Tables\Columns\TextColumn::make('deleted_at')
                     ->dateTime()
@@ -345,6 +353,14 @@ class LoanResource extends Resource
             ]);
     }
 
+    /**
+     * Ubah status peminjaman ikut izin "edit" Peminjaman (update_loan).
+     */
+    public static function canChangeStatus(?Loan $record = null): bool
+    {
+        return $record ? static::canEdit($record) : (bool) auth()->user()?->can('update_loan');
+    }
+
     public static function changeStatusAction(): Tables\Actions\Action
     {
         return Tables\Actions\Action::make('changeStatus')
@@ -353,6 +369,7 @@ class LoanResource extends Resource
             ->modalIcon('heroicon-o-exclamation-triangle')
             ->modalIconColor('warning')
             ->modalSubmitActionLabel('Ya, Simpan Status')
+            ->authorize(fn (?Loan $record): bool => static::canChangeStatus($record))
             ->disabled(fn (?Loan $record): bool => $record?->isStatusLocked() ?? false)
             ->fillForm(fn (?Loan $record): array => ['status' => $record?->status])
             ->form([
@@ -367,6 +384,10 @@ class LoanResource extends Resource
                         : null),
             ])
             ->action(function (Loan $record, array $data): void {
+                if (! static::canChangeStatus($record)) {
+                    abort(403);
+                }
+
                 if ($record->isStatusLocked()) {
                     Notification::make()
                         ->danger()

@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\LoanResource\Pages;
 
 use App\Filament\Resources\LoanResource;
-use App\Models\Loan;
 use App\Models\DataKoleksi;
+use App\Models\Loan;
 use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
 
@@ -29,8 +29,13 @@ class CreateLoan extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        if (!empty($data['user_id']) && Loan::withTrashed()->where('number', $data['number'] ?? '')->exists()) {
+        if (! empty($data['user_id']) && Loan::withTrashed()->where('number', $data['number'] ?? '')->exists()) {
             $data['number'] = Loan::generateLoanNumber($data['user_id']);
+        }
+
+        // Field status dikunci bagi role tanpa izin update_loan (tidak ikut terkirim).
+        if (! LoanResource::canChangeStatus()) {
+            $data['status'] = 'Baru';
         }
 
         return $data;

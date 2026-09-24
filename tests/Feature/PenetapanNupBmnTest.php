@@ -9,6 +9,7 @@ use Database\Seeders\PenetapanNupBmnDummySeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -23,8 +24,10 @@ class PenetapanNupBmnTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         Role::firstOrCreate(['name' => 'Admin BMN', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'update_penetapan::nup::bmn', 'guard_name' => 'web']);
         $user = User::factory()->create();
         $user->assignRole('Admin BMN');
+        $user->givePermissionTo('update_penetapan::nup::bmn');
         $this->actingAs($user);
 
         $this->seed(PenetapanNupBmnDummySeeder::class);
@@ -74,6 +77,25 @@ class PenetapanNupBmnTest extends TestCase
 
         Livewire::test(ListPenetapanNupBmn::class)
             ->call('simpanNupBmn', (string) $record->getKey(), str_repeat('1', 51));
+
+        $this->assertNull($record->fresh()->nup_bmn);
+    }
+
+    public function test_role_yang_hanya_bisa_melihat_tidak_bisa_ubah_nup(): void
+    {
+        Role::firstOrCreate(['name' => 'Manajemen', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'view_penetapan_nup_bmn', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole('Manajemen');
+        $user->givePermissionTo('view_penetapan_nup_bmn');
+        $this->actingAs($user);
+
+        $record = $this->record();
+
+        Livewire::test(ListPenetapanNupBmn::class)
+            ->assertSee('Belum ditetapkan')
+            ->assertDontSee('Simpan (Enter)')
+            ->call('simpanNupBmn', (string) $record->getKey(), '123');
 
         $this->assertNull($record->fresh()->nup_bmn);
     }

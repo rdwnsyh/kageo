@@ -685,6 +685,8 @@ class UserResource extends Resource
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
                     ->hidden(fn ($record) => $record->email_verified_at !== null)
+                    // Hanya role dengan izin edit user (update_user).
+                    ->authorize('update')
                     ->requiresConfirmation()
                     ->action(function ($record) {
                         $record->update(['email_verified_at' => now()]);

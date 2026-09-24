@@ -77,17 +77,8 @@ class PenetapanNupBmnResource extends Resource
 
     public static function canEdit($record): bool
     {
-        $user = auth()->user();
-        if (! $user) {
-            return false;
-        }
-
-        return $user->isAdminBmn()
-            || $user->isSuperAdmin()
-            || $user->hasRole('Administrator')
-            || $user->can('update_penetapan_nup_bmn')
-            || $user->can('update_penetapan::nup::bmn')
-            || static::canViewAny();
+        // Izin "edit" Penetapan NUP BMN dari menu Roles.
+        return (bool) auth()->user()?->can('update_penetapan::nup::bmn');
     }
 
     public static function canDelete($record): bool

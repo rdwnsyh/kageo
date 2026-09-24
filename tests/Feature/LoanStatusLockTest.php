@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\LoanResource;
 use App\Filament\Resources\LoanResource\Pages\ListLoans;
 use App\Models\Loan;
 use App\Models\User;
@@ -115,5 +116,23 @@ class LoanStatusLockTest extends TestCase
             ->set('activeTab', 'ditolak')
             ->assertCanSeeTableRecords([$ditolak])
             ->assertCanNotSeeTableRecords([$baru, $disetujui]);
+    }
+
+    public function test_ubah_status_hanya_untuk_role_dengan_izin_update_loan(): void
+    {
+        Role::firstOrCreate(['name' => 'Pemantau', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'view_any_loan', 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole('Pemantau');
+        $user->givePermissionTo('view_any_loan');
+        $this->actingAs($user);
+
+        $loan = $this->makeLoan('Baru');
+        $list = Livewire::test(ListLoans::class)->assertCanSeeTableRecords([$loan]);
+
+        $list->assertTableActionHidden('changeStatus', $loan);
+
+        $this->assertSame('Baru', $loan->fresh()->status);
+        $this->assertFalse(LoanResource::canChangeStatus($loan));
     }
 }
