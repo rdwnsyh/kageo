@@ -32,6 +32,8 @@ class LoanResource extends Resource
 
     protected static ?string $navigationGroup = 'Transaksi';
 
+    protected static ?string $modelLabel = 'Peminjaman';
+
     protected static ?string $pluralModelLabel = 'Data Peminjaman';
 
     protected static ?int $navigationSort = 2;
@@ -132,9 +134,6 @@ class LoanResource extends Resource
                                 ->required()
                                 ->maxSize(2048)
                                 ->helperText('Format: PDF. Maksimal: 2MB.'),
-                            Forms\Components\Textarea::make('notes')
-                                ->nullable()
-                                ->columnSpanFull(),
                         ])->columns(2),
                     Forms\Components\Wizard\Step::make('Item Peminjaman')
                         ->schema([
@@ -217,6 +216,9 @@ class LoanResource extends Resource
                                     default => null,
                                 })
                                 ->required(),
+                            Forms\Components\Textarea::make('notes')
+                                ->nullable()
+                                ->columnSpanFull(),
                         ])->columns(2),
                 ])
                     ->skippable(fn (string $operation): bool => $operation === 'view')
@@ -263,20 +265,6 @@ class LoanResource extends Resource
                     ->disk('public')
                     ->circular(),
                 // Tables\Columns\IconColumn::make('surat'),
-                Tables\Columns\TextColumn::make('status')
-                    ->badge()
-                    ->color(fn (string $state): string => LoanStatusEnum::color($state))
-                    ->icon(fn (Loan $record): ?string => match (true) {
-                        ! static::canChangeStatus($record) => null,
-                        $record->isStatusLocked() => 'heroicon-m-lock-closed',
-                        default => 'heroicon-m-pencil-square',
-                    })
-                    ->tooltip(fn (Loan $record): ?string => match (true) {
-                        ! static::canChangeStatus($record) => null,
-                        $record->isStatusLocked() => 'Status sudah final dan tidak dapat diubah.',
-                        default => 'Klik untuk mengubah status.',
-                    })
-                    ->action(static::changeStatusAction()),
                 Tables\Columns\TextColumn::make('deleted_at')
                     ->dateTime()
                     ->sortable()
@@ -306,7 +294,7 @@ class LoanResource extends Resource
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
                     Tables\Actions\EditAction::make()
-                        ->hidden(fn (Loan $record): bool => in_array($record->status, ['Diproses', 'Disetujui', 'Dikembalikan'])),
+                        ->hidden(fn (Loan $record): bool => $record->isStatusLocked()),
                     Tables\Actions\DeleteAction::make()
                         ->hidden(fn (Loan $record): bool => in_array($record->status, ['Diproses', 'Disetujui', 'Dikembalikan'])),
                 ]),
@@ -359,53 +347,6 @@ class LoanResource extends Resource
     public static function canChangeStatus(?Loan $record = null): bool
     {
         return $record ? static::canEdit($record) : (bool) auth()->user()?->can('update_loan');
-    }
-
-    public static function changeStatusAction(): Tables\Actions\Action
-    {
-        return Tables\Actions\Action::make('changeStatus')
-            ->modalHeading(fn (?Loan $record): string => trim('Ubah Status Peminjaman '.($record?->number ?? '')))
-            ->modalDescription('Perhatian: status Disetujui atau Ditolak bersifat final. Setelah disimpan, status tidak dapat diubah lagi.')
-            ->modalIcon('heroicon-o-exclamation-triangle')
-            ->modalIconColor('warning')
-            ->modalSubmitActionLabel('Ya, Simpan Status')
-            ->authorize(fn (?Loan $record): bool => static::canChangeStatus($record))
-            ->disabled(fn (?Loan $record): bool => $record?->isStatusLocked() ?? false)
-            ->fillForm(fn (?Loan $record): array => ['status' => $record?->status])
-            ->form([
-                Forms\Components\Select::make('status')
-                    ->label('Status')
-                    ->options(collect(LoanStatusEnum::options())->except('Dikembalikan')->all())
-                    ->selectablePlaceholder(false)
-                    ->required()
-                    ->live()
-                    ->helperText(fn (Forms\Get $get): ?string => in_array($get('status'), ['Disetujui', 'Ditolak'], true)
-                        ? "Status akan dikunci sebagai {$get('status')} dan tidak dapat diubah kembali."
-                        : null),
-            ])
-            ->action(function (Loan $record, array $data): void {
-                if (! static::canChangeStatus($record)) {
-                    abort(403);
-                }
-
-                if ($record->isStatusLocked()) {
-                    Notification::make()
-                        ->danger()
-                        ->title('Status tidak dapat diubah')
-                        ->body("Peminjaman ini sudah berstatus {$record->status}.")
-                        ->send();
-
-                    return;
-                }
-
-                $record->update(['status' => $data['status']]);
-
-                Notification::make()
-                    ->success()
-                    ->title('Status berhasil diubah')
-                    ->body("Status peminjaman {$record->number} sekarang {$data['status']}.")
-                    ->send();
-            });
     }
 
     public static function getGloballySearchableAttributes(): array

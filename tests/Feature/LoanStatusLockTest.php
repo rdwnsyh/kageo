@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\LoanResource;
+use App\Filament\Resources\LoanResource\Pages\EditLoan;
 use App\Filament\Resources\LoanResource\Pages\ListLoans;
 use App\Models\Loan;
 use App\Models\User;
@@ -77,28 +78,37 @@ class LoanStatusLockTest extends TestCase
         $this->assertSame('Surat tidak lengkap', $loan->fresh()->notes);
     }
 
-    public function test_status_belum_final_bisa_diubah_lewat_modal_tabel(): void
+    public static function editableStatuses(): array
     {
-        $this->actingAsAdmin();
-        $loan = $this->makeLoan('Baru');
-
-        Livewire::test(ListLoans::class)
-            ->callTableAction('changeStatus', $loan, data: ['status' => 'Disetujui'])
-            ->assertHasNoTableActionErrors();
-
-        $this->assertSame('Disetujui', $loan->fresh()->status);
+        return [['Baru'], ['Diproses']];
     }
 
-    public function test_modal_ubah_status_tidak_tersedia_untuk_status_final(): void
+    #[DataProvider('editableStatuses')]
+    public function test_peminjaman_belum_final_bisa_diedit(string $status): void
     {
         $this->actingAsAdmin();
-        $loan = $this->makeLoan('Disetujui');
+        $loan = $this->makeLoan($status);
 
-        Livewire::test(ListLoans::class)
-            ->assertTableActionDisabled('changeStatus', $loan)
-            ->callTableAction('changeStatus', $loan, data: ['status' => 'Baru']);
+        Livewire::test(ListLoans::class)->assertTableActionVisible('edit', $loan);
+        Livewire::test(EditLoan::class, ['record' => $loan->getRouteKey()])->assertNoRedirect();
+    }
 
-        $this->assertSame('Disetujui', $loan->fresh()->status);
+    #[DataProvider('lockedStatuses')]
+    public function test_peminjaman_final_tidak_bisa_diedit(string $status): void
+    {
+        $this->actingAsAdmin();
+        $loan = $this->makeLoan($status);
+
+        Livewire::test(ListLoans::class)->assertTableActionHidden('edit', $loan);
+        Livewire::test(EditLoan::class, ['record' => $loan->getRouteKey()])
+            ->assertRedirect(LoanResource::getUrl('index'));
+    }
+
+    public function test_kolom_status_tidak_tampil_di_tabel(): void
+    {
+        $this->actingAsAdmin();
+
+        Livewire::test(ListLoans::class)->assertTableColumnDoesNotExist('status');
     }
 
     public function test_tab_status_memfilter_daftar_peminjaman(): void
@@ -128,9 +138,6 @@ class LoanStatusLockTest extends TestCase
         $this->actingAs($user);
 
         $loan = $this->makeLoan('Baru');
-        $list = Livewire::test(ListLoans::class)->assertCanSeeTableRecords([$loan]);
-
-        $list->assertTableActionHidden('changeStatus', $loan);
 
         $this->assertSame('Baru', $loan->fresh()->status);
         $this->assertFalse(LoanResource::canChangeStatus($loan));
