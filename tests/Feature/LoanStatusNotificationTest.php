@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Loan;
+use App\Models\LoanItem;
 use App\Models\User;
 use App\Notifications\LoanStatusNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,5 +75,29 @@ class LoanStatusNotificationTest extends TestCase
         $this->assertStringContainsString('Budi', $mail['content']);
         $this->assertStringContainsString('Surat &lt;b&gt;tidak&lt;/b&gt; lengkap', $mail['content']);
         $this->assertStringContainsString(route('my-loans.show', $loan->id), $mail['content']);
+    }
+
+    public function test_status_item_di_email_mengikuti_status_peminjaman(): void
+    {
+        $borrower = User::factory()->create();
+        $loan = $this->makeLoan($borrower);
+        $items = collect([
+            new LoanItem(['nama_koleksi' => 'Koleksi Dipinjam', 'jumlah' => 1, 'status' => 'Diproses']),
+            new LoanItem(['nama_koleksi' => 'Koleksi Ditolak', 'jumlah' => 1, 'status' => 'Ditolak']),
+        ]);
+
+        $statusItem = function (string $loanStatus) use ($loan, $items, $borrower): array {
+            $content = (new LoanStatusNotification($loan->fresh()->forceFill(['status' => $loanStatus])->setRelation('items', $items)))
+                ->toEsdmMail($borrower)['content'];
+            preg_match_all('/text-align: right; color: #\w+; font-weight: 600;">([^<]+)<\/td>/', $content, $m);
+
+            return $m[1];
+        };
+
+        $this->assertSame(['Diproses', 'Ditolak'], $statusItem('Diproses'));
+        // Disetujui/Dikembalikan: hanya koleksi yang disetujui yang ditampilkan.
+        $this->assertSame(['Disetujui'], $statusItem('Disetujui'));
+        $this->assertSame(['Dikembalikan'], $statusItem('Dikembalikan'));
+        $this->assertSame(['Ditolak', 'Ditolak'], $statusItem('Ditolak'));
     }
 }

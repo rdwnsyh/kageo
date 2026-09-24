@@ -3,12 +3,14 @@
 namespace App\Notifications;
 
 use App\Models\Loan;
+use App\Models\LoanItem;
 use App\Notifications\Channels\EsdmMailChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Email ke peminjam setiap kali peminjaman diajukan atau status-nya berubah.
@@ -64,6 +66,37 @@ class LoanStatusNotification extends Notification implements ShouldQueue
         };
     }
 
+    /**
+     * Status item yang ditampilkan di email. Status item di DB tidak ikut
+     * berubah saat status peminjaman diubah (sering tetap "Diproses"),
+     * jadi disesuaikan dengan status peminjaman yang sedang diinformasikan.
+     */
+    protected function itemStatus(LoanItem $item): string
+    {
+        if ($item->status === 'Ditolak' || $this->status === 'Ditolak') {
+            return 'Ditolak';
+        }
+
+        return match ($this->status) {
+            'Disetujui' => 'Disetujui',
+            'Dikembalikan' => 'Dikembalikan',
+            default => (string) $item->status,
+        };
+    }
+
+    /**
+     * Email Disetujui/Dikembalikan hanya memuat koleksi yang benar-benar dipinjam;
+     * item yang ditolak tidak pernah dipinjamkan (lihat LoanItem::scopeReturnable()).
+     */
+    protected function items(): Collection
+    {
+        $items = $this->loan->loadMissing('items')->items;
+
+        return in_array($this->status, ['Disetujui', 'Dikembalikan'], true)
+            ? $items->reject(fn (LoanItem $item) => $item->status === 'Ditolak')->values()
+            : $items;
+    }
+
     public function toMail(mixed $notifiable): MailMessage
     {
         $mail = (new MailMessage)
@@ -73,8 +106,8 @@ class LoanStatusNotification extends Notification implements ShouldQueue
             ->line("Nomor Peminjaman: {$this->loan->number}")
             ->line("Status: {$this->status}");
 
-        foreach ($this->loan->items as $item) {
-            $mail->line("- {$item->nama_koleksi} ({$item->jumlah}) — {$item->status}");
+        foreach ($this->items() as $item) {
+            $mail->line("- {$item->nama_koleksi} ({$item->jumlah}) — {$this->itemStatus($item)}");
         }
 
         if (filled($this->loan->notes)) {
@@ -107,16 +140,18 @@ class LoanStatusNotification extends Notification implements ShouldQueue
         $url = e(route('my-loans.show', $loan->id));
 
         $rows = '';
-        foreach ($loan->items as $item) {
-            $itemColor = match ($item->status) {
+        foreach ($this->items() as $item) {
+            $itemStatus = $this->itemStatus($item);
+            $itemColor = match ($itemStatus) {
                 'Disetujui' => '#16a34a',
                 'Ditolak' => '#dc2626',
+                'Dikembalikan' => '#475569',
                 default => '#d97706',
             };
             $rows .= '<tr>'
                 .'<td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">'.e($item->nama_koleksi).'</td>'
                 .'<td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; text-align: center;">'.e($item->jumlah).'</td>'
-                .'<td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; text-align: right; color: '.$itemColor.'; font-weight: 600;">'.e($item->status).'</td>'
+                .'<td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; text-align: right; color: '.$itemColor.'; font-weight: 600;">'.e($itemStatus).'</td>'
                 .'</tr>';
         }
 
