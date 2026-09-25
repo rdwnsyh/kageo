@@ -4,13 +4,13 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\PenetapanNupBmnResource\Pages\ListPenetapanNupBmn;
 use App\Models\DataKoleksi;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\PenetapanNupBmnDummySeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class PenetapanNupBmnTest extends TestCase

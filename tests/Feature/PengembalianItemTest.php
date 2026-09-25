@@ -7,11 +7,11 @@ use App\Models\DataKoleksi;
 use App\Models\KelompokKoleksi;
 use App\Models\Loan;
 use App\Models\LoanItem;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class PengembalianItemTest extends TestCase

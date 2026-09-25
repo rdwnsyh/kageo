@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Auth\LoginOtpPage;
 use App\Livewire\Auth\LoginPage;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\LoginOtpNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,7 +13,6 @@ use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class AuthActivityLogTest extends TestCase

@@ -3,6 +3,8 @@
 namespace App\Filament\Concerns;
 
 use App\Models\DataKoleksi;
+use App\Models\KelompokKoleksi;
+use App\Models\User;
 use App\Models\WorkflowHistory;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -92,18 +94,23 @@ trait InteractsWithLaporanFilters
             : $end;
     }
 
+    /**
+     * Filter kelompok & petugas berisi UUID (tampil di URL), diterjemahkan ke ID
+     * internal. UUID yang tidak dikenal menghasilkan 0 agar filter tetap berlaku
+     * (tidak ada data), bukan diam-diam menampilkan semua data.
+     */
     protected function laporanKelompokId(): ?int
     {
         $value = $this->filters['kelompokKoleksiId'] ?? null;
 
-        return filled($value) ? (int) $value : null;
+        return filled($value) ? (KelompokKoleksi::idForUuid($value) ?? 0) : null;
     }
 
     protected function laporanUserId(): ?int
     {
         $value = $this->filters['userId'] ?? null;
 
-        return filled($value) ? (int) $value : null;
+        return filled($value) ? (User::idForUuid($value) ?? 0) : null;
     }
 
     /**
@@ -118,11 +125,11 @@ trait InteractsWithLaporanFilters
             $user->applyRoleScopeToDataKoleksiQuery($query);
         }
 
-        if ($kelompokId = $this->laporanKelompokId()) {
+        if (($kelompokId = $this->laporanKelompokId()) !== null) {
             $query->where('kelompok_koleksi_id', $kelompokId);
         }
 
-        if ($userId = $this->laporanUserId()) {
+        if (($userId = $this->laporanUserId()) !== null) {
             $query->where('created_by', $userId);
         }
 
@@ -142,11 +149,11 @@ trait InteractsWithLaporanFilters
             $user->applyRoleScopeToDataKoleksiQuery($query);
         }
 
-        if ($kelompokId = $this->laporanKelompokId()) {
+        if (($kelompokId = $this->laporanKelompokId()) !== null) {
             $query->where('kelompok_koleksi_id', $kelompokId);
         }
 
-        if ($userId = $this->laporanUserId()) {
+        if (($userId = $this->laporanUserId()) !== null) {
             $query->where('created_by', $userId);
         }
 
@@ -192,11 +199,11 @@ trait InteractsWithLaporanFilters
             ->whereNotNull('from_status')
             ->whereBetween('created_at', [$this->laporanStartDate(), $this->laporanEndDate()]);
 
-        if ($kelompokId = $this->laporanKelompokId()) {
+        if (($kelompokId = $this->laporanKelompokId()) !== null) {
             $query->whereHas('data_koleksi', fn (Builder $q) => $q->where('kelompok_koleksi_id', $kelompokId));
         }
 
-        if ($userId = $this->laporanUserId()) {
+        if (($userId = $this->laporanUserId()) !== null) {
             $query->where('user_id', $userId);
         }
 

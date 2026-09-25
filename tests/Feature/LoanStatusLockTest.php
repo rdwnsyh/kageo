@@ -6,12 +6,12 @@ use App\Filament\Resources\LoanResource;
 use App\Filament\Resources\LoanResource\Pages\EditLoan;
 use App\Filament\Resources\LoanResource\Pages\ListLoans;
 use App\Models\Loan;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class LoanStatusLockTest extends TestCase

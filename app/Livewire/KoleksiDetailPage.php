@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Helpers\CartManagement;
 use App\Livewire\Partials\Navbar;
 use App\Models\DataKoleksi;
+use App\Models\KelompokKoleksi;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -19,14 +20,16 @@ class KoleksiDetailPage extends Component
     #[Url]
     public $search = '';
 
-    public $id;
+    public $uuid;
+
     public $av;
+
     public $quantity = 1;
 
-    public function mount($id)
+    public function mount($uuid)
     {
-        $this->id = $id;
-        $this->av = DataKoleksi::findOrFail($id);
+        $this->uuid = $uuid;
+        $this->av = DataKoleksi::whereUuid($uuid)->firstOrFail();
     }
 
     public function increaseQty()
@@ -70,26 +73,26 @@ class KoleksiDetailPage extends Component
 
         $query = DataKoleksi::query();
 
-        if (!empty($this->selected_kelompok_koleksi)) {
-            $query->whereIn('kelompok_koleksi_id', (array)$this->selected_kelompok_koleksi);
+        if (! empty($this->selected_kelompok_koleksi)) {
+            $query->whereIn('kelompok_koleksi_id', KelompokKoleksi::whereUuid($this->selected_kelompok_koleksi)->select('id'));
         }
 
-        if (!empty($this->search)) {
-            $query->where(function($q) {
-                $q->whereLike('nama_koleksi', '%' . $this->search . '%')
-                  ->orWhereLike('no_registrasi', '%' . $this->search . '%')
-                  ->orWhereLike('no_inventaris', '%' . $this->search . '%')
-                  ->orWhereLike('deskripsi_koleksi', '%' . $this->search . '%');
+        if (! empty($this->search)) {
+            $query->where(function ($q) {
+                $q->whereLike('nama_koleksi', '%'.$this->search.'%')
+                    ->orWhereLike('no_registrasi', '%'.$this->search.'%')
+                    ->orWhereLike('no_inventaris', '%'.$this->search.'%')
+                    ->orWhereLike('deskripsi_koleksi', '%'.$this->search.'%');
             });
         }
 
-        $prev = (clone $query)->where('id', '<', $this->id)
+        $prev = (clone $query)->where('id', '<', $koleksi->id)
             ->orderBy('id', 'desc')
-            ->first(['id']);
+            ->first(['id', 'uuid']);
 
-        $next = (clone $query)->where('id', '>', $this->id)
+        $next = (clone $query)->where('id', '>', $koleksi->id)
             ->orderBy('id', 'asc')
-            ->first(['id']);
+            ->first(['id', 'uuid']);
 
         return view('livewire.koleksi-detail-page', [
             'koleksi' => $koleksi,
@@ -98,4 +101,3 @@ class KoleksiDetailPage extends Component
         ]);
     }
 }
-

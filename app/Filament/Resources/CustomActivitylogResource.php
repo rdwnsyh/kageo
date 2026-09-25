@@ -2,24 +2,22 @@
 
 namespace App\Filament\Resources;
 
-use Rmsramos\Activitylog\Resources\ActivitylogResource;
-use Spatie\Activitylog\Models\Activity;
-use Filament\Forms\Form;
-use Filament\Forms\Components\Split;
-use Filament\Forms\Components\Section;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Placeholder;
+use App\Models\Activity;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Actions\Action;
 use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Split;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Form;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Rmsramos\Activitylog\ActivitylogPlugin;
-use Rmsramos\Activitylog\Helper\ActivityLogHelper;
+use Rmsramos\Activitylog\Helpers\ActivityLogHelper;
+use Rmsramos\Activitylog\Resources\ActivitylogResource;
 use Rmsramos\Activitylog\Traits\HasCustomActivityResource;
-use Filament\Support\Facades\Filament;
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
 
 class CustomActivitylogResource extends ActivitylogResource
 {
@@ -38,7 +36,7 @@ class CustomActivitylogResource extends ActivitylogResource
                         TextInput::make('subject_type')
                             ->afterStateHydrated(function ($component, ?Model $record, $state) {
                                 /** @var Activity $record */
-                                return $state ? $component->state(Str::of($state)->afterLast('\\')->headline() . ' # ' . $record->subject_id) : $component->state('-');
+                                return $state ? $component->state(Str::of($state)->afterLast('\\')->headline().' # '.$record->subject_id) : $component->state('-');
                             })
                             ->label(__('activitylog::forms.fields.subject_type.label')),
 
@@ -70,7 +68,7 @@ class CustomActivitylogResource extends ActivitylogResource
                         Placeholder::make('event')
                             ->content(function (?Model $record): string {
                                 /** @var Activity $record */
-                                return $record?->event ? ucwords(__('activitylog::action.event.' . $record->event)) : '-';
+                                return $record?->event ? ucwords(__('activitylog::action.event.'.$record->event)) : '-';
                             })
                             ->label(__('activitylog::forms.fields.event.label')),
 
@@ -137,7 +135,7 @@ class CustomActivitylogResource extends ActivitylogResource
                         }
 
                         $properties = $record->properties->except(['attributes', 'old']);
-                        $schema     = [];
+                        $schema = [];
 
                         if ($properties->count()) {
                             $schema[] = KeyValue::make('properties')
@@ -196,12 +194,13 @@ class CustomActivitylogResource extends ActivitylogResource
                 $model = app($record->subject_type);
                 $user = auth()->user();
 
-                if (!$user) {
+                if (! $user) {
                     return false;
                 }
 
                 if (ActivityLogHelper::classUsesTrait($model, HasCustomActivityResource::class)) {
                     $resourceModel = $model->getFilamentActualResourceModel($record);
+
                     return $user->can('view', $resourceModel) || $user->can('update', $resourceModel);
                 }
 
@@ -216,38 +215,38 @@ class CustomActivitylogResource extends ActivitylogResource
 
     public static function customGetResourceUrl(Activity $record): string
     {
-        $panelID = Filament::getCurrentPanel()->getId();
-
-        if ($record->subject_type && $record->subject_id) {
-            try {
-                $model = app($record->subject_type);
-                $id = $record->subject_id;
-
-                if (ActivityLogHelper::classUsesTrait($model, HasCustomActivityResource::class)) {
-                    $resourceModel      = $model->getFilamentActualResourceModel($record);
-                    $resourcePluralName = ActivityLogHelper::getResourcePluralName($resourceModel);
-                    $id                 = $resourceModel->id;
-                } else {
-                    $resourcePluralName = ActivityLogHelper::getResourcePluralName($record->subject_type);
-                }
-
-                $viewRoute = 'filament.' . $panelID . '.resources.' . $resourcePluralName . '.view';
-                $editRoute = 'filament.' . $panelID . '.resources.' . $resourcePluralName . '.edit';
-
-                if (Route::has($viewRoute)) {
-                    return route($viewRoute, ['record' => $id]);
-                }
-
-                if (Route::has($editRoute)) {
-                    return route($editRoute, ['record' => $id]);
-                }
-
-                return route('filament.' . $panelID . '.resources.' . $resourcePluralName . '.index');
-            } catch (\Exception $e) {
-                return '#';
-            }
+        if (! $record->subject_type || ! $record->subject_id) {
+            return '#';
         }
 
-        return '#';
+        try {
+            $model = app($record->subject_type);
+
+            $subject = ActivityLogHelper::classUsesTrait($model, HasCustomActivityResource::class)
+                ? $model->getFilamentActualResourceModel($record)
+                : $record->subject;
+
+            // Subject sudah dihapus: tidak ada halaman detail untuk ditautkan.
+            if (! $subject) {
+                return '#';
+            }
+
+            $resource = Filament::getModelResource($subject);
+
+            if (! $resource) {
+                return '#';
+            }
+
+            // getUrl() memakai route key (UUID) subject, bukan subject_id.
+            foreach (['view', 'edit'] as $page) {
+                if ($resource::hasPage($page)) {
+                    return $resource::getUrl($page, ['record' => $subject]);
+                }
+            }
+
+            return $resource::getUrl('index');
+        } catch (\Throwable $e) {
+            return '#';
+        }
     }
 }

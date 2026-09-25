@@ -3,7 +3,7 @@
         <div class="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-6">
 
             @foreach ($kelompok_koleksi as $kelompok_koleksi)
-            <a class="group flex flex-col bg-white border shadow-sm rounded-xl hover:shadow-md transition dark:bg-slate-900 dark:border-gray-800 dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600" href="{{ route('koleksi') }}?selected_kelompok_koleksi[0]={{ $kelompok_koleksi->id }}" wire:key="{{ $kelompok_koleksi->id }}">
+            <a class="group flex flex-col bg-white border shadow-sm rounded-xl hover:shadow-md transition dark:bg-slate-900 dark:border-gray-800 dark:focus:outline-none dark:focus:ring-1 dark:focus:ring-gray-600" href="{{ route('koleksi') }}?selected_kelompok_koleksi[0]={{ $kelompok_koleksi->uuid }}" wire:key="{{ $kelompok_koleksi->id }}">
                 <div class="p-4 md:p-5">
                     <div class="flex justify-between items-center">
                         <div class="flex items-center">

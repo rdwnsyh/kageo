@@ -75,7 +75,7 @@ class LoanStatusNotificationTest extends TestCase
         $this->assertStringContainsString("Status Peminjaman {$loan->number}: Ditolak", $mail['subject']);
         $this->assertStringContainsString('Budi', $mail['content']);
         $this->assertStringContainsString('Surat &lt;b&gt;tidak&lt;/b&gt; lengkap', $mail['content']);
-        $this->assertStringContainsString(route('my-loans.show', $loan->id), $mail['content']);
+        $this->assertStringContainsString(route('my-loans.show', $loan->uuid), $mail['content']);
     }
 
     public function test_status_item_di_email_mengikuti_status_peminjaman(): void

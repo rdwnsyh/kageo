@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\HasPublicUuid;
 use App\Notifications\LoanStatusNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 
 class Loan extends Model
 {
-    use Blameable, HasFactory, LogsActivity, SoftDeletes;
+    use Blameable, HasFactory, HasPublicUuid, LogsActivity, SoftDeletes;
 
     public function getActivitylogOptions(): LogOptions
     {

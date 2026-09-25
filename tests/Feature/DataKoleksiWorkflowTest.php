@@ -8,13 +8,13 @@ use App\Filament\Resources\DataKoleksiResource\Pages\ListDataKoleksis;
 use App\Filament\Resources\DataKoleksiResource\Pages\ViewDataKoleksi;
 use App\Models\DataKoleksi;
 use App\Models\KelompokKoleksi;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\ShieldSeeder;
 use Database\Seeders\TestingUserSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class DataKoleksiWorkflowTest extends TestCase
@@ -154,7 +154,7 @@ class DataKoleksiWorkflowTest extends TestCase
         foreach ([ViewDataKoleksi::class, EditDataKoleksi::class] as $page) {
             $record = $this->koleksi(DataKoleksi::WORKFLOW_VERIFIKATOR);
 
-            Livewire::test($page, ['record' => $record->getKey()])
+            Livewire::test($page, ['record' => $record->getRouteKey()])
                 ->assertActionVisible('kembalikan_ke_kurator')
                 ->assertActionHidden('kembalikan_ke_verifikator')
                 ->callAction('kembalikan_ke_kurator', ['catatan' => 'ukuran salah'])
@@ -175,7 +175,7 @@ class DataKoleksiWorkflowTest extends TestCase
         foreach ([ViewDataKoleksi::class, EditDataKoleksi::class] as $page) {
             $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
 
-            Livewire::test($page, ['record' => $record->getKey()])
+            Livewire::test($page, ['record' => $record->getRouteKey()])
                 ->assertActionVisible('kembalikan_ke_verifikator')
                 ->assertActionHidden('kembalikan_ke_kurator')
                 ->callAction('kembalikan_ke_verifikator', ['catatan' => 'foto buram'])
@@ -194,7 +194,7 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->actingAs($this->seededUser('verifikator@kageo.id'));
         $record = $this->koleksi(DataKoleksi::WORKFLOW_VERIFIKATOR);
 
-        Livewire::test(ViewDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(ViewDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->callAction('kembalikan_ke_kurator', ['catatan' => ''])
             ->assertHasActionErrors(['catatan' => 'required']);
 
@@ -206,14 +206,14 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->actingAs($this->seededUser('verifikator@kageo.id'));
         $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
 
-        Livewire::test(ViewDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(ViewDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->assertActionHidden('kembalikan_ke_kurator')
             ->assertActionHidden('kembalikan_ke_verifikator');
 
         $this->actingAs($this->seededUser('kurator@kageo.id'));
         $record->update(['workflow_status' => DataKoleksi::WORKFLOW_KURATOR]);
 
-        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->assertActionHidden('kembalikan_ke_kurator')
             ->assertActionHidden('kembalikan_ke_verifikator');
     }
@@ -234,7 +234,7 @@ class DataKoleksiWorkflowTest extends TestCase
             $this->actingAs($this->seededUser($email));
             $record = $this->koleksi($status);
 
-            $page = Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()]);
+            $page = Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()]);
 
             $this->assertSame($visible, $page->instance()->canUpdateDraft(), "{$email} / {$status}");
             $visible
@@ -250,7 +250,7 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->actingAs($this->seededUser('registrar@kageo.id'));
         $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
 
-        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->call('saveWithStatus', 'draft')
             ->assertForbidden();
 
@@ -262,7 +262,7 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->actingAs($this->seededUser('dataentry@kageo.id'));
         $record = $this->koleksi(DataKoleksi::WORKFLOW_DRAFT);
 
-        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->set('data.nama_koleksi', 'Fosil Diperbarui')
             ->call('saveWithStatus', 'draft')
             ->assertStatus(200);
@@ -281,7 +281,7 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->assertStringContainsString('Simpan &amp; Terbitkan Nomor Data', $html);
         $this->assertStringNotContainsString('Kurator', $html);
 
-        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->callAction('simpanDanTerbitkanNomor', ['catatan' => 'disetujui']);
 
         $record->refresh();
@@ -295,7 +295,7 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->actingAs($this->seededUser('dataentry@kageo.id'));
         $record = $this->koleksi(DataKoleksi::WORKFLOW_DRAFT);
 
-        Livewire::test(EditDataKoleksi::class, ['record' => $record->getKey()])
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->assertFormFieldIsDisabled('nup_bmn')
             ->assertFormFieldDoesNotExist('catatan_workflow');
     }

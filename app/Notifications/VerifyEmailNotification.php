@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Channels\EsdmMailChannel;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -10,37 +11,37 @@ use Illuminate\Support\Facades\URL;
 
 class VerifyEmailNotification extends Notification
 {
-  public function via(mixed $notifiable): array
-  {
-    $esdmUrl = config('services.esdm_mail.base_url', '');
-    $esdmUser = config('services.esdm_mail.username', '');
+    public function via(mixed $notifiable): array
+    {
+        $esdmUrl = config('services.esdm_mail.base_url', '');
+        $esdmUser = config('services.esdm_mail.username', '');
 
-    if ($esdmUrl !== '' && $esdmUser !== '') {
-      return [EsdmMailChannel::class];
+        if ($esdmUrl !== '' && $esdmUser !== '') {
+            return [EsdmMailChannel::class];
+        }
+
+        return ['mail'];
     }
 
-    return ['mail'];
-  }
+    public function toMail(mixed $notifiable): MailMessage
+    {
+        $url = $this->verificationUrl($notifiable);
 
-  public function toMail(mixed $notifiable): \Illuminate\Notifications\Messages\MailMessage
-  {
-    $url = $this->verificationUrl($notifiable);
+        return (new MailMessage)
+            ->subject('Verifikasi Alamat Email - '.config('app.name'))
+            ->greeting('Halo '.($notifiable->name ?: 'Pengguna').',')
+            ->line('Terima kasih telah mendaftar di '.config('app.name').'. Silakan klik tombol di bawah ini untuk memverifikasi alamat email Anda.')
+            ->action('Verifikasi Email Saya', $url)
+            ->line('Jika Anda tidak merasa mendaftar akun di aplikasi ini, tidak ada tindakan lebih lanjut yang diperlukan.');
+    }
 
-    return (new \Illuminate\Notifications\Messages\MailMessage)
-      ->subject('Verifikasi Alamat Email - ' . config('app.name'))
-      ->greeting('Halo ' . ($notifiable->name ?: 'Pengguna') . ',')
-      ->line('Terima kasih telah mendaftar di ' . config('app.name') . '. Silakan klik tombol di bawah ini untuk memverifikasi alamat email Anda.')
-      ->action('Verifikasi Email Saya', $url)
-      ->line('Jika Anda tidak merasa mendaftar akun di aplikasi ini, tidak ada tindakan lebih lanjut yang diperlukan.');
-  }
+    public function toEsdmMail(mixed $notifiable): array
+    {
+        $appName = config('app.name', 'KaGeo');
+        $nama = e($notifiable->name ?: 'Pengguna');
+        $url = e($this->verificationUrl($notifiable));
 
-  public function toEsdmMail(mixed $notifiable): array
-  {
-    $appName = config('app.name', 'KaGeo');
-    $nama = e($notifiable->name ?: 'Pengguna');
-    $url = e($this->verificationUrl($notifiable));
-
-    $content = <<<HTML
+        $content = <<<HTML
 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
     <div style="background-color: #1e293b; padding: 24px 32px; border-bottom: 4px solid #fed100; text-align: left;">
         <h1 style="color: #ffffff; margin: 0; font-size: 20px; font-weight: 600; letter-spacing: 0.5px;">{$appName}</h1>
@@ -73,21 +74,21 @@ class VerifyEmailNotification extends Notification
 </div>
 HTML;
 
-    return [
-      'subject' => "Verifikasi Alamat Email - {$appName}",
-      'content' => $content,
-    ];
-  }
+        return [
+            'subject' => "Verifikasi Alamat Email - {$appName}",
+            'content' => $content,
+        ];
+    }
 
-  protected function verificationUrl(mixed $notifiable): string
-  {
-    return URL::temporarySignedRoute(
-      'verification.verify',
-      Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),
-      [
-        'id' => $notifiable->getKey(),
-        'hash' => sha1($notifiable->getEmailForVerification()),
-      ]
-    );
-  }
+    protected function verificationUrl(mixed $notifiable): string
+    {
+        return URL::temporarySignedRoute(
+            'verification.verify',
+            Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),
+            [
+                'uuid' => $notifiable->getRouteKey(),
+                'hash' => sha1($notifiable->getEmailForVerification()),
+            ]
+        );
+    }
 }

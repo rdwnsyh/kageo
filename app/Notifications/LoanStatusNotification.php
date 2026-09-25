@@ -128,7 +128,7 @@ class LoanStatusNotification extends Notification implements ShouldQueue
             $mail->line("Catatan: {$notes}");
         }
 
-        return $mail->action('Lihat Detail Peminjaman', route('my-loans.show', $this->loan->id));
+        return $mail->action('Lihat Detail Peminjaman', route('my-loans.show', $this->loan->uuid));
     }
 
     public function toEsdmMail(mixed $notifiable): array
@@ -151,7 +151,7 @@ class LoanStatusNotification extends Notification implements ShouldQueue
         $selesai = e($loan->end_date ? Carbon::parse($loan->end_date)->format('d-m-Y') : '-');
         $lokasi = e($loan->lokasi_peminjaman ?: '-');
         // URL absolut: lihat catatan subpath /kageo di route().
-        $url = e(route('my-loans.show', $loan->id));
+        $url = e(route('my-loans.show', $loan->uuid));
 
         $rows = '';
         foreach ($this->items() as $item) {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Blameable;
+use App\Models\Concerns\HasPublicUuid;
 use App\Models\Concerns\SyncsPostgresSequence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SubJenisKoleksi extends Model
 {
-    use HasFactory, SoftDeletes, Blameable, SyncsPostgresSequence;
+    use Blameable, HasFactory, HasPublicUuid, SoftDeletes, SyncsPostgresSequence;
 
     protected $fillable = [
         'jenis_koleksi_id',

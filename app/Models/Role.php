@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
-use Spatie\Permission\Models\Role as SpatieRole;
-use Spatie\Activitylog\Traits\LogsActivity;
+use App\Models\Concerns\HasPublicUuid;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Permission\Models\Role as SpatieRole;
 
 class Role extends SpatieRole
 {
-    use LogsActivity;
+    use HasPublicUuid, LogsActivity;
 
     public function getActivitylogOptions(): LogOptions
     {

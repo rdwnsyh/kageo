@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Models\Role;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class UserVerifyAccessTest extends TestCase

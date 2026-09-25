@@ -6,6 +6,7 @@ use App\Filament\Exports\UserExporter;
 use App\Filament\Resources\UserResource\Pages;
 use App\Models\JenisKoleksi;
 use App\Models\KelompokKoleksi;
+use App\Models\Role;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -18,12 +19,12 @@ use Filament\Tables;
 use Filament\Tables\Actions\ExportAction;
 use Filament\Tables\Actions\ExportBulkAction;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Spatie\Permission\Models\Role;
 
 class UserResource extends Resource
 {
@@ -557,6 +558,12 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // Kolom scope kelompok/jenis membaca relasi ini per baris; tanpa eager
+            // load, tiap user memicu query sendiri (N+1).
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
+                'collectionScopes.kelompokKoleksi:id,name',
+                'collectionScopes.jenisKoleksi:id,nama_jenis_koleksi',
+            ]))
             ->columns([
                 Tables\Columns\ImageColumn::make('foto')
                     ->label('Foto')
@@ -666,11 +673,15 @@ class UserResource extends Resource
                         'eksternal' => 'Eksternal',
                     ]),
 
+                // Nilai filter = UUID role (tampil di URL), bukan ID.
                 Tables\Filters\SelectFilter::make('roles')
-                    ->relationship('roles', 'name')
+                    ->options(fn () => Role::query()->orderBy('name')->pluck('name', 'uuid'))
                     ->label('Role')
                     ->multiple()
-                    ->preload(),
+                    ->preload()
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['values'] ?? null)
+                        ? $query->whereHas('roles', fn (Builder $roles) => $roles->whereUuid($data['values']))
+                        : $query),
 
                 Tables\Filters\TernaryFilter::make('email_verified_at')
                     ->label('Email Verified')

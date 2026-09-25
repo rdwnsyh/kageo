@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\HasPublicUuid;
+use Filament\Actions\Imports\Models\Import as FilamentImport;
+
+/**
+ * Model import Filament dengan UUID sebagai route key, agar URL unduhan
+ * (/filament/imports/{uuid}/...) tidak membuka ID auto-increment.
+ * Didaftarkan di AppServiceProvider lewat container binding.
+ */
+class Import extends FilamentImport
+{
+    use HasPublicUuid;
+}

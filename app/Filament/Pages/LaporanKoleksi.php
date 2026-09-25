@@ -75,7 +75,7 @@ class LaporanKoleksi extends Page
                         ->label('Kelompok Koleksi')
                         ->placeholder('Semua kelompok')
                         ->searchable()
-                        ->options(fn () => KelompokKoleksi::query()->orderBy('name')->pluck('name', 'id')),
+                        ->options(fn () => KelompokKoleksi::query()->orderBy('name')->pluck('name', 'uuid')),
 
                     Select::make('userId')
                         ->label('Petugas')
@@ -86,7 +86,7 @@ class LaporanKoleksi extends Page
                                 ->whereIn('id', DataKoleksi::query()->select('created_by')->whereNotNull('created_by'))
                                 ->orWhereIn('id', WorkflowHistory::query()->select('user_id')->whereNotNull('user_id')))
                             ->orderBy('name')
-                            ->pluck('name', 'id')),
+                            ->pluck('name', 'uuid')),
                 ])
                 ->columns([
                     'sm' => 2,

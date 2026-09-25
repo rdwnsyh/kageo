@@ -9,18 +9,18 @@ use Livewire\Component;
 
 class LoanDetailPage extends Component
 {
-    public $loan_id;
+    public $uuid;
 
-    public function mount($loan_id)
+    public function mount($uuid)
     {
-        $this->loan_id = $loan_id;
+        $this->uuid = $uuid;
     }
 
     public function render()
     {
         $userId = Auth::id();
-        $loan = Loan::with('user')->where('id', $this->loan_id)->where('user_id', $userId)->firstOrFail();
-        $loan_items = LoanItem::with('koleksi')->where('loan_id', $this->loan_id)->get();
+        $loan = Loan::with('user')->whereUuid($this->uuid)->where('user_id', $userId)->firstOrFail();
+        $loan_items = LoanItem::with('koleksi')->where('loan_id', $loan->id)->get();
 
         return view('livewire.loan-detail-page', [
             'loan_items' => $loan_items,
@@ -28,4 +28,3 @@ class LoanDetailPage extends Component
         ]);
     }
 }
-
