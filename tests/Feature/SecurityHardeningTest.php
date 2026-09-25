@@ -107,4 +107,18 @@ class SecurityHardeningTest extends TestCase
 
         $this->assertSame(1, $queued[0]['jumlah']);
     }
+
+    public function test_response_membawa_header_keamanan(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'")
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeaderMissing('Strict-Transport-Security');
+
+        $this->get('https://localhost/')
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+    }
 }

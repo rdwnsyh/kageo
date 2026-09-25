@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Global middleware untuk subpath deployment — HARUS jalan sebelum
         // routing agar prefix (APP_BASE_PATH) di-strip untuk pencocokan route.
         $middleware->prepend(\App\Http\Middleware\ForceBasePath::class);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->web(append: [
             \App\Http\Middleware\FrontendAccessControl::class,
             // Sinkronisasi sesi SSO ESDM. No-op untuk sesi non-SSO.
