@@ -144,7 +144,7 @@ class LoanResource extends Resource
                                         ->content(function ($get): HtmlString {
                                             $imagePath = $get('gambar') ? 'storage/'.$get('gambar') : 'storage/default.jpg';
 
-                                            return new HtmlString("<img src='".url($imagePath)."' class='h-16 w-16 rounded-md' alt='Gambar Koleksi'>");
+                                            return new HtmlString('<img src="'.e(url($imagePath)).'" class="h-16 w-16 rounded-md" alt="Gambar Koleksi">');
                                         })
                                         ->columnSpan(3)
                                         ->label('Preview Gambar'),

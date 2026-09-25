@@ -46,7 +46,7 @@ class KoleksiDetailPage extends Component
 
     public function addToCart($koleksi_id)
     {
-        $total_count = CartManagement::addItemToCartWithQty($koleksi_id, $this->quantity);
+        $total_count = CartManagement::addItemToCartWithQty($koleksi_id, max(1, (int) $this->quantity));
         $this->dispatch('update-cart-count', total_count: $total_count)->to(Navbar::class);
 
         $this->alert('success', 'Koleksi telah ditambahkan ke keranjang', [

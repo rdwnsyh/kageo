@@ -76,7 +76,7 @@ class KoleksiPage extends Component
             });
         }
 
-        $perPageValue = is_numeric($this->perPage) && (int) $this->perPage > 0 ? (int) $this->perPage : 9;
+        $perPageValue = is_numeric($this->perPage) && (int) $this->perPage > 0 ? min((int) $this->perPage, 48) : 9;
 
         return view('livewire.koleksi-page', [
             'data_koleksi' => $koleksiQuery->paginate($perPageValue),

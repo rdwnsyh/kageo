@@ -905,7 +905,8 @@ class DataKoleksiResource extends Resource
                 ->openable()
                 ->nullable()
                 ->disk('public')
-                ->helperText('Format: JPG, JPEG, PNG. Maksimal: 2MB per file.'),
+                ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
+                ->helperText('Format: JPG, JPEG, PNG, WEBP. Maksimal: 2MB per file.'),
             Forms\Components\FileUpload::make('audio')
                 ->directory('audio')
                 ->maxSize(5120)

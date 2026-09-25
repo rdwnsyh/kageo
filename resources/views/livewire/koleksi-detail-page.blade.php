@@ -82,7 +82,7 @@
                     <div class="lg:pl-20">
                         <div class="mb-8">
                             <h2 class="max-w-xl mb-6 text-2xl font-bold dark:text-gray-400 md:text-4xl">
-                                {!! Str::markdown($koleksi->nama_koleksi) !!}
+                                {!! Str::markdown($koleksi->nama_koleksi, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
                             </h2>
                             <p class="inline-block mb-6 text-4xl font-bold text-gray-700 dark:text-gray-400">
                                 <span>{{ $koleksi->ditemukan }}</span>

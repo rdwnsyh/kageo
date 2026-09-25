@@ -56,7 +56,7 @@ class SearchPage extends Component
             });
         }
 
-        $perPageValue = is_numeric($this->perPage) && (int) $this->perPage > 0 ? (int) $this->perPage : 12;
+        $perPageValue = is_numeric($this->perPage) && (int) $this->perPage > 0 ? min((int) $this->perPage, 48) : 12;
 
         return view('livewire.search-page', [
             'data_koleksi' => $koleksiQuery->paginate($perPageValue),
