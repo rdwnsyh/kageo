@@ -3,7 +3,6 @@
 namespace App\Livewire\Auth;
 
 use App\Services\Auth\LoginOtpService;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Component;
 
@@ -61,19 +60,7 @@ class LoginOtpPage extends Component
             $remember = $otp->remember();
             $otp->cancel();
 
-            Auth::login($user, $remember);
-            session()->regenerate();
-
-            // Login via password: bersihkan sisa state SSO (lihat LoginPage).
-            session()->forget([
-                'login_via_sso',
-                'keycloak_session_sid',
-                'keycloak_id_token',
-                'keycloak_refresh_token',
-                'last_session_check',
-            ]);
-
-            return redirect()->to($redirect);
+            return redirect()->to($otp->completeLogin($user, $redirect, $remember));
         }
 
         $this->code = '';

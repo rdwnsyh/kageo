@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Models\User;
 use App\Notifications\LoginOtpNotification;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -47,6 +48,38 @@ class LoginOtpService
     public static function requiresEmailVerification(User $user): bool
     {
         return $user->isExternal() && ! $user->hasVerifiedEmail();
+    }
+
+    /**
+     * OTP dilewati saat development di mesin lokal. Butuh APP_ENV=local DAN
+     * host localhost, supaya tidak bisa aktif di server hanya dengan
+     * memalsukan header Host.
+     */
+    public static function shouldSkip(): bool
+    {
+        return app()->environment('local')
+            && in_array(request()->getHost(), ['localhost', '127.0.0.1', '::1'], true);
+    }
+
+    /**
+     * Login-kan user setelah OTP benar (atau dilewati), lalu kembalikan
+     * URL tujuan redirect.
+     */
+    public function completeLogin(User $user, string $redirectTo, bool $remember = false): string
+    {
+        Auth::login($user, $remember);
+        session()->regenerate();
+
+        // Login via password: bersihkan sisa state SSO (lihat LoginPage).
+        session()->forget([
+            'login_via_sso',
+            'keycloak_session_sid',
+            'keycloak_id_token',
+            'keycloak_refresh_token',
+            'last_session_check',
+        ]);
+
+        return $redirectTo;
     }
 
     /**

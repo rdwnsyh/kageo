@@ -64,8 +64,17 @@ class Login extends BaseLogin
             ]);
         }
 
+        $redirect = LoginPage::redirectPathFor($user) ?? url('/admin');
+        $remember = (bool) ($data['remember'] ?? false);
+
+        if (LoginOtpService::shouldSkip()) {
+            $this->redirect(app(LoginOtpService::class)->completeLogin($user, $redirect, $remember));
+
+            return null;
+        }
+
         try {
-            app(LoginOtpService::class)->start($user, LoginPage::redirectPathFor($user) ?? url('/admin'), (bool) ($data['remember'] ?? false));
+            app(LoginOtpService::class)->start($user, $redirect, $remember);
         } catch (\RuntimeException $e) {
             throw ValidationException::withMessages(['data.email' => $e->getMessage()]);
         }

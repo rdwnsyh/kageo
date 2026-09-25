@@ -74,6 +74,10 @@ class LoginPage extends Component
             return;
         }
 
+        if (LoginOtpService::shouldSkip()) {
+            return redirect()->to(app(LoginOtpService::class)->completeLogin($user, $redirect));
+        }
+
         // Semua login email/password (internal maupun eksternal) baru sukses
         // setelah kode OTP dari email dimasukkan. Auth::login ada di LoginOtpPage.
         try {
