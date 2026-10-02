@@ -23,4 +23,12 @@ class Export extends FilamentExport
     {
         return static::where('created_at', '<=', now()->subDays(7));
     }
+
+    /**
+     * Bersihkan folder dan berkas ekspor di disk saat model dipangkas.
+     */
+    public function pruning(): void
+    {
+        $this->deleteFileDirectory();
+    }
 }

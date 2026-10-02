@@ -23,4 +23,14 @@ class Import extends FilamentImport
     {
         return static::where('created_at', '<=', now()->subDays(7));
     }
+
+    /**
+     * Bersihkan berkas impor di disk saat model dipangkas.
+     */
+    public function pruning(): void
+    {
+        if ($this->file_path && file_exists($this->file_path)) {
+            @unlink($this->file_path);
+        }
+    }
 }
