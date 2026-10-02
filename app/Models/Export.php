@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasPublicUuid;
 use Filament\Actions\Exports\Models\Export as FilamentExport;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Model export Filament dengan UUID sebagai route key, agar URL unduhan
@@ -13,4 +14,13 @@ use Filament\Actions\Exports\Models\Export as FilamentExport;
 class Export extends FilamentExport
 {
     use HasPublicUuid;
+
+    /**
+     * Tentukan kriteria ekspor yang dapat dipangkas (pruned).
+     * Berkas ekspor yang lebih lama dari 7 hari akan dihapus otomatis dari disk & database.
+     */
+    public function prunable(): Builder
+    {
+        return static::where('created_at', '<=', now()->subDays(7));
+    }
 }
