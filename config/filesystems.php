@@ -17,6 +17,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Upload Disk
+    |--------------------------------------------------------------------------
+    |
+    | Disk untuk file yang diunggah user/admin (gambar koleksi, KTP, surat,
+    | foto profil, audio/video/dokumen). "public" = storage/app/public (lokal),
+    | "s3" = Object Storage ESDM (StorageGRID). Selalu akses lewat
+    | App\Support\Uploads, jangan hardcode ->disk('public').
+    |
+    */
+
+    'uploads' => env('UPLOAD_DISK', 'public'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |
@@ -69,10 +83,23 @@ return [
             'secret' => env('AWS_SECRET_ACCESS_KEY'),
             'region' => env('AWS_DEFAULT_REGION'),
             'bucket' => env('AWS_BUCKET'),
-            'url' => env('AWS_URL'),
+            // S3 ESDM hanya bisa dijangkau dari jaringan internal/server yang
+            // di-whitelist, BUKAN dari browser user. Jadi URL publik file
+            // diarahkan ke route proxy app (MediaController, "/media/{path}")
+            // yang men-stream object dari bucket. Root-relative + sadar subpath
+            // seperti disk 'public'.
+            'url' => env('AWS_URL', rtrim((string) env('APP_BASE_PATH', ''), '/').'/media'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            // Object selalu private: dibaca via proxy, tidak pernah langsung.
+            'visibility' => 'private',
+            'options' => ['ACL' => 'private'],
+            // Gagal tulis ke S3 harus kelihatan, jangan sampai path tersimpan di DB
+            // padahal object-nya tidak ada.
+            'throw' => env('AWS_THROW', true),
+            'http' => [
+                'verify' => env('AWS_VERIFY_SSL', true),
+            ],
         ],
 
     ],

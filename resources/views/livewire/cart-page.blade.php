@@ -19,9 +19,9 @@
                                 <td class="py-4">
                                     <div class="flex flex-col items-center">
                                         @php
-                                            $gambarItem = !empty($item['gambar']) ? str_replace('storage/', '', $item['gambar']) : 'default.jpg';
+                                            $gambarItem = !empty($item['gambar']) ? $item['gambar'] : 'default.jpg';
                                         @endphp
-                                        <img class="h-16 w-16 mb-2 object-cover rounded" src="{{ url('storage', $gambarItem) }}" alt="{{ $item['nama_koleksi'] }}">
+                                        <img class="h-16 w-16 mb-2 object-cover rounded" src="{{ \App\Support\Uploads::url($gambarItem) }}" alt="{{ $item['nama_koleksi'] }}">
                                         <span class="font-semibold text-center">{{ $item['nama_koleksi'] }}</span>
                                     </div>
                                 </td>

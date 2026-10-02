@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Helpers\CartManagement;
 use App\Models\Loan;
+use App\Support\Uploads;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -134,8 +135,8 @@ class CheckoutPage extends Component
 
         try {
             // Simpan file KTP dan Surat
-            $ktpPath = $this->ktp->store('ktp', 'public');
-            $suratPath = $this->surat->store('surat', 'public');
+            $ktpPath = $this->ktp->store('ktp', Uploads::diskName());
+            $suratPath = $this->surat->store('surat', Uploads::diskName());
 
             // Loan dan item-nya disimpan dalam satu transaksi agar kegagalan
             // menyimpan item tidak meninggalkan loan tanpa item (dan nomor terpakai).

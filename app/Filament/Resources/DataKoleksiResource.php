@@ -5,9 +5,9 @@ namespace App\Filament\Resources;
 use App\Filament\Actions\WorkflowTimelineAction;
 use App\Filament\Exports\DataKoleksiExporter;
 use App\Filament\Imports\DataKoleksiImporter;
+use App\Filament\Resources\DataKoleksiResource\Pages;
 // use App\Filament\Resources\DataKoleksiResource\RelationManagers;
 // use App\Filament\Resources\SubJenisKoleksiResource\Pages\ListSubJenisKoleksis;
-use App\Filament\Resources\DataKoleksiResource\Pages;
 use App\Models\DataKoleksi;
 use App\Models\JenisKoleksi;
 use App\Models\KelompokKoleksi;
@@ -18,6 +18,7 @@ use App\Models\UmurGeologi;
 use App\Models\User;
 use App\Services\DataKoleksiTemplateService;
 use App\Services\WilayahApiService;
+use App\Support\Uploads;
 use Filament\Forms;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Form;
@@ -904,14 +905,14 @@ class DataKoleksiResource extends Resource
                 ->maxSize(2048)
                 ->openable()
                 ->nullable()
-                ->disk('public')
+                ->disk(Uploads::diskName())
                 ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
                 ->helperText('Format: JPG, JPEG, PNG, WEBP. Maksimal: 2MB per file.'),
             Forms\Components\FileUpload::make('audio')
                 ->directory('audio')
                 ->maxSize(5120)
                 ->nullable()
-                ->disk('public')
+                ->disk(Uploads::diskName())
                 ->acceptedFileTypes(['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/x-m4a'])
                 ->helperText('Format: MP3, WAV, M4A. Maksimal: 5MB.'),
             Forms\Components\FileUpload::make('video')
@@ -920,7 +921,7 @@ class DataKoleksiResource extends Resource
                 ->openable()
                 ->nullable()
                 ->downloadable()
-                ->disk('public')
+                ->disk(Uploads::diskName())
                 ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/x-msvideo'])
                 ->helperText('Format: MP4, MOV, AVI. Maksimal: 10MB.'),
             Forms\Components\FileUpload::make('document')
@@ -930,7 +931,7 @@ class DataKoleksiResource extends Resource
                 ->nullable()
                 ->downloadable()
                 ->acceptedFileTypes(['application/pdf'])
-                ->disk('public')
+                ->disk(Uploads::diskName())
                 ->helperText('Format: PDF. Maksimal: 2MB.'),
             // Catatan untuk tahap berikutnya diisi lewat pop-up tombol "Simpan & Teruskan".
         ];

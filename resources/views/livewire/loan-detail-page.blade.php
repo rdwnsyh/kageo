@@ -128,15 +128,15 @@
     <div class="bg-white border shadow-sm rounded-xl p-4 mt-4 dark:bg-slate-900 dark:border-gray-800 flex flex-wrap gap-4 items-center">
         <span class="text-xs uppercase font-semibold text-gray-500">Dokumen Lampiran:</span>
         @if ($loan->ktp)
-            @php $ktpPath = str_replace('storage/', '', $loan->ktp); @endphp
-            <a href="{{ url('storage', $ktpPath) }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-800 transition-colors">
+            @php $ktpPath = $loan->ktp; @endphp
+            <a href="{{ \App\Support\Uploads::url($ktpPath) }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-800 transition-colors">
                 <svg class="size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
                 Lihat Gambar KTP
             </a>
         @endif
         @if ($loan->surat)
-            @php $suratPath = str_replace('storage/', '', $loan->surat); @endphp
-            <a href="{{ url('storage', $suratPath) }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 dark:bg-green-900/40 dark:text-green-300 dark:border-green-800 transition-colors">
+            @php $suratPath = $loan->surat; @endphp
+            <a href="{{ \App\Support\Uploads::url($suratPath) }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 dark:bg-green-900/40 dark:text-green-300 dark:border-green-800 transition-colors">
                 <svg class="size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
                 Lihat Surat Permohonan (PDF)
             </a>
@@ -178,9 +178,9 @@
                             <td class="py-4">
                                  <div class="flex items-center gap-4">
                                      @php
-                                         $gambarItem = !empty($item->gambar) ? str_replace('storage/', '', $item->gambar) : 'default.jpg';
+                                         $gambarItem = !empty($item->gambar) ? $item->gambar : 'default.jpg';
                                      @endphp
-                                     <img class="h-16 w-16 object-cover rounded border border-gray-200 dark:border-gray-700" src="{{ url('storage', $gambarItem) }}" alt="{{ $item->nama_koleksi }}">
+                                     <img class="h-16 w-16 object-cover rounded border border-gray-200 dark:border-gray-700" src="{{ \App\Support\Uploads::url($gambarItem) }}" alt="{{ $item->nama_koleksi }}">
                                      <div class="flex flex-col">
                                          <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $item->nama_koleksi }}</span>
                                      </div>

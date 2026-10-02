@@ -3,24 +3,27 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\KelompokKoleksiResource\Pages;
-use App\Filament\Resources\KelompokKoleksiResource\RelationManagers;
 use App\Models\KelompokKoleksi;
+use App\Support\Uploads;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class KelompokKoleksiResource extends Resource
 {
     protected static ?string $model = KelompokKoleksi::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
     protected static ?string $navigationLabel = 'Kelompok Koleksi';
+
     protected static ?string $navigationGroup = 'Kelompok Koleksi Geologi';
+
     protected static ?string $pluralModelLabel = 'Data Kelompok Koleksi';
+
     protected static ?int $navigationSort = 5;
 
     public static function form(Form $form): Form
@@ -39,7 +42,7 @@ class KelompokKoleksiResource extends Resource
                     ->nullable()
                     ->downloadable()
                     ->directory('jenis')
-                    ->disk('public')
+                    ->disk(Uploads::diskName())
                     ->maxSize(2048)
                     ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
                     ->live()
@@ -64,7 +67,7 @@ class KelompokKoleksiResource extends Resource
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\ImageColumn::make('gambar')
-                    ->disk('public')
+                    ->disk(Uploads::diskName())
                     ->circular(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
@@ -90,37 +93,40 @@ class KelompokKoleksiResource extends Resource
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make()
-                    ->modalHeading(function (\App\Models\KelompokKoleksi $record) {
+                    ->modalHeading(function (KelompokKoleksi $record) {
                         if ($record->dataKoleksi()->exists() || $record->jenisKoleksi()->exists() || $record->subJenisKoleksi()->exists()) {
                             return 'Soft Delete Data';
                         }
+
                         return 'Hapus Kelompok Koleksi';
                     })
-                    ->modalDescription(function (\App\Models\KelompokKoleksi $record) {
+                    ->modalDescription(function (KelompokKoleksi $record) {
                         if ($record->dataKoleksi()->exists() || $record->jenisKoleksi()->exists() || $record->subJenisKoleksi()->exists()) {
                             return 'Data ini sedang digunakan pada data lain. Apakah Anda yakin ingin melakukan Soft Delete untuk menyembunyikan data ini dari list?';
                         }
+
                         return 'Apakah Anda yakin ingin menghapus data ini?';
                     })
-                    ->modalSubmitActionLabel(function (\App\Models\KelompokKoleksi $record) {
+                    ->modalSubmitActionLabel(function (KelompokKoleksi $record) {
                         if ($record->dataKoleksi()->exists() || $record->jenisKoleksi()->exists() || $record->subJenisKoleksi()->exists()) {
                             return 'Soft Delete';
                         }
+
                         return 'Hapus';
                     })
-                    ->action(function (Tables\Actions\DeleteAction $action, \App\Models\KelompokKoleksi $record) {
+                    ->action(function (Tables\Actions\DeleteAction $action, KelompokKoleksi $record) {
                         $record->delete();
 
-                        \Filament\Notifications\Notification::make()
+                        Notification::make()
                             ->title('Berhasil Menghapus')
                             ->body('Data Kelompok Koleksi telah disembunyikan dari list.')
                             ->success()
                             ->send();
                     }),
                 Tables\Actions\ForceDeleteAction::make()
-                    ->before(function (Tables\Actions\ForceDeleteAction $action, \App\Models\KelompokKoleksi $record) {
+                    ->before(function (Tables\Actions\ForceDeleteAction $action, KelompokKoleksi $record) {
                         if ($record->dataKoleksi()->exists() || $record->jenisKoleksi()->exists() || $record->subJenisKoleksi()->exists()) {
-                            \Filament\Notifications\Notification::make()
+                            Notification::make()
                                 ->title('Gagal Menghapus Permanen')
                                 ->body('Data Kelompok Koleksi tidak dapat dihapus permanen karena sedang digunakan pada data lain.')
                                 ->warning()

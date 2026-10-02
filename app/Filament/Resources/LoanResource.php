@@ -3,11 +3,12 @@
 namespace App\Filament\Resources;
 
 use App\Enums\LoanItemStatusEnum;
-// use App\Filament\Resources\LoanResource\RelationManagers;
 use App\Enums\LoanStatusEnum;
+// use App\Filament\Resources\LoanResource\RelationManagers;
 use App\Filament\Resources\LoanResource\Pages;
 use App\Models\DataKoleksi;
 use App\Models\Loan;
+use App\Support\Uploads;
 use Filament\Forms;
 use Filament\Forms\Components\Placeholder;
 // use Illuminate\Database\Eloquent\Builder;
@@ -109,7 +110,7 @@ class LoanResource extends Resource
                                 ->downloadable()
                                 ->directory('ktp')
                                 ->required()
-                                ->disk('public')
+                                ->disk(Uploads::diskName())
                                 ->maxSize(2048)
                                 ->rules(['required', 'file', 'mimes:jpeg,jpg,png,webp'])
                                 ->live()
@@ -130,7 +131,7 @@ class LoanResource extends Resource
                                 ->openable()
                                 ->downloadable()
                                 ->directory('surat')
-                                ->disk('public')
+                                ->disk(Uploads::diskName())
                                 ->required()
                                 ->maxSize(2048)
                                 ->helperText('Format: PDF. Maksimal: 2MB.'),
@@ -142,9 +143,9 @@ class LoanResource extends Resource
                                 ->schema([
                                     Placeholder::make('preview_gambar')
                                         ->content(function ($get): HtmlString {
-                                            $imagePath = $get('gambar') ? 'storage/'.$get('gambar') : 'storage/default.jpg';
+                                            $imageUrl = Uploads::url($get('gambar'), Uploads::DEFAULT_IMAGE);
 
-                                            return new HtmlString('<img src="'.e(url($imagePath)).'" class="h-16 w-16 rounded-md" alt="Gambar Koleksi">');
+                                            return new HtmlString('<img src="'.e($imageUrl).'" class="h-16 w-16 rounded-md" alt="Gambar Koleksi">');
                                         })
                                         ->columnSpan(3)
                                         ->label('Preview Gambar'),
@@ -265,7 +266,7 @@ class LoanResource extends Resource
                     ->searchable()
                     ->toggleable(),
                 Tables\Columns\ImageColumn::make('ktp')
-                    ->disk('public')
+                    ->disk(Uploads::diskName())
                     ->circular(),
                 // Tables\Columns\IconColumn::make('surat'),
                 Tables\Columns\TextColumn::make('deleted_at')

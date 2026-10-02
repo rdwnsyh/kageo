@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasPublicUuid;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
+use App\Support\Uploads;
 use Carbon\Carbon;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -408,7 +409,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
         }
 
         // Jika foto adalah path relatif
-        return asset('storage/'.$this->foto);
+        return Uploads::url($this->foto);
     }
 
     /**

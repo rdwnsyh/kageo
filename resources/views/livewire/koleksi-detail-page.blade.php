@@ -50,7 +50,7 @@
                     $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
                     $firstGambar = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg';
                 @endphp
-                <div class="w-full mb-8 md:w-1/2 md:mb-0" x-data="{ mainImage: '{{ url('storage', $firstGambar) }}' }">
+                <div class="w-full mb-8 md:w-1/2 md:mb-0" x-data="{ mainImage: '{{ \App\Support\Uploads::url($firstGambar) }}' }">
                     <div class="sticky top-[80px] z-10 overflow-hidden"> <!-- Atur top sesuai dengan tinggi navbar -->
                         <div class="relative mb-6 lg:mb-10 lg:h-2/4">
                             <img x-bind:src="mainImage" alt="" class="object-cover w-full lg:h-full">
@@ -58,13 +58,13 @@
                         <div class="flex-wrap hidden md:flex">
                             @if (!empty($gambarKoleksi))
                             @foreach ($gambarKoleksi as $gambar)
-                            <div class="w-1/2 p-2 sm:w-1/4" x-on:click="mainImage='{{ url('storage', $gambar) }}'">
-                                <img src="{{ url('storage', $gambar) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full lg:h-20 cursor-pointer hover:border hover:border-blue-500">
+                            <div class="w-1/2 p-2 sm:w-1/4" x-on:click="mainImage='{{ \App\Support\Uploads::url($gambar) }}'">
+                                <img src="{{ \App\Support\Uploads::url($gambar) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full lg:h-20 cursor-pointer hover:border hover:border-blue-500">
                             </div>
                             @endforeach
                             @else
                             <div class="w-1/2 p-2 sm:w-1/4">
-                                <img src="{{ url('storage', 'default.jpg') }}" alt="Gambar Default" class="object-cover w-full lg:h-20">
+                                <img src="{{ \App\Support\Uploads::url('default.jpg') }}" alt="Gambar Default" class="object-cover w-full lg:h-20">
                             </div>
                             @endif
                         </div>
@@ -141,14 +141,14 @@
 
                             @if (!empty($koleksi->audio))
                             <audio x-show="showAudio" x-cloak controls preload="none" class="w-full mt-2">
-                                <source src="{{ url('/storage/'.$koleksi->audio) }}" @if($audioMime) type="{{ $audioMime }}" @endif>
+                                <source src="{{ \App\Support\Uploads::url($koleksi->audio) }}" @if($audioMime) type="{{ $audioMime }}" @endif>
                                 Browser Anda tidak mendukung pemutaran audio.
                             </audio>
                             @endif
 
                             @if (!empty($koleksi->video))
                             <video x-show="showVideo" x-cloak controls preload="none" class="w-full mt-2 rounded-md">
-                                <source src="{{ url('/storage/'.$koleksi->video) }}" @if($videoMime) type="{{ $videoMime }}" @endif>
+                                <source src="{{ \App\Support\Uploads::url($koleksi->video) }}" @if($videoMime) type="{{ $videoMime }}" @endif>
                                 Browser Anda tidak mendukung pemutaran video.
                             </video>
                             @endif

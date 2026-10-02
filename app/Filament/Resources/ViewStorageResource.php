@@ -10,6 +10,7 @@ use App\Models\Lantai;
 use App\Models\Storage;
 use App\Models\SubJenisKoleksi;
 use App\Services\WilayahApiService;
+use App\Support\Uploads;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -440,7 +441,7 @@ class ViewStorageResource extends Resource
                                 ->multiple()
                                 ->directory('storage')
                                 ->openable()
-                                ->disk('public')
+                                ->disk(Uploads::diskName())
                                 ->maxSize(2048)
                                 ->rules(['nullable', 'mimes:jpeg,jpg,png,webp'])
                                 ->live()
@@ -452,7 +453,7 @@ class ViewStorageResource extends Resource
                             Forms\Components\FileUpload::make('audio')
                                 ->directory('audio')
                                 ->maxSize(5120)
-                                ->disk('public')
+                                ->disk(Uploads::diskName())
                                 ->acceptedFileTypes([
                                     'audio/*',
                                     '.mp3',
@@ -484,7 +485,7 @@ class ViewStorageResource extends Resource
                                 ->maxSize(10240)
                                 ->openable()
                                 ->downloadable()
-                                ->disk('public')
+                                ->disk(Uploads::diskName())
                                 ->acceptedFileTypes([
                                     'video/*',
                                     '.mp4',

@@ -4,30 +4,32 @@ namespace App\Filament\Resources;
 
 use App\Enums\InboundAsalKoleksiEnum;
 use App\Filament\Resources\InboundResource\Pages;
-use App\Filament\Resources\InboundResource\RelationManagers;
 use App\Models\DataKoleksi;
 use App\Models\Inbound;
 use App\Models\OutboundItem;
+use App\Support\Uploads;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Filament\Forms\Get;
-use Illuminate\Support\Collection;
 
 class InboundResource extends Resource
 {
     protected static ?string $model = Inbound::class;
+
     protected static ?string $navigationIcon = 'letsicon-in';
+
     protected static ?string $navigationGroup = 'Transaksi';
+
     protected static ?string $pluralModelLabel = 'Data Inbound';
+
     protected static ?int $navigationSort = 4;
+
     protected static ?string $slug = 'data-inbounds';
+
     protected static bool $shouldRegisterNavigation = false;
-    
 
     public static function form(Form $form): Form
     {
@@ -38,7 +40,7 @@ class InboundResource extends Resource
                         ->schema([
                             Forms\Components\TextInput::make('number')
                                 ->label('Nomor Inbound')
-                                ->default('IB-' . random_int(100000, 9999999))
+                                ->default('IB-'.random_int(100000, 9999999))
                                 ->disabled()
                                 ->dehydrated()
                                 ->unique(ignoreRecord: true)
@@ -67,7 +69,7 @@ class InboundResource extends Resource
                                 ->openable()
                                 ->downloadable()
                                 ->directory('surat')
-                                ->disk('public')
+                                ->disk(Uploads::diskName())
                                 ->columnSpanFull()
                                 ->required()
                                 ->maxSize(2048)
@@ -126,16 +128,15 @@ class InboundResource extends Resource
                                 ->schema([
                                     Forms\Components\Select::make('koleksi_id')
                                         ->label('No. Inventaris')
-                                        //->options(DataKoleksi::query()->pluck('no_inventaris', 'id'))
+                                        // ->options(DataKoleksi::query()->pluck('no_inventaris', 'id'))
                                         ->relationship('koleksi', 'no_inventaris')
-                                        //->relationship('user', 'name')
+                                        // ->relationship('user', 'name')
                                         ->searchable()
                                         ->required()
-                                        //->reactive()
-                                        //->preload()
+                                        // ->reactive()
+                                        // ->preload()
                                         ->live()
-                                        ->afterStateUpdated(fn($state, Forms\Set $set) =>
-                                        $set('nama_koleksi', DataKoleksi::find($state)?->nama_koleksi)),
+                                        ->afterStateUpdated(fn ($state, Forms\Set $set) => $set('nama_koleksi', DataKoleksi::find($state)?->nama_koleksi)),
                                     Forms\Components\TextInput::make('jumlah')
                                         ->label('Jumlah Barang')
                                         ->numeric()
@@ -147,13 +148,13 @@ class InboundResource extends Resource
                                         ->label('Nama Koleksi')
                                         ->readOnly()
                                         ->dehydrated(),
-                                    //->readOnly()
-                                    //->dehydrated(),
-                                ])->columns(3)
-                        ])
+                                    // ->readOnly()
+                                    // ->dehydrated(),
+                                ])->columns(3),
+                        ]),
                 ])
-                ->submitAction(view('filament.components.wizard-submit'))
-                ->columnSpanFull()
+                    ->submitAction(view('filament.components.wizard-submit'))
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -163,12 +164,10 @@ class InboundResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('user.name')
                     ->label('Peminjam')
-                    ->searchable(query: fn (\Illuminate\Database\Eloquent\Builder $query, string $search) => 
-                        $query->whereHas('user', fn ($q) => 
-                            $q->where('name', 'like', "%{$search}%")
-                              ->orWhere('nip', 'like', "%{$search}%")
-                              ->orWhere('email', 'like', "%{$search}%")
-                        )
+                    ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('user', fn ($q) => $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('nip', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                    )
                     )
                     ->sortable(),
                 Tables\Columns\TextColumn::make('number')
@@ -176,7 +175,7 @@ class InboundResource extends Resource
                 Tables\Columns\TextColumn::make('tanggal_inbound')
                     ->date()
                     ->sortable(),
-                //Tables\Columns\TextColumn::make('surat'),
+                // Tables\Columns\TextColumn::make('surat'),
                 Tables\Columns\SelectColumn::make('asal_koleksi')
                     ->options([
                         'pembelian' => InboundAsalKoleksiEnum::pembelian->value,
@@ -205,7 +204,7 @@ class InboundResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->with([
+            ->modifyQueryUsing(fn (Builder $query) => $query->with([
                 'user:id,name,nip,email',
                 'creator:id,name',
                 'updater:id,name',

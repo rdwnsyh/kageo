@@ -35,7 +35,7 @@
                                         $gambarKoleksi = !empty($koleksi->gambar) && is_array($koleksi->gambar) ? array_filter($koleksi->gambar) : [];
                                         $firstGambar = !empty($gambarKoleksi) ? reset($gambarKoleksi) : 'default.jpg';
                                     @endphp
-                                    <img src="{{ url('storage', $firstGambar) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full h-56 mx-auto hover:scale-105 transition duration-300">
+                                    <img src="{{ \App\Support\Uploads::url($firstGambar) }}" alt="{{ $koleksi->nama_koleksi }}" class="object-cover w-full h-56 mx-auto hover:scale-105 transition duration-300">
                                 </a>
                             </div>
                             <div class="p-4">

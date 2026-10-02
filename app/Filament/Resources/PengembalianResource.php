@@ -3,12 +3,13 @@
 namespace App\Filament\Resources;
 
 use App\Enums\KondisiPengembalianEnum;
-// use App\Filament\Resources\PengembalianResource\RelationManagers;
 use App\Filament\Resources\PengembalianResource\Pages;
+// use App\Filament\Resources\PengembalianResource\RelationManagers;
 use App\Models\DataKoleksi;
 use App\Models\Loan;
 use App\Models\LoanItem;
 use App\Models\Pengembalian;
+use App\Support\Uploads;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
@@ -118,7 +119,7 @@ class PengembalianResource extends Resource
                                 ->openable()
                                 ->downloadable()
                                 ->directory('surat')
-                                ->disk('public')
+                                ->disk(Uploads::diskName())
                                 ->required()
                                 ->maxSize(2048)
                                 ->helperText('Format: PDF. Maksimal: 2MB.'),
