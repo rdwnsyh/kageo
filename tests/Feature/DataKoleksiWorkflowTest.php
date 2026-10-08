@@ -216,6 +216,11 @@ class DataKoleksiWorkflowTest extends TestCase
         Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
             ->assertActionHidden('kembalikan_ke_kurator')
             ->assertActionHidden('kembalikan_ke_verifikator');
+
+        $this->actingAs($this->seededUser('admin@kageo.id'));
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
+            ->assertActionHidden('kembalikan_ke_kurator')
+            ->assertActionHidden('kembalikan_ke_verifikator');
     }
 
     public function test_update_draft_hanya_untuk_data_entry_saat_status_draft(): void

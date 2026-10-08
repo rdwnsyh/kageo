@@ -69,7 +69,6 @@ class EditDataKoleksi extends EditRecord
                     in_array($record->workflow_status, [
                         DataKoleksi::WORKFLOW_VERIFIKATOR,
                         DataKoleksi::WORKFLOW_KEMBALI_KE_VERIFIKATOR,
-                        DataKoleksi::WORKFLOW_KURATOR,
                     ])
                 )
                 ->modalHeading('Kembalikan ke Kurator?')
