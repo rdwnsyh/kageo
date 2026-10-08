@@ -80,33 +80,55 @@
 
                     </div>
 
-                    <!-- Lightbox -->
+                    <!-- Lightbox Modal -->
                     <template x-teleport="body">
-                        <div x-show="lightbox" x-cloak x-transition.opacity
+                        <div x-show="lightbox" x-cloak x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+                             x-transition:leave="transition ease-in duration-150"
+                             x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
                              x-on:click.self="lightbox = false"
-                             class="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4"
+                             class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                             style="position: fixed; inset: 0; z-index: 99999; background-color: rgba(0, 0, 0, 0.85); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;"
                              role="dialog" aria-modal="true">
-                            <button type="button" x-on:click="lightbox = false" class="absolute top-4 right-4 p-2 text-white/80 hover:text-white" aria-label="Tutup">
-                                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            <button type="button" x-on:click="lightbox = false"
+                                    class="absolute top-4 right-4 p-2.5 text-white hover:text-gray-200 transition rounded-full cursor-pointer"
+                                    style="position: absolute; top: 1.25rem; right: 1.25rem; z-index: 100000; background: rgba(0, 0, 0, 0.6); color: #fff; border-radius: 9999px; padding: 0.6rem; border: 1px solid rgba(255, 255, 255, 0.2);"
+                                    aria-label="Tutup">
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
                             </button>
 
                             <template x-if="images.length > 1">
-                                <button type="button" x-on:click="prev()" class="absolute left-2 sm:left-6 p-2 text-white/80 hover:text-white" aria-label="Sebelumnya">
-                                    <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
+                                <button type="button" x-on:click="prev()"
+                                        class="absolute left-3 sm:left-6 p-2.5 text-white hover:text-gray-200 transition rounded-full cursor-pointer"
+                                        style="position: absolute; left: 1rem; z-index: 100000; background: rgba(0, 0, 0, 0.6); color: #fff; border-radius: 9999px; padding: 0.6rem; border: 1px solid rgba(255, 255, 255, 0.2);"
+                                        aria-label="Sebelumnya">
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                                    </svg>
                                 </button>
                             </template>
 
                             <img x-bind:src="images[index]" alt="{{ $koleksi->nama_koleksi }}" draggable="false" x-on:contextmenu.prevent
-                                 class="max-h-[90vh] max-w-[90vw] object-contain select-none">
+                                 class="object-contain select-none rounded-lg shadow-2xl"
+                                 style="max-height: 85vh; max-width: 85vw; object-fit: contain; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);">
 
                             <template x-if="images.length > 1">
-                                <button type="button" x-on:click="next()" class="absolute right-2 sm:right-6 p-2 text-white/80 hover:text-white" aria-label="Selanjutnya">
-                                    <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
+                                <button type="button" x-on:click="next()"
+                                        class="absolute right-3 sm:right-6 p-2.5 text-white hover:text-gray-200 transition rounded-full cursor-pointer"
+                                        style="position: absolute; right: 1rem; z-index: 100000; background: rgba(0, 0, 0, 0.6); color: #fff; border-radius: 9999px; padding: 0.6rem; border: 1px solid rgba(255, 255, 255, 0.2);"
+                                        aria-label="Selanjutnya">
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                                    </svg>
                                 </button>
                             </template>
 
                             <template x-if="images.length > 1">
-                                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-white/80" x-text="(index + 1) + ' / ' + images.length"></div>
+                                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-white px-3 py-1 rounded-full font-medium"
+                                     style="position: absolute; bottom: 1.25rem; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.6); color: #fff; border-radius: 9999px; padding: 0.25rem 0.75rem; border: 1px solid rgba(255, 255, 255, 0.2);"
+                                     x-text="(index + 1) + ' / ' + images.length"></div>
                             </template>
                         </div>
                     </template>
