@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Models\User;
 use App\Rules\ReChaptcha;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -100,7 +101,7 @@ class RegisterPage extends Component
     protected function sendVerificationEmail(User $user)
     {
         try {
-            $user->sendEmailVerificationNotification();
+            event(new Registered($user));
         } catch (\Throwable $e) {
             Log::error('Gagal kirim email verifikasi pendaftaran', [
                 'user_id' => $user->getKey(),

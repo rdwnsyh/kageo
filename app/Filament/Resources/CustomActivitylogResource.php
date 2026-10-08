@@ -12,6 +12,10 @@ use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
+use Filament\Tables\Columns\Column;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use Rmsramos\Activitylog\ActivitylogPlugin;
@@ -68,7 +72,7 @@ class CustomActivitylogResource extends ActivitylogResource
                         Placeholder::make('event')
                             ->content(function (?Model $record): string {
                                 /** @var Activity $record */
-                                return $record?->event ? ucwords(__('activitylog::action.event.'.$record->event)) : '-';
+                                return static::formatEventName($record?->event);
                             })
                             ->label(__('activitylog::forms.fields.event.label')),
 
@@ -248,5 +252,85 @@ class CustomActivitylogResource extends ActivitylogResource
         } catch (\Throwable $e) {
             return '#';
         }
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                static::getLogNameColumnComponent(),
+                static::getEventColumnComponent(),
+                TextColumn::make('description')
+                    ->label(__('activitylog::forms.fields.description.label') ?? 'Deskripsi')
+                    ->searchable()
+                    ->wrap()
+                    ->limit(60),
+                static::getSubjectTypeColumnComponent(),
+                static::getCauserNameColumnComponent(),
+                static::getPropertiesColumnComponent(),
+                static::getCreatedAtColumnComponent(),
+            ])
+            ->defaultSort(
+                config('filament-activitylog.resources.default_sort_column', 'created_at'),
+                config('filament-activitylog.resources.default_sort_direction', 'desc')
+            )
+            ->filters([
+                static::getDateFilterComponent(),
+                static::getEventFilterComponent(),
+            ]);
+    }
+
+    public static function formatEventName(?string $state): string
+    {
+        if (! $state) {
+            return '-';
+        }
+
+        return match ($state) {
+            'login' => 'Login',
+            'logout' => 'Logout',
+            'register' => 'Register',
+            'verified' => 'Verified',
+            'created' => 'Created',
+            'updated' => 'Updated',
+            'deleted' => 'Deleted',
+            'restored' => 'Restored',
+            default => ucwords(str_replace('_', ' ', $state)),
+        };
+    }
+
+    public static function getEventColumnComponent(): Column
+    {
+        return TextColumn::make('event')
+            ->label(__('activitylog::tables.columns.event.label'))
+            ->formatStateUsing(fn ($state) => static::formatEventName($state))
+            ->badge()
+            ->color(fn (?string $state): string => match ($state) {
+                'draft' => 'gray',
+                'updated' => 'warning',
+                'created' => 'success',
+                'deleted' => 'danger',
+                'restored' => 'info',
+                'login' => 'success',
+                'register' => 'info',
+                'verified' => 'success',
+                'logout' => 'gray',
+                default => 'primary',
+            })
+            ->searchable()
+            ->sortable();
+    }
+
+    public static function getEventFilterComponent(): SelectFilter
+    {
+        return SelectFilter::make('event')
+            ->label(__('activitylog::tables.filters.event.label'))
+            ->options(function () {
+                return static::getModel()::distinct()
+                    ->whereNotNull('event')
+                    ->pluck('event', 'event')
+                    ->mapWithKeys(fn ($value, $key) => [$key => static::formatEventName($value)])
+                    ->toArray();
+            });
     }
 }
