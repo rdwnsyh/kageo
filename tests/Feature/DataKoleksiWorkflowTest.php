@@ -290,6 +290,24 @@ class DataKoleksiWorkflowTest extends TestCase
         $this->assertSame('disetujui', $record->workflow_histories()->get()->last()->catatan);
     }
 
+    public function test_administrator_edit_status_registrar_menerbitkan_nomor_bukan_teruskan_ke_kurator(): void
+    {
+        $this->actingAs($this->seededUser('admin@kageo.id'));
+        $record = $this->koleksi(DataKoleksi::WORKFLOW_REGISTRAR);
+
+        $html = view('filament.components.wizard-submit', ['record' => $record])->render();
+        $this->assertStringContainsString('Simpan &amp; Terbitkan Nomor Data', $html);
+        $this->assertStringNotContainsString('Kurator', $html);
+
+        Livewire::test(EditDataKoleksi::class, ['record' => $record->getRouteKey()])
+            ->callAction('simpanDanTerbitkanNomor', ['catatan' => 'disetujui admin']);
+
+        $record->refresh();
+        $this->assertSame(DataKoleksi::WORKFLOW_SELESAI, $record->workflow_status);
+        $this->assertNotNull($record->no_registrasi);
+        $this->assertSame('disetujui admin', $record->workflow_histories()->get()->last()->catatan);
+    }
+
     public function test_nup_bmn_terkunci_untuk_data_entry(): void
     {
         $this->actingAs($this->seededUser('dataentry@kageo.id'));

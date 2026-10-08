@@ -219,7 +219,7 @@ class EditDataKoleksi extends EditRecord
     public function simpanDanTerbitkanNomorAction(): Actions\Action
     {
         return Actions\Action::make('simpanDanTerbitkanNomor')
-            ->visible(fn () => auth()->user()?->isRegistrar()
+            ->visible(fn () => (auth()->user()?->isRegistrar() || auth()->user()?->can('workflow_approve_registrar') || auth()->user()?->hasAnyRole(['super_admin', 'Administrator']))
                 && $this->record->workflow_status === DataKoleksi::WORKFLOW_REGISTRAR)
             ->modalHeading('Simpan & Terbitkan Nomor Data?')
             ->modalDescription(fn () => ($this->isFormDirty()
