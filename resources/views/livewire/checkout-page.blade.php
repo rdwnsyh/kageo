@@ -1,5 +1,5 @@
 <div class="w-full max-w-[85rem] py-10 px-4 sm:px-6 lg:px-8 mx-auto">
-    <h1 class="text-2xl font-bold text-gray-800 dark:text-white mb-4">Checkout</h1>
+    <h1 class="text-2xl font-bold text-gray-800 dark:text-white mb-4">Pengajuan Peminjaman</h1>
 
     <!-- Flash Messages -->
     @if (session()->has('success'))
@@ -118,7 +118,7 @@
                     <div class="text-xl font-bold underline text-gray-700 dark:text-white mb-2">JUMLAH KOLEKSI</div>
                     <hr class="bg-slate-400 my-4 h-1 rounded">
                     <div class="flex justify-between mb-2 font-bold">
-                        <span>Total Barang</span>
+                        <span>Jumlah Koleksi</span>
                         <span>{{ $grand_total }}</span>
                     </div>
                 </div>
@@ -131,7 +131,7 @@
                 </button>
 
                 <div class="bg-white mt-4 rounded-xl shadow p-4 sm:p-7 dark:bg-slate-900">
-                    <div class="text-xl font-bold underline text-gray-700 dark:text-white mb-2">RINGKASAN KERANJANG</div>
+                    <div class="text-xl font-bold underline text-gray-700 dark:text-white mb-2">KOLEKSI YANG DIPINJAM</div>
                     <ul class="divide-y divide-gray-200 dark:divide-gray-700" role="list">
                         @foreach ($cart_items as $ci)
                         <li class="py-3 sm:py-4" wire:key="{{ $ci['koleksi_id'] }}">
@@ -144,7 +144,7 @@
                                  </div>
                                  <div class="flex-1 min-w-0 ms-4">
                                      <p class="text-sm font-medium text-gray-900 truncate dark:text-white">{{ $ci['nama_koleksi'] }}</p>
-                                     <p class="text-sm text-gray-500 truncate dark:text-gray-400">Quantity: {{ $ci['jumlah'] }}</p>
+                                     <p class="text-sm text-gray-500 truncate dark:text-gray-400">{{ $ci['jumlah'] }} unit</p>
                                  </div>
                              </div>
                         </li>

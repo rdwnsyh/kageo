@@ -51,7 +51,7 @@ class KoleksiPage extends Component
         $total_count = CartManagement::addItemToCart($koleksi_id);
         $this->dispatch('update-cart-count', total_count: $total_count)->to(Navbar::class);
 
-        $this->alert('success', 'Koleksi telah ditambahkan ke keranjang', [
+        $this->alert('success', 'Koleksi telah ditambahkan ke daftar pinjam', [
             'position' => 'bottom-end',
             'timer' => 3000,
             'toast' => true,
@@ -60,7 +60,7 @@ class KoleksiPage extends Component
 
     public function render()
     {
-        $koleksiQuery = DataKoleksi::query();
+        $koleksiQuery = DataKoleksi::query()->with('kelompokKoleksi:id,name');
         // dd($koleksi);
 
         if (! empty($this->selected_kelompok_koleksi)) {

@@ -24,32 +24,18 @@ class KoleksiDetailPage extends Component
 
     public $av;
 
-    public $quantity = 1;
-
     public function mount($uuid)
     {
         $this->uuid = $uuid;
-        $this->av = DataKoleksi::whereUuid($uuid)->firstOrFail();
-    }
-
-    public function increaseQty()
-    {
-        $this->quantity++;
-    }
-
-    public function decreaseQty()
-    {
-        if ($this->quantity > 1) {
-            $this->quantity--;
-        }
+        $this->av = DataKoleksi::with('kelompokKoleksi')->whereUuid($uuid)->firstOrFail();
     }
 
     public function addToCart($koleksi_id)
     {
-        $total_count = CartManagement::addItemToCartWithQty($koleksi_id, max(1, (int) $this->quantity));
+        $total_count = CartManagement::addItemToCart($koleksi_id);
         $this->dispatch('update-cart-count', total_count: $total_count)->to(Navbar::class);
 
-        $this->alert('success', 'Koleksi telah ditambahkan ke keranjang', [
+        $this->alert('success', 'Koleksi telah ditambahkan ke daftar pinjam', [
             'position' => 'bottom-end',
             'timer' => 3000,
             'toast' => true,

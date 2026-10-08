@@ -75,34 +75,27 @@
                                                 {{ $koleksi->deskripsi_koleksi }}
                                             </p>
                                         @endif
-                                        <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400 line-clamp-1" title="{{ $koleksi->ditemukan }}, {{ $koleksi->pulau }}">
-                                            📍 Lokasi: {{ $koleksi->ditemukan ?? '-' }}, {{ $koleksi->pulau ?? '-' }}
+                                        <p class="flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400" title="{{ $koleksi->kelompokKoleksi?->name }}">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 flex-shrink-0">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
+                                            </svg>
+                                            <span class="truncate">Kelompok Koleksi: {{ $koleksi->kelompokKoleksi?->name ?? '-' }}</span>
                                         </p>
                                     </div>
                                 </div>
+                                @auth
                                 <div class="flex justify-center p-3 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 mt-auto">
-
-                                    @auth
                                         @if(auth()->user()->hasRole('Pengunjung'))
                                             <span class="text-gray-400 text-xs">Pengunjung tidak dapat meminjam</span>
                                         @else
                                             <a wire:click.prevent='addToCart({{ $koleksi->id }})' href="#" class="text-gray-600 flex items-center space-x-2 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 font-medium text-sm">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-4 h-4 bi bi-cart3 " viewBox="0 0 16 16">
-                                                    <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .49.598l-1 5a.5.5 0 0 1-.465.401l-9.397.472L4.415 11H13a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM3.102 4l.84 4.479 9.144-.459L13.89 4H3.102zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"></path>
-                                                </svg><span wire:loading.remove wire:target='addToCart({{ $koleksi->id }})'>Tambah ke keranjang</span>
-                                                <span wire:loading wire:target='addToCart({{ $koleksi->id }})'>Tambah...</span>
+                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg><span wire:loading.remove wire:target='addToCart({{ $koleksi->id }})'>Pinjam Koleksi</span>
+                                                <span wire:loading wire:target='addToCart({{ $koleksi->id }})'>Memproses...</span>
                                             </a>
                                         @endif
-                                    @else
-                                        <a wire:click.prevent='addToCart({{ $koleksi->id }})' href="#" class="text-gray-600 flex items-center space-x-2 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400 font-medium text-sm">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="w-4 h-4 bi bi-cart3 " viewBox="0 0 16 16">
-                                                <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .49.598l-1 5a.5.5 0 0 1-.465.401l-9.397.472L4.415 11H13a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5zM3.102 4l.84 4.479 9.144-.459L13.89 4H3.102zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"></path>
-                                            </svg><span wire:loading.remove wire:target='addToCart({{ $koleksi->id }})'>Tambah ke keranjang</span>
-                                            <span wire:loading wire:target='addToCart({{ $koleksi->id }})'>Tambah...</span>
-                                        </a>
-                                    @endauth
-
                                 </div>
+                                @endauth
                             </div>
                         </div>
                         @endforeach
