@@ -122,4 +122,23 @@ return [
         'months' => env('PASSWORD_EXPIRATION_MONTHS', 3),
         'warning_days' => env('PASSWORD_EXPIRATION_WARNING_DAYS', 7),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Two-Factor Authentication / OTP (One-Time Password) Settings
+    |--------------------------------------------------------------------------
+    |
+    | Menentukan apakah verifikasi OTP (MFA) diaktifkan saat login.
+    | Mendukung env OTP_ENABLED atau MFA_ENABLED.
+    | - true  : Semua login wajib verifikasi OTP 6 digit via email.
+    | - false : OTP dinonaktifkan (langsung login tanpa OTP).
+    | - null  : Dilewati saat development di mesin lokal (localhost).
+    |
+    */
+
+    'otp_enabled' => env('OTP_ENABLED', env('MFA_ENABLED', null)),
+
+    'otp' => [
+        'enabled' => env('OTP_ENABLED', env('MFA_ENABLED', null)),
+    ],
 ];

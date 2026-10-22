@@ -51,14 +51,31 @@ class LoginOtpService
     }
 
     /**
-     * OTP dilewati saat development di mesin lokal. Butuh APP_ENV=local DAN
-     * host localhost, supaya tidak bisa aktif di server hanya dengan
-     * memalsukan header Host.
+     * Apakah verifikasi OTP (MFA) diaktifkan.
+     * Mengikuti konfigurasi auth.otp_enabled (env: OTP_ENABLED / MFA_ENABLED).
+     *
+     * - Jika diset true di env: OTP WAJIB di semua host & environment (termasuk localhost).
+     * - Jika diset false di env: OTP dinonaktifkan (langsung login tanpa OTP).
+     * - Jika tidak diset (null): dilewati saat development di mesin lokal (localhost).
+     */
+    public static function isEnabled(): bool
+    {
+        $configured = config('auth.otp_enabled', config('auth.otp.enabled'));
+
+        if ($configured !== null) {
+            return filter_var($configured, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return ! (app()->environment('local')
+            && in_array(request()->getHost(), ['localhost', '127.0.0.1', '::1'], true));
+    }
+
+    /**
+     * Apakah verifikasi OTP dilewati.
      */
     public static function shouldSkip(): bool
     {
-        return app()->environment('local')
-            && in_array(request()->getHost(), ['localhost', '127.0.0.1', '::1'], true);
+        return ! static::isEnabled();
     }
 
     /**

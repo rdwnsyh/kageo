@@ -20,6 +20,18 @@ class LoginOtpPage extends Component
 
     public function mount(LoginOtpService $otp)
     {
+        if (LoginOtpService::shouldSkip()) {
+            if ($user = $otp->pendingUser()) {
+                $redirect = $otp->redirectTo();
+                $remember = $otp->remember();
+                $otp->cancel();
+
+                return redirect()->to($otp->completeLogin($user, $redirect, $remember));
+            }
+
+            return redirect()->route('login');
+        }
+
         $user = $otp->pendingUser();
 
         if (! $user) {
