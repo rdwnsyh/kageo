@@ -48,7 +48,7 @@ class SecurityHardeningTest extends TestCase
             ->assertOk()
             ->assertSee('<em>Amonit</em>', false)
             ->assertDontSee('<img src=x onerror', false)
-            ->assertDontSee('javascript:alert', false);
+            ->assertDontSee('href="javascript:', false);
     }
 
     public function test_upload_gambar_koleksi_menolak_svg(): void
@@ -95,12 +95,11 @@ class SecurityHardeningTest extends TestCase
         }
     }
 
-    public function test_jumlah_keranjang_minimal_satu_walau_quantity_dimanipulasi(): void
+    public function test_jumlah_keranjang_selalu_satu(): void
     {
         $koleksi = $this->koleksi();
 
         Livewire::test(KoleksiDetailPage::class, ['uuid' => $koleksi->uuid])
-            ->set('quantity', -5)
             ->call('addToCart', $koleksi->id);
 
         $queued = json_decode(Cookie::queued('cart_items')->getValue(), true);

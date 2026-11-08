@@ -67,7 +67,7 @@ sudo chown -R www-data:www-data storage bootstrap/cache
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
-Konfigurasi nginx (subpath `/kageo`) dan service queue worker systemd `kageo-queue`: lihat `deploy-subpath.md` bagian 3 dan 5.
+Konfigurasi nginx (subpath `/kageo`) dan service queue worker systemd `kageo-queue`: lihat Lampiran A (nginx) dan `deploy-subpath.md` bagian 5 (queue worker).
 Jalankan semua `php artisan` di server sebagai `www-data`.
 
 ### 2.3 Verifikasi instalasi
@@ -246,3 +246,50 @@ git push origin main --tags
 Server production selalu di-deploy dari **tag** (`git checkout vX.Y.Z`), sehingga versi yang tampil di aplikasi sama dengan tag di repositori.
 
 **Versi saat ini:** 1.0.0
+
+---
+
+## Lampiran A. Konfigurasi Nginx
+
+### A.1 Manual (nginx + php-fpm, subpath `/kageo`)
+
+File `/etc/nginx/sites-enabled/koleksi-mg` (sesuaikan `server_name`, path project, dan versi socket PHP-FPM):
+
+```nginx
+server {
+    listen 80 default_server;
+    server_name ngembangin.esdm.go.id;
+    root /home/kolmusdev/koleksi-mg/public;
+    index index.php;
+
+    client_max_body_size 50m;            # batas upload (bawaan nginx hanya 1 MB)
+
+    location /kageo {
+        alias /home/kolmusdev/koleksi-mg/public;
+        try_files $uri $uri/ @kageo;
+
+        location ~ \.php$ {
+            include fastcgi_params;      # menyediakan REQUEST_URI & QUERY_STRING
+            fastcgi_param SCRIPT_FILENAME $request_filename;
+            fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
+            fastcgi_read_timeout 300;
+        }
+    }
+
+    location @kageo {
+        rewrite ^/kageo/(.*)$ /kageo/index.php last;
+        rewrite ^/kageo$      /kageo/index.php last;
+    }
+
+    location ~ /\.(?!well-known).* { deny all; }   # sembunyikan file tersembunyi
+}
+```
+
+> Jangan memakai `?/$1` pada `rewrite` — query string asli akan hilang dan upload file gagal (401).
+
+Terapkan: `sudo nginx -t && sudo systemctl reload nginx`.
+Untuk TLS, pasang sertifikat di server ini atau terminasi di proxy/F5 dan teruskan header `Host`, `X-Forwarded-For`, `X-Forwarded-Proto`.
+
+### A.2 Docker
+
+Template: `docker/nginx/default.conf.template` (sudah memuat `client_max_body_size 50m`). Subpath diatur oleh `APP_BASE_PATH` di `.env.docker`, tidak perlu mengedit nginx.
