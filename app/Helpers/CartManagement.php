@@ -105,22 +105,26 @@ class CartManagement
     //add cart item to cookie
     static public function addCartItemsToCookie($cart_items)
     {
-        //dd($cart_items);
+        session(['cart_items' => $cart_items]);
         Cookie::queue('cart_items', json_encode($cart_items), 60 * 24 * 30);
     }
 
     //clear cart item from cookie
     static public function clearCartItems()
     {
+        session()->forget('cart_items');
         Cookie::queue(Cookie::forget('cart_items'));
     }
 
     //get all cart items from cookie
     static public function getCartItemsFromCookie()
     {
-        $cart_items = json_decode(Cookie::get('cart_items'), true);
-        //dd($cart_items);
-        if (!$cart_items) {
+        $cart_items = session('cart_items');
+        if (!is_array($cart_items) || empty($cart_items)) {
+            $raw = Cookie::queued('cart_items') ? Cookie::queued('cart_items')->getValue() : Cookie::get('cart_items');
+            $cart_items = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : []);
+        }
+        if (!is_array($cart_items)) {
             $cart_items = [];
         }
 
