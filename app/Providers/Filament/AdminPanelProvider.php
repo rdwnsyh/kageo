@@ -90,6 +90,12 @@ class AdminPanelProvider extends PanelProvider
             ->globalSearch(false)
             ->databaseNotifications()
 
+            // Tampilkan versi aplikasi (footer panel & halaman login)
+            ->renderHook(
+                PanelsRenderHook::FOOTER,
+                fn() => view('components.app-version')
+            )
+
             // ✅ Render Hook untuk inject SIPEG data
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,

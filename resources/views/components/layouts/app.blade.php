@@ -31,6 +31,10 @@
         {{ $slot }}
     </main>
 
+    <footer class="py-4">
+        <x-app-version />
+    </footer>
+
     @livewireScripts
     <script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <x-livewire-alert::scripts />

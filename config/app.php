@@ -16,6 +16,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Version (Semantic Versioning)
+    |--------------------------------------------------------------------------
+    |
+    | Sumber kebenaran: file VERSION di root proyek (MAJOR.MINOR.PATCH).
+    | Bisa di-override lewat APP_VERSION (mis. dari pipeline CI).
+    |
+    */
+
+    'version' => env('APP_VERSION') ?: (is_file(base_path('VERSION')) ? trim(file_get_contents(base_path('VERSION'))) : 'dev'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
