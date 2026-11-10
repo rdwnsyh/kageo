@@ -7,17 +7,49 @@ Dokumen rujukan detail: [`deploy-docker.md`](deploy-docker.md), [`deploy-subpath
 
 ---
 
-## 1. Spesifikasi & Kebutuhan
+## 1. Spesifikasi & Kebutuhan Sistem
 
-| Komponen | Kebutuhan |
-|---|---|
-| OS | Linux (Ubuntu/Debian) |
-| PHP | 8.4 atau 8.5 + ekstensi `pdo_pgsql`, `pgsql`, `redis`, `gd`, `zip`, `intl`, `bcmath`, `exif`, `pcntl`, `opcache` |
-| Database | PostgreSQL |
-| Cache/Session | Redis (session), tabel database (cache & queue) |
-| Web server | Nginx + PHP-FPM (atau Docker Compose) |
-| Build tools | Composer 2, Node.js + npm (build aset Vite) |
-| Integrasi | SSO/CAS ESDM, API SIPEG, API Wilayah, SMTP |
+### 1.1 Kebutuhan Perangkat Keras (Hardware / VM Requirements)
+
+Aplikasi KaGeo mengelola basis data spesimen geologi nasional, aset digital resolusi tinggi (foto, dokumen), transaksi peminjaman, serta rekam jejak audit trail. Kebutuhan infrastruktur server (bare-metal maupun Virtual Machine / VPS) dibagi ke dalam dua kategori:
+
+| Komponen | Spesifikasi Minimal (Staging / Beban Ringan) | Spesifikasi Rekomendasi (Production) |
+|---|---|---|
+| **CPU (Processor)** | 2 vCPU / Cores (min. 2.0 GHz) | 4 vCPU / Cores (2.4 GHz atau lebih tinggi) |
+| **Memory (RAM)** | 4 GB | 8 GB – 16 GB * |
+| **Storage (Penyimpanan)** | 50 GB SSD / NVMe | 100 GB – 250 GB SSD / NVMe (High IOPS) |
+| **Arsitektur Jaringan** | 100 Mbps bandwidth | 1 Gbps port link, akses terproteksi reverse proxy / F5 |
+
+*\* Catatan RAM: Alokasi 8 GB disarankan bila database PostgreSQL berada pada server terpisah, atau 16 GB bila seluruh stack aplikasi (Nginx, PHP-FPM, PostgreSQL, Redis, Queue Worker) berjalan dalam satu server/VM yang sama (single-node) untuk mengakomodasi buffer cache database dan pemrosesan queue.*
+
+#### Rincian Alokasi Sumber Daya:
+- **CPU (Processor)**:
+  - Penanganan request HTTP konkurensi pengguna (Nginx + worker pool PHP-FPM).
+  - Eksekusi background process queue worker (pemrosesan import massal data CSV koleksi, kompresi dan generate thumbnail gambar dengan library GD/WebP).
+  - Eksekusi query relasional PostgreSQL dan pencarian katalog koleksi.
+- **Memory (RAM)**:
+  - **PHP-FPM Pool**: ~2 – 3 GB (menampung 20–40 worker proses concurrent `pm.max_children`).
+  - **PostgreSQL Buffer**: ~2 – 4 GB (`shared_buffers`, `effective_cache_size`, dan `work_mem` untuk kalkulasi query).
+  - **Redis Cache & Session**: ~512 MB – 1 GB (penyimpanan sesi login SSO dan token CSRF).
+  - **OS & File System Cache**: ~2 – 4 GB (buffer I/O sistem operasi dan kernel Linux).
+- **Storage (Penyimpanan)**:
+  - **Sistem Operasi & Dependensi Aplikasi**: ~15 – 20 GB (OS Linux, runtime PHP, Composer vendor, Node modules / Docker image layers).
+  - **Database PostgreSQL (`pg-data`)**: ~15 – 30 GB (data tabular spesimen geologi, taksonomi, NUP BMN, serta tabel `activity_log` audit trail).
+  - **Penyimpanan Media & Dokumen (`storage/app/public`)**: ~50 – 150 GB (foto spesimen multi-angle resolusi tinggi, audio, video, dokumen PDF surat dinas dan KTP peminjam). *Catatan: Untuk kebutuhan arsip skala sangat besar, disk upload dapat dialihkan ke S3 Object Storage (lihat `s3-object-storage.md`).*
+  - **Penyimpanan Backup Lokal & Rotasi**: ~25 – 50 GB (retensi arsip `db.sql.gz` dan `storage.tar.gz` selama 14 hari sebelum disinkronkan ke backup server terpisah).
+  - **Tipe Disk**: Wajib menggunakan media **SSD atau NVMe** (minimal 3.000 IOPS) guna memastikan performa I/O baca-tulis stabil saat pencarian katalog koleksi publik dan pemrosesan import data.
+
+### 1.2 Kebutuhan Perangkat Lunak & Sistem
+
+| Komponen | Kebutuhan | Keterangan |
+|---|---|---|
+| OS | Linux (Ubuntu 22.04 / 24.04 LTS atau Debian 12) | 64-bit architecture |
+| PHP | 8.4 atau 8.5 | Ekstensi: `pdo_pgsql`, `pgsql`, `redis`, `gd`, `zip`, `intl`, `bcmath`, `exif`, `pcntl`, `opcache` |
+| Database | PostgreSQL 15 / 16 / 17 | Relational database engine utama |
+| Cache & Session | Redis (session), PostgreSQL (cache & queue) | Redis in-memory store untuk sesi pengguna |
+| Web Server | Nginx 1.22+ + PHP-FPM (atau Docker Compose) | Reverse proxy & web server (subpath `/kageo`) |
+| Build Tools | Composer 2.x, Node.js 20+ & npm | Diperlukan saat instalasi manual untuk build aset Vite |
+| Integrasi Eksternal | SSO I AM ESDM (Keycloak / CAS), API SIPEG, API Wilayah, SMTP ESDM | Koneksi jaringan internal / eksternal kementerian |
 
 ---
 
@@ -103,7 +135,7 @@ Jalankan semua `php artisan` di server sebagai `www-data`.
 ## 4. Panduan Migrasi ke Server Production
 
 ### 4.1 Persiapan
-1. Pastikan server tujuan memenuhi bagian 1 dan DNS/proxy (F5) mengarah ke server.
+1. Pastikan server tujuan memenuhi spesifikasi perangkat keras (CPU, Memory, Storage) dan perangkat lunak pada bagian 1 serta DNS/proxy (F5) mengarah ke server.
 2. Pada server **lama/staging**, buat backup penuh (bagian 5): database, `storage/app`, dan `.env`.
 3. Bekukan perubahan data (mode maintenance): `php artisan down`.
 
