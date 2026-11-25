@@ -1,0 +1,299 @@
+<mxfile host="app.diagrams.net" modified="2026-09-14T04:40:00.000Z" agent="Antigravity" version="24.0.0" type="device">
+  <diagram id="use-case-bmn" name="Use Case Diagram">
+    <mxGraphModel dx="1800" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- System Boundary -->
+        <mxCell id="boundary" value="Sistem Manajemen Data Koleksi &amp; BMN" style="shape=umlFrame;whiteSpace=wrap;html=1;width=280;height=30;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=10;fontSize=14;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="280" y="20" width="1050" height="1140" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ACTORS (Left Side) ==================== -->
+
+        <!-- Petugas Data Entry -->
+        <mxCell id="actor_entry" value="Petugas&#xa;Data Entry" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="100" width="40" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Kurator -->
+        <mxCell id="actor_kurator" value="Kurator" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="310" width="40" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Verifikator -->
+        <mxCell id="actor_verifikator" value="Verifikator" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="520" width="40" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Registrar -->
+        <mxCell id="actor_registrar" value="Registrar" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="720" width="40" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ACTORS (Right Side) ==================== -->
+
+        <!-- Admin BMN -->
+        <mxCell id="actor_adminbmn" value="Admin BMN" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="200" width="40" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Manajemen -->
+        <mxCell id="actor_manajemen" value="Manajemen" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="450" width="40" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Super Admin -->
+        <mxCell id="actor_superadmin" value="Super Admin /&#xa;Administrator" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1480" y="720" width="40" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== USE CASES — Data Entry Group ==================== -->
+
+        <mxCell id="uc1" value="Tambah Data&#xa;Koleksi Baru" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="340" y="60" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc2" value="Import Data CSV" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="560" y="60" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc3" value="Edit &amp; Kelola&#xa;Draft Pribadi" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="340" y="150" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc4" value="Teruskan Data&#xa;ke Kurator" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="560" y="150" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== USE CASES — Kurator Group ==================== -->
+
+        <mxCell id="uc5" value="Kurasi Koleksi&#xa;(Sesuai Scope)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="340" y="290" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc6" value="Teruskan ke&#xa;Verifikator" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="560" y="290" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc7" value="Kembalikan ke Draft&#xa;(Data Entry)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="340" y="380" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== USE CASES — Verifikator Group ==================== -->
+
+        <mxCell id="uc8" value="Verifikasi Koleksi&#xa;(Sesuai Scope)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="340" y="500" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc9" value="Teruskan ke&#xa;Registrar" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="560" y="500" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc10" value="Kembalikan&#xa;ke Kurator" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="340" y="590" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== USE CASES — Registrar Group ==================== -->
+
+        <mxCell id="uc11" value="Approve &amp; Terbitkan&#xa;No. Registrasi / Inventaris" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="340" y="710" width="200" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc12" value="Kembalikan&#xa;ke Verifikator" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="590" y="710" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== USE CASES — Admin BMN ==================== -->
+
+        <mxCell id="uc13" value="Tetapkan&#xa;NUP BMN" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="900" y="200" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== USE CASES — Laporan / Umum ==================== -->
+
+        <mxCell id="uc14" value="Lihat Laporan &amp;&#xa;Statistik Input Koleksi&#xa;(Read-Only)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="870" y="430" width="210" height="75" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc15" value="Lihat Timeline&#xa;Workflow Koleksi" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="870" y="540" width="200" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== USE CASES — Super Admin ==================== -->
+
+        <mxCell id="uc16" value="Kelola User&#xa;&amp; Scope Koleksi" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="870" y="700" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc17" value="Akses Penuh /&#xa;Bypass Workflow" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="870" y="800" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ASSOCIATIONS — Data Entry ==================== -->
+        <mxCell id="assoc_e1" style="endArrow=none;html=1;" edge="1" source="actor_entry" target="uc1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_e2" style="endArrow=none;html=1;" edge="1" source="actor_entry" target="uc2" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_e3" style="endArrow=none;html=1;" edge="1" source="actor_entry" target="uc3" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_e4" style="endArrow=none;html=1;" edge="1" source="actor_entry" target="uc4" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_e15" style="endArrow=none;html=1;strokeColor=#999999;dashed=1;" edge="1" source="actor_entry" target="uc15" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ASSOCIATIONS — Kurator ==================== -->
+        <mxCell id="assoc_k5" style="endArrow=none;html=1;" edge="1" source="actor_kurator" target="uc5" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_k6" style="endArrow=none;html=1;" edge="1" source="actor_kurator" target="uc6" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_k7" style="endArrow=none;html=1;" edge="1" source="actor_kurator" target="uc7" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_k15" style="endArrow=none;html=1;strokeColor=#999999;dashed=1;" edge="1" source="actor_kurator" target="uc15" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ASSOCIATIONS — Verifikator ==================== -->
+        <mxCell id="assoc_v8" style="endArrow=none;html=1;" edge="1" source="actor_verifikator" target="uc8" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_v9" style="endArrow=none;html=1;" edge="1" source="actor_verifikator" target="uc9" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_v10" style="endArrow=none;html=1;" edge="1" source="actor_verifikator" target="uc10" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_v15" style="endArrow=none;html=1;strokeColor=#999999;dashed=1;" edge="1" source="actor_verifikator" target="uc15" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ASSOCIATIONS — Registrar ==================== -->
+        <mxCell id="assoc_r11" style="endArrow=none;html=1;" edge="1" source="actor_registrar" target="uc11" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_r12" style="endArrow=none;html=1;" edge="1" source="actor_registrar" target="uc12" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_r15" style="endArrow=none;html=1;strokeColor=#999999;dashed=1;" edge="1" source="actor_registrar" target="uc15" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ASSOCIATIONS — Admin BMN ==================== -->
+        <mxCell id="assoc_b13" style="endArrow=none;html=1;" edge="1" source="actor_adminbmn" target="uc13" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_b15" style="endArrow=none;html=1;strokeColor=#999999;dashed=1;" edge="1" source="actor_adminbmn" target="uc15" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ASSOCIATIONS — Manajemen ==================== -->
+        <mxCell id="assoc_m14" style="endArrow=none;html=1;" edge="1" source="actor_manajemen" target="uc14" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_m15" style="endArrow=none;html=1;strokeColor=#999999;dashed=1;" edge="1" source="actor_manajemen" target="uc15" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ASSOCIATIONS — Super Admin ==================== -->
+        <mxCell id="assoc_s1" style="endArrow=none;html=1;strokeColor=#666666;" edge="1" source="actor_superadmin" target="uc1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_s2" style="endArrow=none;html=1;strokeColor=#666666;" edge="1" source="actor_superadmin" target="uc2" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_s13" style="endArrow=none;html=1;strokeColor=#666666;" edge="1" source="actor_superadmin" target="uc13" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_s14" style="endArrow=none;html=1;strokeColor=#666666;" edge="1" source="actor_superadmin" target="uc14" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_s15" style="endArrow=none;html=1;strokeColor=#666666;" edge="1" source="actor_superadmin" target="uc15" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_s16" style="endArrow=none;html=1;" edge="1" source="actor_superadmin" target="uc16" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_s17" style="endArrow=none;html=1;" edge="1" source="actor_superadmin" target="uc17" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== LEGENDS ==================== -->
+        <mxCell id="legend_box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f9f9f9;strokeColor=#cccccc;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="880" width="600" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="legend_title" value="Legenda Warna Use Case" style="text;html=1;fontSize=12;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="320" y="890" width="250" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg1" value="" style="ellipse;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="330" y="930" width="20" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="leg1t" value="Kelompok Data Entry" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="925" width="200" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg2" value="" style="ellipse;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="330" y="960" width="20" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="leg2t" value="Kelompok Kurator" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="955" width="200" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg3" value="" style="ellipse;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="330" y="990" width="20" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="leg3t" value="Kelompok Verifikator" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="985" width="200" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg4" value="" style="ellipse;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="330" y="1020" width="20" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="leg4t" value="Kelompok Registrar" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1015" width="200" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg5" value="" style="ellipse;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="580" y="930" width="20" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="leg5t" value="Kelompok Admin BMN" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="610" y="925" width="200" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg6" value="" style="ellipse;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="580" y="960" width="20" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="leg6t" value="Kelompok Laporan &amp; Umum" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="610" y="955" width="200" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg7" value="" style="ellipse;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="580" y="990" width="20" height="14" as="geometry" />
+        </mxCell>
+        <mxCell id="leg7t" value="Kelompok Super Admin" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="610" y="985" width="200" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg8_line" value="" style="endArrow=none;html=1;strokeColor=#999999;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="580" y="1030" as="sourcePoint" />
+            <mxPoint x="600" y="1030" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="leg8t" value="Garis putus-putus = akses bersama (semua role)" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="610" y="1018" width="280" height="24" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

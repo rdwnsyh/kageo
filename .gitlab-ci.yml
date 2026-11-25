@@ -1,0 +1,16 @@
+stages:
+  - sync
+
+sync_to_pdns:
+  stage: sync
+  only: 'development'
+  before_script:
+    - apk add --no-cache openssh-client rsync
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - echo "$SSH_KNOW:N_HOSTS" > ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - ssh "$SSH_USER@$SSH_HOST" "echo koneksi OK && ls -la $DEPLOY_PATH"
